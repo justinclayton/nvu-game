@@ -113,7 +113,10 @@ function answers(pending: Pending): readonly Command[] {
         { type: "TAKE_REWARD", cardId: null },
       ];
     case "ChooseGoodStuff":
-      return pending.options.map((card): Command => ({ type: "CHOOSE_CARDS", cardIds: [card.id] }));
+      return [
+        ...pending.options.map((card): Command => ({ type: "CHOOSE_CARDS", cardIds: [card.id] })),
+        { type: "CHOOSE_CARDS", cardIds: [] },
+      ];
     case "ChooseExhaust":
       return [
         ...pending.options.map((card): Command => ({ type: "EXHAUST_CARD", cardId: card.id })),

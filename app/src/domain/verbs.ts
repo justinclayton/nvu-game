@@ -564,7 +564,7 @@ export function earnGoodStuff(
 /**
  * Rulebook, Keywords: `Get Good Stuff` — the picks from one set of spreads go
  * into hand at the same time, and every other revealed card goes to the
- * bottom of the pool in the order it was revealed.
+ * bottom of the pool in the order `bottom` names. A null pick keeps nothing.
  *
  * Every piece handed over is also tallied on `thisTurn.goodStuffTaken`, which
  * is how Crowbar's own "if you got any Good Stuff this turn" looks backward
@@ -573,17 +573,16 @@ export function earnGoodStuff(
 export function giveGoodStuff(
   state: GameState,
   spreads: readonly { readonly character: Character; readonly cards: readonly Card[] }[],
-  picked: readonly Card[],
+  picked: readonly (Card | null)[],
+  bottom: readonly Card[],
   events: DomainEvent[],
 ): GameState {
   const revealed = new Set(spreads.flatMap((s) => s.cards.map((x) => x.id)));
-  const kept = new Set(picked.map((x) => x.id));
-  const returned = spreads.flatMap((s) => s.cards.filter((x) => !kept.has(x.id)));
   let next: GameState = {
     ...state,
     pools: {
       ...state.pools,
-      goodStuff: [...state.pools.goodStuff.filter((x) => !revealed.has(x.id)), ...returned],
+      goodStuff: [...state.pools.goodStuff.filter((x) => !revealed.has(x.id)), ...bottom],
     },
   };
   spreads.forEach((spread, i) => {

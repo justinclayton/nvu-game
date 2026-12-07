@@ -206,7 +206,9 @@ export function placements(state: GameState, debug = false): readonly Placement[
   const answered = new Set(
     state.pending?.kind === "ChooseGoodStuff"
       ? state.pending.spreads.flatMap((s) => s.cards.map((x) => x.id))
-      : [],
+      : state.pending?.kind === "OrderCards" && state.pending.goodStuff
+        ? state.pending.goodStuff.spreads.flatMap((s) => s.cards.map((x) => x.id))
+        : [],
   );
   cards(
     state.pools.goodStuff.filter((x) => !offeredIds.has(x.id)),

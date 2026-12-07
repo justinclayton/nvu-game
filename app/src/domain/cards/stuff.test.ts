@@ -90,6 +90,33 @@ describe("Crowbar — 'Play: if you get any Good Stuff this turn, get an additio
     expect(next.Red.hand.filter((c) => c.kind === "good_stuff")).toHaveLength(2);
   });
 
+  it("does not fire for a spread that was declined", () => {
+    const state = playing({
+      activeRoom: goodStuffTurnstile(),
+      Red: player({
+        deck: pile("Shove", 4),
+        hand: [card("Crowbar"), card("Shove"), card("Shove"), standIn(OOMPH_3)],
+      }),
+    });
+    const crowbar = handCard(state, "Red", "Crowbar");
+    const [toPlay, toPay] = state.Red.hand.filter((c) => c.name === "Shove");
+    if (!toPlay || !toPay) throw new Error("Red is not holding two Shoves");
+    let ran = play(state, [
+      free("Red", crowbar.id),
+      { type: "PLAY_CARD", character: "Red", cardId: toPlay.id, payWith: [toPay.id] },
+      free("Red", handCard(state, "Red", standInName(OOMPH_3)).id),
+      { type: "END_PLAY" },
+    ]);
+    expect(ran.state.pending?.kind).toBe("ChooseGoodStuff");
+    ran = must(ran.state, { type: "CHOOSE_CARDS", cardIds: [] });
+    while (ran.state.pending?.kind === "OrderCards") {
+      ran = must(ran.state, { type: "ORDER_CARDS", cardIds: ran.state.pending.cards.map((c) => c.id) });
+    }
+    expect(ran.state.pending).toBeNull();
+    expect(eventTypes(ran.events)).not.toContain("STUFF_TAKEN");
+    expect(ran.state.Red.hand.filter((c) => c.kind === "good_stuff")).toEqual([]);
+  });
+
   it("does not fire again at Outcome once it already fired on an earlier gain", () => {
     // Once-per-copy: whichever
     // hook pays first uses up this copy's only bonus for the turn.

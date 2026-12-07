@@ -200,7 +200,8 @@ function validateAnswer(pending: Pending, command: Command): Rejection | null {
     case "CHOOSE_CARDS": {
       if (pending.kind === "ChooseGoodStuff") {
         const [only, ...extra] = command.cardIds;
-        if (only === undefined || extra.length > 0) return reject("NotAnOption", "Choose 1.");
+        if (only === undefined) return null;
+        if (extra.length > 0) return reject("NotAnOption", "Choose 1 or none.");
         return pending.options.some((x) => x.id === only)
           ? null
           : reject("NotAnOption", "That card was not revealed.");
@@ -1435,8 +1436,7 @@ function answerCards(
   if (!pending) throw new CorruptStateError("No card is waiting on that answer.");
   if (kind === "cards" && pending.kind === "ChooseGoodStuff") {
     const [only] = ids as readonly CardId[];
-    if (only === undefined) throw new CorruptStateError("Kept no Good Stuff.");
-    return answerGoodStuff(state, only, run);
+    return answerGoodStuff(state, only ?? null, run);
   }
   if (kind === "cards" && pending.kind === "ChooseBottom") {
     if (!pending.source) throw new CorruptStateError("No card is waiting on that answer.");
@@ -1449,6 +1449,12 @@ function answerCards(
   if (kind === "cards" && pending.kind === "ChooseCards" && pending.levelUp) {
     const chosen = ids.flatMap((id) => pending.options.filter((x) => x.id === id));
     return answerLevelUpScrap(state, pending.levelUp, chosen, run);
+  }
+  if (kind === "order" && pending.kind === "OrderCards" && pending.goodStuff) {
+    const ordered = ids.flatMap((id) => pending.cards.filter((x) => x.id === id)) as readonly Card[];
+    const tail = pending.goodStuff;
+    const s = askGoodStuff({ ...state, pending: null }, tail.spreads, tail.picked, [...tail.bottom, ...ordered], run);
+    return s.pending || s.phase === "GameOver" ? s : drain(s, run);
   }
   if (kind === "order" && pending.kind === "OrderCards" && pending.levelUp) {
     const ordered = ids.flatMap((id) => pending.cards.filter((x) => x.id === id)) as readonly Card[];
@@ -1637,54 +1643,65 @@ function offerGoodStuff(state: GameState, run: Run): GameState {
     thisTurn: { ...state.thisTurn, goodStuffOwed: owed, goodStuffSources: sources },
   };
   if (spreads.length === 0) return offerGoodStuff(s, run);
-  return askGoodStuff(s, spreads, [], run);
+  return askGoodStuff(s, spreads, [], [], run);
 }
 
 /**
- * Ask the next spread still unanswered. A spread of one card has no choice in
- * it and is taken as it stands. Once every spread is answered, the picks go to
- * hand together, and anything they set off (Crowbar) may owe another spread.
+ * Ask the next spread still unanswered, even a spread of one: it may be
+ * declined. Once every spread is answered, the picks go to hand together, and
+ * anything they set off (Crowbar) may owe another spread.
  */
 function askGoodStuff(
   state: GameState,
   spreads: readonly GoodStuffSpread[],
-  picked: readonly Card[],
+  picked: readonly (Card | null)[],
+  bottom: readonly Card[],
   run: Run,
 ): GameState {
-  const chosen = [...picked];
-  for (;;) {
-    const next = spreads[chosen.length];
-    if (!next) break;
-    const [only, ...more] = next.cards;
-    if (only && more.length === 0) {
-      chosen.push(only);
-      continue;
-    }
-    return {
-      ...state,
-      pending: {
-        kind: "ChooseGoodStuff",
-        prompt: `${next.character}: keep which Good Stuff?`,
-        character: next.character,
-        options: next.cards,
-        spreads,
-        picked: chosen,
-        source: null,
-      },
-    };
+  const next = spreads[picked.length];
+  if (!next) {
+    const s = settle(giveGoodStuff(state, spreads, picked, bottom, run.events), run);
+    return offerGoodStuff(s, run);
   }
-  const s = settle(giveGoodStuff(state, spreads, chosen, run.events), run);
-  return offerGoodStuff(s, run);
+  return {
+    ...state,
+    pending: {
+      kind: "ChooseGoodStuff",
+      prompt: `${next.character}: keep which Good Stuff, if any?`,
+      character: next.character,
+      options: next.cards,
+      spreads,
+      picked,
+      bottom,
+      source: null,
+    },
+  };
 }
 
-function answerGoodStuff(state: GameState, cardId: CardId, run: Run): GameState {
+function answerGoodStuff(state: GameState, cardId: CardId | null, run: Run): GameState {
   const pending = state.pending;
   if (pending?.kind !== "ChooseGoodStuff") {
     throw new CorruptStateError("No Good Stuff spread is waiting for an answer.");
   }
-  const card = pending.options.find((x) => x.id === cardId);
-  if (!card) throw new CorruptStateError("Kept a card that was not revealed.");
-  const s = askGoodStuff({ ...state, pending: null }, pending.spreads, [...pending.picked, card], run);
+  const card = cardId === null ? null : (pending.options.find((x) => x.id === cardId) ?? null);
+  if (cardId !== null && !card) throw new CorruptStateError("Kept a card that was not revealed.");
+  const picked = [...pending.picked, card];
+  const rest = pending.options.filter((x) => x.id !== card?.id);
+  const cleared: GameState = { ...state, pending: null };
+  const s =
+    rest.length < 2
+      ? askGoodStuff(cleared, pending.spreads, picked, [...pending.bottom, ...rest], run)
+      : {
+          ...cleared,
+          pending: {
+            kind: "OrderCards" as const,
+            prompt: `${pending.character}: put ${rest.map((x) => x.name).join(", ")} on the bottom of the Good Stuff pool in what order?`,
+            pile: "Good Stuff pool" as const,
+            cards: rest,
+            source: null,
+            goodStuff: { spreads: pending.spreads, picked, bottom: pending.bottom },
+          },
+        };
   // Back to whatever earned it: a room's Outcome still draining, or Play.
   return s.pending || s.phase === "GameOver" ? s : drain(s, run);
 }

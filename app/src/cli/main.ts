@@ -287,8 +287,8 @@ function buildChoose(state: GameState, action: Extract<PlayAction, { kind: "choo
   }
 
   if (pending.kind === "ChooseGoodStuff") {
-    if (action.names.length !== 1) {
-      throw new MoveRefused(`Keep 1 of: ${pending.options.map((c) => c.name).join(", ")}.`);
+    if (action.names.length > 1) {
+      throw new MoveRefused(`Keep 1 of: ${pending.options.map((c) => c.name).join(", ")}, or none.`);
     }
     const cardIds = resolveEach(action.names, pending.options).map((c) => c.id);
     return { type: "CHOOSE_CARDS", cardIds };

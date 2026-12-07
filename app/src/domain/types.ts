@@ -237,6 +237,18 @@ export interface LevelUpReveal {
   readonly cards: readonly Card[];
 }
 
+/**
+ * What a Good Stuff reveal still has to do once the spread being ordered is
+ * answered: `picked` holds one entry per spread answered so far, null for a
+ * spread kept from none, and `bottom` the cards already ordered for the pool's
+ * bottom.
+ */
+export interface GoodStuffTail {
+  readonly spreads: readonly GoodStuffSpread[];
+  readonly picked: readonly (Card | null)[];
+  readonly bottom: readonly Card[];
+}
+
 /** What a Level Up still has to do once its Scrap or its ordering is answered. */
 export interface LevelUpTail {
   readonly character: Character;
@@ -319,6 +331,7 @@ export type Pending =
       readonly cards: readonly (Card | Room)[];
       readonly source: PendingSource | null;
       readonly levelUp?: LevelUpTail;
+      readonly goodStuff?: GoodStuffTail;
     }
   | {
       /**
@@ -362,17 +375,19 @@ export type Pending =
   | {
       /**
        * Rulebook, Keywords: `Get Good Stuff` — `character` keeps one of
-       * `options`, answered with `CHOOSE_CARDS`. `spreads` is every spread
-       * revealed at the same time, in answering order, and `picked` holds the
-       * answers given so far; the picks go to hand together once the last
-       * spread is answered.
+       * `options` or none, answered with `CHOOSE_CARDS`. `spreads` is every
+       * spread revealed at the same time, in answering order, `picked` holds
+       * the answers given so far (null for none), and `bottom` the cards
+       * already ordered for the bottom of the pool; the picks go to hand
+       * together once the last spread is answered.
        */
       readonly kind: "ChooseGoodStuff";
       readonly prompt: string;
       readonly character: Character;
       readonly options: readonly Card[];
       readonly spreads: readonly GoodStuffSpread[];
-      readonly picked: readonly Card[];
+      readonly picked: readonly (Card | null)[];
+      readonly bottom: readonly Card[];
       readonly source: null;
     };
 

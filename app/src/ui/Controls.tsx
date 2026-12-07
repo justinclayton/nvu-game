@@ -236,6 +236,15 @@ function PendingChoice({ state, dispatch, inspected, onInspect }: Props) {
       return (
         <div className="controls controls--pending">
           <p className="controls__prompt">{pending.prompt}</p>
+          <button
+            type="button"
+            className="button"
+            onClick={() => {
+              dispatch({ type: "CHOOSE_CARDS", cardIds: [] });
+            }}
+          >
+            Keep none
+          </button>
         </div>
       );
 

@@ -298,10 +298,19 @@ export function exhaustFromDeck(ran: Ran): Ran {
 export function keepFirstGoodStuff(ran: Ran): Ran {
   let s = ran.state;
   const events = [...ran.events];
-  while (s.pending?.kind === "ChooseGoodStuff") {
-    const first = s.pending.options[0];
-    if (!first) throw new Error("rig: a Good Stuff spread with nothing in it");
-    const next = must(s, { type: "CHOOSE_CARDS", cardIds: [first.id] });
+  for (;;) {
+    const p = s.pending;
+    let command: Command;
+    if (p?.kind === "ChooseGoodStuff") {
+      const first = p.options[0];
+      if (!first) throw new Error("rig: a Good Stuff spread with nothing in it");
+      command = { type: "CHOOSE_CARDS", cardIds: [first.id] };
+    } else if (p?.kind === "OrderCards" && p.goodStuff) {
+      command = { type: "ORDER_CARDS", cardIds: p.cards.map((c) => c.id) };
+    } else {
+      break;
+    }
+    const next = must(s, command);
     s = next.state;
     events.push(...next.events);
   }

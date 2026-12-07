@@ -235,7 +235,7 @@ export function moveHint(state: GameState): string {
         );
         break;
       case "ChooseGoodStuff":
-        lines.push(`choose <Name> — keep 1 of: ${pending.options.map((c) => c.name).join(", ")}`);
+        lines.push(`choose <Name> — keep 1 of: ${pending.options.map((c) => c.name).join(", ")} — or choose none`);
         break;
       case "ChooseExhaust": {
         const p = playerOf(state, pending.character);

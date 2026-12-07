@@ -1474,12 +1474,20 @@ describe("Rules 0.2.5: Good Stuff and card rewards come as a spread of 3", () =>
     const redKeeps = pool[1];
     const grayKeeps = pool[5];
     if (!redKeeps || !grayKeeps) throw new Error("rig");
-    const { state: grayAsked, events: redAnswer } = must(asked, { type: "CHOOSE_CARDS", cardIds: [redKeeps.id] });
+    const { state: redOrdering } = must(asked, { type: "CHOOSE_CARDS", cardIds: [redKeeps.id] });
+    const { state: grayAsked, events: redAnswer } = must(redOrdering, {
+      type: "ORDER_CARDS",
+      cardIds: idsOf([pool[0], pool[2]] as typeof pool),
+    });
     expect(eventTypes(redAnswer)).not.toContain("STUFF_TAKEN");
     expect(grayAsked.Red.hand).toEqual([]);
     expect(grayAsked.pending?.kind === "ChooseGoodStuff" && grayAsked.pending.character).toBe("Gray");
 
-    const { state: next, events: grayAnswer } = must(grayAsked, { type: "CHOOSE_CARDS", cardIds: [grayKeeps.id] });
+    const { state: grayOrdering } = must(grayAsked, { type: "CHOOSE_CARDS", cardIds: [grayKeeps.id] });
+    const { state: next, events: grayAnswer } = must(grayOrdering, {
+      type: "ORDER_CARDS",
+      cardIds: idsOf([pool[3], pool[4]] as typeof pool),
+    });
     expect(eventTypes(grayAnswer).filter((t) => t === "STUFF_TAKEN")).toHaveLength(2);
     expect(idsOf(next.Red.hand)).toEqual([redKeeps.id]);
     expect(idsOf(next.Gray.hand)).toEqual([grayKeeps.id]);
@@ -1498,13 +1506,55 @@ describe("Rules 0.2.5: Good Stuff and card rewards come as a spread of 3", () =>
     expect(result.ok).toBe(false);
   });
 
-  it("takes a spread of one card without asking, and pays nothing from an empty pool", () => {
+  it("asks about a spread of one card too, and pays nothing from an empty pool", () => {
     const only = card("Stim Pack");
-    const { state: next, events } = bothEarn([only]);
+    const { state: asked, events } = bothEarn([only]);
+    expect(asked.pending?.kind === "ChooseGoodStuff" && idsOf(asked.pending.options)).toEqual([only.id]);
+    expect(eventTypes(events)).toContain("STUFF_POOL_EMPTY");
+    const { state: next } = must(asked, { type: "CHOOSE_CARDS", cardIds: [only.id] });
     expect(next.pending).toBeNull();
     expect(idsOf(next.Red.hand)).toEqual([only.id]);
     expect(next.Gray.hand).toEqual([]);
-    expect(eventTypes(events)).toContain("STUFF_POOL_EMPTY");
+  });
+
+  it("a one-card spread may be declined and goes back to the pool", () => {
+    const only = card("Stim Pack");
+    const { state: asked } = bothEarn([only]);
+    const { state: next, events } = must(asked, { type: "CHOOSE_CARDS", cardIds: [] });
+    expect(next.pending).toBeNull();
+    expect(next.Red.hand).toEqual([]);
+    expect(eventTypes(events)).not.toContain("STUFF_TAKEN");
+    expect(idsOf(next.pools.goodStuff)).toEqual([only.id]);
+  });
+
+  it("declining a spread keeps nothing and the player orders all 3 onto the bottom", () => {
+    const pool = goodStuff();
+    const { state: asked } = bothEarn(pool);
+    const { state: ordering, events } = must(asked, { type: "CHOOSE_CARDS", cardIds: [] });
+    expect(eventTypes(events)).not.toContain("STUFF_TAKEN");
+    expect(ordering.pending?.kind === "OrderCards" && ordering.pending.pile).toBe("Good Stuff pool");
+    const [a, b, c] = pool;
+    if (!a || !b || !c) throw new Error("rig");
+    const { state: grayAsked } = must(ordering, { type: "ORDER_CARDS", cardIds: [c.id, a.id, b.id] });
+    const { state: grayOrdering } = must(grayAsked, { type: "CHOOSE_CARDS", cardIds: [] });
+    const [d, e, f] = pool.slice(3, 6);
+    if (!d || !e || !f) throw new Error("rig");
+    const { state: next, events: done } = must(grayOrdering, { type: "ORDER_CARDS", cardIds: [f.id, e.id, d.id] });
+    expect(eventTypes(done)).not.toContain("STUFF_TAKEN");
+    expect(next.Red.hand).toEqual([]);
+    expect(next.Gray.hand).toEqual([]);
+    expect(idsOf(next.pools.goodStuff)).toEqual(idsOf([pool[6], c, a, b, f, e, d] as typeof pool));
+    expect(next.pending).toBeNull();
+  });
+
+  it("refuses to order a card that was not left in the spread", () => {
+    const pool = goodStuff();
+    const { state: asked } = bothEarn(pool);
+    const kept = pool[1];
+    if (!kept) throw new Error("rig");
+    const { state: ordering } = must(asked, { type: "CHOOSE_CARDS", cardIds: [kept.id] });
+    const result = execute(ordering, { type: "ORDER_CARDS", cardIds: idsOf(pool.slice(0, 3)) });
+    expect(result.ok).toBe(false);
   });
 
   it("'get 2 Good Stuff' is two spreads each, one after the other", () => {

@@ -406,6 +406,8 @@ function choosePending(state: GameState, legal: readonly Command[]): Command {
     const wanted = bestOffered(state, pending.character, pending.options, weakerStat(state, pending.character))?.id;
     const keep = legal.find((c) => c.type === "CHOOSE_CARDS" && c.cardIds[0] === wanted);
     if (keep) return keep;
+    const none = legal.find((c) => c.type === "CHOOSE_CARDS" && c.cardIds.length === 0);
+    if (none) return none;
   }
 
   if (pending.kind === "ChooseCharacter") {

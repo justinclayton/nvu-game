@@ -78,16 +78,20 @@ const requirementText = (requires: StatRequirement): string => {
   return parts.join(" and ");
 };
 
+/** The line between one Challenge and the next on a Room. */
+const CHALLENGE_RULE = "  ────";
+
 /** A Room's printed face, with no run to check thresholds against — `bin/nvu card NAME`. */
 export function printedRoomLines(room: RoomFace): string[] {
   const tier = room.tier === null ? "no tier" : `tier ${String(room.tier)}`;
   const lines = [`${room.name} [${room.kind}; ${tier}]`];
   if (room.text.trim() !== "") lines.push(`  ${room.text.trim()}`);
-  for (const challenge of room.challenges) {
+  room.challenges.forEach((challenge, i) => {
+    if (i > 0) lines.push(CHALLENGE_RULE);
     for (const threshold of challenge.thresholds) {
       lines.push(`  ${requirementText(threshold.requires)}: ${threshold.outcome}`);
     }
-  }
+  });
   lines.push(`  Flee: ${room.flee.text}`);
   return lines;
 }
@@ -96,13 +100,12 @@ function roomLines(state: GameState, room: Room, label = "Room"): string[] {
   const met = new Set(metThresholds(state));
   const lines = [`${label}: ${room.name} (${room.kind})`];
   if (room.text.trim() !== "") lines.push(`  ${room.text.trim()}`);
+  const firsts = new Set(room.challenges.slice(1).map((c) => c.thresholds[0]));
   for (const t of allThresholds(room)) {
+    if (firsts.has(t)) lines.push(CHALLENGE_RULE);
     const mark = met.has(t) ? "✔" : " ";
-    const need = thresholdLines(state, t)
-      .map((l) => {
-        const raised = l.effective !== l.printed ? ` (printed ${String(l.printed)})` : "";
-        return `${l.stat} ${String(l.effective)}${raised}`;
-      })
+    const need = thresholdLines(t)
+      .map((l) => `${l.stat} ${String(l.required)}`)
       .join(" and ");
     lines.push(`  ${mark} ${need}: ${t.outcome}`);
   }
@@ -151,9 +154,9 @@ export function renderTable(state: GameState): string {
   const lines: string[] = [];
   // Turn Start sits between turns with the just-ended turn's number still on
   // the state (the engine bumps it at the next flip, not here) — show the
-  // turn it is about to start instead. Once the flip has revealed the rooms,
-  // the number is already the new turn's.
-  const beforeFlip = state.phase === "Turn Start" && state.pending?.kind !== "ChooseRoom";
+  // turn it is about to start instead. Once the flip has started, anything it
+  // waits on (a Turn Start Exhaust, the room choice) is under the new number.
+  const beforeFlip = state.phase === "Turn Start" && state.pending === null;
   const turn = beforeFlip ? state.turn + 1 : state.turn;
   lines.push(
     `${floorName(state.floor)} · turn ${String(turn)} · ${state.phase}` +
@@ -193,6 +196,11 @@ export function moveHint(state: GameState): string {
       case "ChoosePile":
         lines.push(`choose <Pile> — one of: ${pending.options.join(", ")}`);
         break;
+      case "ChooseOutcome":
+        lines.push(
+          `choose <n> — one of: ${pending.options.map((o, i) => `${String(i + 1)}) ${o}`).join(" ")}`,
+        );
+        break;
       case "ChooseStat":
         lines.push(`choose <Stat> — one of: ${pending.options.join(", ")}`);
         break;
@@ -213,6 +221,11 @@ export function moveHint(state: GameState): string {
         lines.push(`${form} — draw: ${draws} — or choose none`);
         break;
       }
+      case "ChooseBottom":
+        lines.push(
+          `choose <Name>... — any of these to the bottom of the ${pending.pile}, or choose none: ${pending.cards.map((c) => c.name).join(", ")}`,
+        );
+        break;
       case "OrderCards":
         lines.push(
           `order <Name> <Name>... — top first, every one of: ${pending.cards.map((c) => c.name).join(", ")}`,
@@ -224,7 +237,7 @@ export function moveHint(state: GameState): string {
         );
         break;
       case "ChooseGoodStuff":
-        lines.push(`choose <Name> — keep 1 of: ${pending.options.map((c) => c.name).join(", ")}`);
+        lines.push(`choose <Name> — keep 1 of: ${pending.options.map((c) => c.name).join(", ")} — or choose none`);
         break;
       case "ChooseExhaust": {
         const p = playerOf(state, pending.character);

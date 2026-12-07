@@ -123,18 +123,29 @@ function takeTopOfDeck(
   cause: string,
   events: DomainEvent[],
 ): readonly [GameState, Card | null] {
-  let next = state;
-  let p = playerOf(next, c);
-  if (p.deck.length === 0) {
-    if (p.discard.length === 0) return [goDown(next, c, cause, events), null];
-    const [deck, seed] = shuffle(p.discard, next.seed);
-    events.push({ type: "DISCARD_RESHUFFLED", character: c, cards: deck.length });
-    next = withPlayer({ ...next, seed }, c, { ...p, deck, discard: [] });
-    p = playerOf(next, c);
-  }
+  const next = deckAtLeast(state, c, 1, events);
+  const p = playerOf(next, c);
   const card = p.deck[0];
   if (!card) return [goDown(next, c, cause, events), null];
   return [withPlayer(next, c, { ...p, deck: p.deck.slice(1) }), card];
+}
+
+/**
+ * Rulebook, Each Turn: Empty Deck. When the deck holds fewer than `n` cards the
+ * discard pile is shuffled in beneath what is left, so the top `n` are the cards
+ * a run of draws would meet.
+ */
+export function deckAtLeast(
+  state: GameState,
+  c: Character,
+  n: number,
+  events: DomainEvent[],
+): GameState {
+  const p = playerOf(state, c);
+  if (p.deck.length >= n || p.discard.length === 0) return state;
+  const [shuffled, seed] = shuffle(p.discard, state.seed);
+  events.push({ type: "DISCARD_RESHUFFLED", character: c, cards: shuffled.length });
+  return withPlayer({ ...state, seed }, c, { ...p, deck: [...p.deck, ...shuffled], discard: [] });
 }
 
 /** Rulebook, Going Down: a character with no cards in hand, deck or discard pile has run out. */
@@ -205,17 +216,17 @@ function countExhausted(state: GameState, c: Character, n: number, fromDeck: boo
 }
 
 /**
- * Rulebook, Each Turn, Play: the cards you pay with go from hand to your Exhaust pile, gone for
- * the run. No event: `COST_PAID` says so.
+ * Rulebook, Each Turn, Play: the cards you pay with go from hand to your discard pile (Scrapped
+ * under Corrosive); paying is not Exhausting. No event: `COST_PAID` says so.
  */
 export function payCostFromHand(state: GameState, c: Character, cards: readonly Card[]): GameState {
   const next = takeFrom(state, c, "hand", cards);
   if (state.activeRoom?.keywords.includes("Corrosive")) {
-    // Corrosive (Cards paid here are Scrapped, not Exhausted.): they go to the Scrapyard.
+    // Corrosive (Cards paid here are Scrapped, not discarded.): they go to the Scrapyard.
     return { ...next, scrapyard: [...next.scrapyard, ...cards] };
   }
   const p = playerOf(next, c);
-  return countExhausted(withPlayer(next, c, { ...p, exhaust: [...p.exhaust, ...cards] }), c, cards.length, false);
+  return withPlayer(next, c, { ...p, discard: [...p.discard, ...cards] });
 }
 
 /** Rulebook, Card anatomy: Keywords: `Discard X cards from your hand` — a cost you chose. */
@@ -251,6 +262,9 @@ export function discardFromHand(
  * card-driven draw during Play — see `My Head Is Quantum Spinning`, which
  * only hears the latter.
  *
+ * `additional` marks the extra draw a held `Grav Harness` makes, which does
+ * not trigger another.
+ *
  * Rulebook, Going Down: a draw with the deck, discard pile and hand all empty puts that
  * character Down, which ends the run; with cards in hand it takes nothing. Every
  * draw goes through here, so this is the one place that needs to know.
@@ -261,6 +275,7 @@ export function drawOne(
   events: DomainEvent[],
   forced = false,
   turnStart = false,
+  additional = false,
 ): GameState {
   const p = playerOf(state, c);
   if (p.down) return state;
@@ -272,7 +287,7 @@ export function drawOne(
   const [after, card] = takeTopOfDeck(state, c, "drew from an empty deck and discard pile", events);
   if (!card) return after; // Went Down — the run is over.
   const drawing = playerOf(after, c);
-  events.push({ type: "CARD_DRAWN", character: c, card, forced, turnStart });
+  events.push({ type: "CARD_DRAWN", character: c, card, forced, turnStart, additional });
   return withPlayer(after, c, {
     ...drawing,
     hand: [...drawing.hand, card],
@@ -355,7 +370,7 @@ export function shuffleIntoDeck(
 export function takeFrom(
   state: GameState,
   c: Character,
-  pile: "hand" | "discard" | "exhaust",
+  pile: "hand" | "discard" | "exhaust" | "deck",
   cards: readonly Card[],
 ): GameState {
   const ids = new Set(cards.map((x) => x.id));
@@ -363,6 +378,7 @@ export function takeFrom(
   const without = (list: readonly Card[]) => list.filter((x) => !ids.has(x.id));
   if (pile === "hand") return withPlayer(state, c, { ...p, hand: without(p.hand) });
   if (pile === "discard") return withPlayer(state, c, { ...p, discard: without(p.discard) });
+  if (pile === "deck") return withPlayer(state, c, { ...p, deck: without(p.deck) });
   return withPlayer(state, c, { ...p, exhaust: without(p.exhaust) });
 }
 
@@ -374,6 +390,17 @@ export function takeFrom(
 export function gainToDiscard(state: GameState, c: Character, card: Card): GameState {
   const p = playerOf(state, c);
   return withPlayer(state, c, { ...p, discard: [...p.discard, card] });
+}
+
+export function moveToDiscard(
+  state: GameState,
+  c: Character,
+  cards: readonly Card[],
+  events: DomainEvent[],
+): GameState {
+  const p = playerOf(state, c);
+  for (const card of cards) events.push({ type: "CARD_MOVED", character: c, card, to: "discard" });
+  return withPlayer(state, c, { ...p, discard: [...p.discard, ...cards] });
 }
 
 /** Under the deck, so it is the last thing you will see rather than the next. */
@@ -487,24 +514,6 @@ const bankFor = (state: GameState, c: Character, oomph: number, scramble: number
   },
 });
 
-/** System Feedback: bank a one-shot loss against this turn's shared stat pool, and against `c`'s side. */
-export const applyPoolPenalty = (
-  state: GameState,
-  c: Character,
-  oomph: number,
-  scramble: number,
-): GameState => ({
-  ...state,
-  thisTurn: {
-    ...state.thisTurn,
-    poolPenalty: {
-      oomph: state.thisTurn.poolPenalty.oomph + oomph,
-      scramble: state.thisTurn.poolPenalty.scramble + scramble,
-    },
-    banked: bankFor(state, c, -oomph, -scramble),
-  },
-});
-
 /** Bank a stat gain against this turn's shared pool, and against `c`'s side. */
 export const applyPoolBonus = (
   state: GameState,
@@ -564,7 +573,7 @@ export function earnGoodStuff(
 /**
  * Rulebook, Keywords: `Get Good Stuff` — the picks from one set of spreads go
  * into hand at the same time, and every other revealed card goes to the
- * bottom of the pool in the order it was revealed.
+ * bottom of the pool in the order `bottom` names. A null pick keeps nothing.
  *
  * Every piece handed over is also tallied on `thisTurn.goodStuffTaken`, which
  * is how Crowbar's own "if you got any Good Stuff this turn" looks backward
@@ -573,17 +582,16 @@ export function earnGoodStuff(
 export function giveGoodStuff(
   state: GameState,
   spreads: readonly { readonly character: Character; readonly cards: readonly Card[] }[],
-  picked: readonly Card[],
+  picked: readonly (Card | null)[],
+  bottom: readonly Card[],
   events: DomainEvent[],
 ): GameState {
   const revealed = new Set(spreads.flatMap((s) => s.cards.map((x) => x.id)));
-  const kept = new Set(picked.map((x) => x.id));
-  const returned = spreads.flatMap((s) => s.cards.filter((x) => !kept.has(x.id)));
   let next: GameState = {
     ...state,
     pools: {
       ...state.pools,
-      goodStuff: [...state.pools.goodStuff.filter((x) => !revealed.has(x.id)), ...returned],
+      goodStuff: [...state.pools.goodStuff.filter((x) => !revealed.has(x.id)), ...bottom],
     },
   };
   spreads.forEach((spread, i) => {

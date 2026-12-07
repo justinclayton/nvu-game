@@ -1,26 +1,34 @@
 /* Red's cards. Keyed by the name cards.yaml makes unique. */
 
 import type { DomainEvent } from "../types";
-import { playedBy } from "../queries";
+import { exhaustPreventedBy, playedBy } from "../queries";
 import {
   CHARACTERS,
   applyPoolBonus,
+  deckAtLeast,
   drawCards,
   exhaustFromHand,
+  moveToHand,
   playerOf,
   scrap,
+  moveToBottomOfDeck,
   shuffleIntoDeck,
   takeFrom,
 } from "../verbs";
 import { ask, askLater, done, drawnAs, drawQuestion, nothing, source, type Registry } from "./behaviour";
 
 export const RED: Registry = {
-  Overdrive: { exhaustX: 1 },
+  "Zen Mode": {
+    whileInPlay: { preventsExhaust: true },
+  },
 
-  "Reckless Swing": { exhaustX: 1 },
+  Overdrive: { exhaustX: 1, exhaustFromDeck: true },
+
+  "Reckless Swing": { exhaustX: 1, exhaustFromDeck: true },
 
   "It Pays To Be Reckless": {
     exhaustX: 1,
+    exhaustFromDeck: true,
     stats(state, owner) {
       const bonus = 2 * state.thisTurn.exhausted[owner];
       return { oomph: bonus, scramble: bonus };
@@ -49,16 +57,15 @@ export const RED: Registry = {
   },
 
   "Tag Team": {
-    onPlay(state, ctx) {
+    onPlay(state) {
       if (playedBy(state, "Gray") === 0) return nothing(state);
-      const drawers = CHARACTERS.filter((c) => !playerOf(state, c).down);
-      const [first, ...rest] = drawers.map((c) =>
-        drawQuestion(ctx, `tag-team:${c}`, `Tag Team: ${c} draws 1 card?`, c),
+      const events: DomainEvent[] = [];
+      const drawn = CHARACTERS.filter((c) => !playerOf(state, c).down).reduce(
+        (s, c) => drawCards(s, c, 1, events),
+        state,
       );
-      if (!first) return nothing(state);
-      return ask(rest.reduce(askLater, state), first);
+      return done(drawn, events);
     },
-    onChoice: (answer, state) => drawnAs(answer, state),
   },
 
   "Second Wind": {
@@ -92,11 +99,11 @@ export const RED: Registry = {
 
   "Heavy Pockets": {
     onPlay(state, ctx) {
-      const options = playerOf(state, ctx.character).hand.filter((c) => c.kind !== "player");
+      const options = playerOf(state, ctx.character).hand;
       if (options.length === 0) return nothing(state);
       return ask(state, {
         kind: "ChooseCards",
-        prompt: "Shuffle which piece of Stuff into your deck?",
+        prompt: "Put which card from your hand on the bottom of your deck?",
         character: ctx.character,
         options,
         count: 1,
@@ -108,7 +115,7 @@ export const RED: Registry = {
       if (answer.kind !== "cards") return nothing(state);
       const events: DomainEvent[] = [];
       const lifted = takeFrom(state, ctx.character, "hand", answer.cards);
-      return done(shuffleIntoDeck(lifted, ctx.character, answer.cards, events), events);
+      return done(moveToBottomOfDeck(lifted, ctx.character, answer.cards, events), events);
     },
   },
 
@@ -161,34 +168,37 @@ export const RED: Registry = {
 
   "Brute Recycle": {
     onPlay(state, ctx) {
-      const p = playerOf(state, ctx.character);
-      const options = [...p.hand, ...p.discard].filter((c) => c.starter);
-      if (options.length === 0) return nothing(state);
-      return ask(state, {
-        kind: "ChooseCards",
-        prompt: "Scrap which starter card from your hand or discard pile?",
-        character: ctx.character,
-        options,
-        count: 1,
-        optional: false,
-        source: source(ctx, "brute-recycle"),
-      });
-    },
-    onChoice(answer, state, ctx) {
-      if (answer.kind === "draw") return drawnAs(answer, state);
-      if (answer.kind !== "cards") return nothing(state);
       const events: DomainEvent[] = [];
-      const inHand = playerOf(state, ctx.character).hand;
-      let s = state;
-      for (const card of answer.cards) {
-        const pile = inHand.some((c) => c.id === card.id) ? "hand" : "discard";
-        s = scrap(takeFrom(s, ctx.character, pile, [card]), ctx.character, card, events);
-      }
+      const s = deckAtLeast(state, ctx.character, 2, events);
+      const top = playerOf(s, ctx.character).deck.slice(0, 2);
+      if (top.length === 0) return done(s, events);
+      events.push({ type: "CARDS_PEEKED", character: ctx.character, pile: `${ctx.character} deck`, cards: top });
       return ask(
         s,
-        drawQuestion(ctx, "brute-recycle-draw", "Draw 1 card?", ctx.character),
+        {
+          kind: "ChooseCards",
+          prompt: "Scrap which of these cards? The other goes into your hand.",
+          character: ctx.character,
+          options: top,
+          count: 1,
+          optional: false,
+          source: source(ctx, "brute-recycle"),
+        },
         events,
       );
+    },
+    onChoice(answer, state, ctx) {
+      if (answer.kind !== "cards") return nothing(state);
+      const events: DomainEvent[] = [];
+      const top = playerOf(state, ctx.character).deck.slice(0, 2);
+      const chosen = new Set(answer.cards.map((c) => c.id));
+      let s = takeFrom(state, ctx.character, "deck", top);
+      for (const card of top) {
+        s = chosen.has(card.id)
+          ? scrap(s, ctx.character, card, events)
+          : moveToHand(s, ctx.character, card, events);
+      }
+      return done(s, events);
     },
   },
 
@@ -198,37 +208,32 @@ export const RED: Registry = {
     },
   },
 
-  /* Only the draw is optional: the Exhaust happens whether or not any card was drawn. */
   "Momentum Shift": {
     onPlay(state, ctx) {
+      const events: DomainEvent[] = [];
+      const s = drawCards(state, ctx.character, 2, events);
+      const options = playerOf(s, ctx.character).hand;
+      if (s.phase === "GameOver" || options.length === 0) return done(s, events);
+      const stoppedBy = exhaustPreventedBy(s, ctx.character);
+      if (stoppedBy) {
+        events.push({ type: "EXHAUST_PREVENTED", character: ctx.character, amount: 1, by: stoppedBy });
+        return done(s, events);
+      }
       return ask(
-        state,
-        drawQuestion(ctx, "momentum-shift-draw", "Draw up to 2 cards?", ctx.character, 2),
+        s,
+        {
+          kind: "ChooseCards",
+          prompt: "Exhaust which card from your hand?",
+          character: ctx.character,
+          options,
+          count: 1,
+          optional: false,
+          source: source(ctx, "momentum-shift"),
+        },
+        events,
       );
     },
     onChoice(answer, state, ctx) {
-      if (answer.kind === "draw") {
-        const events: DomainEvent[] = [];
-        const s =
-          answer.character === null
-            ? state
-            : drawCards(state, answer.character, answer.count, events);
-        const options = playerOf(s, ctx.character).hand;
-        if (s.phase === "GameOver" || options.length === 0) return done(s, events);
-        return ask(
-          s,
-          {
-            kind: "ChooseCards",
-            prompt: "Exhaust which card from your hand?",
-            character: ctx.character,
-            options,
-            count: 1,
-            optional: false,
-            source: source(ctx, "momentum-shift"),
-          },
-          events,
-        );
-      }
       if (answer.kind !== "cards") return nothing(state);
       const events: DomainEvent[] = [];
       return done(exhaustFromHand(state, ctx.character, answer.cards, events), events);

@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   FULL_CONTENT as CARD_CONTENT,
+  OOMPH_3,
   card,
   pile,
   player,
   rig,
+  standIn,
   room,
 } from "@domain/__fixtures__/rig";
 import { enterInShownOrder } from "@domain/queries";
@@ -117,37 +119,37 @@ describe("undo", () => {
 });
 
 describe("a \"you may draw\" question", () => {
-  const stimPack = () => {
+  const synergyLink = () => {
     const state = rig({
       phase: "Play",
       activeRoom: room("Security Turnstile"),
-      Red: player({ deck: pile("Shove", 3), hand: [card("Stim Pack")] }),
-      Gray: player({ deck: pile("Duck Under", 4) }),
+      Red: player({ deck: pile("Shove", 3) }),
+      Gray: player({ deck: pile("Duck Under", 4), hand: [card("Synergy Link"), card("Duck Under")] }),
     });
     const session = createSessionFrom(state);
-    const stim = state.Red.hand[0];
-    if (!stim) throw new Error("rig");
-    session.getState().dispatch({ type: "PLAY_CARD", character: "Red", cardId: stim.id, payWith: [] });
+    const [link, payment] = state.Gray.hand;
+    if (!link || !payment) throw new Error("rig");
+    session.getState().dispatch({ type: "PLAY_CARD", character: "Gray", cardId: link.id, payWith: [payment.id] });
     return session;
   };
 
   it("can be declined, and the decline can be taken back", () => {
-    const session = stimPack();
+    const session = synergyLink();
     const asked = session.getState().state;
     expect(asked.pending?.kind).toBe("ChooseDraw");
 
     session.getState().dispatch({ type: "CHOOSE_DRAW", character: null, count: 0 });
     expect(session.getState().state.pending).toBeNull();
-    expect(session.getState().state.Red.hand).toHaveLength(0);
+    expect(session.getState().state.Gray.hand).toHaveLength(0);
 
     expect(session.getState().undo()).toBe(true);
     expect(session.getState().state).toEqual(asked);
   });
 
   it("cannot be taken back once the card is drawn", () => {
-    const session = stimPack();
-    session.getState().dispatch({ type: "CHOOSE_DRAW", character: "Red", count: 1 });
-    expect(session.getState().state.Red.hand).toHaveLength(1);
+    const session = synergyLink();
+    session.getState().dispatch({ type: "CHOOSE_DRAW", character: "Gray", count: 1 });
+    expect(session.getState().state.Gray.hand).toHaveLength(1);
     expect(session.getState().undo()).toBe(false);
   });
 });
@@ -224,16 +226,16 @@ describe("notes", () => {
       rig({
         phase: "Play",
         activeRoom: room("Security Turnstile"),
-        Red: player({ deck: pile("Shove", 4), hand: [card("Pry Bar")] }),
+        Red: player({ deck: pile("Shove", 4), hand: [standIn(OOMPH_3)] }),
         Gray: player({ deck: pile("Duck Under", 4) }),
       }),
     );
-    const pryBar = session.getState().state.Red.hand[0];
-    if (!pryBar) throw new Error("rig");
+    const oomphCard = session.getState().state.Red.hand[0];
+    if (!oomphCard) throw new Error("rig");
     session.getState().dispatch({
       type: "PLAY_CARD",
       character: "Red",
-      cardId: pryBar.id,
+      cardId: oomphCard.id,
       payWith: [],
     });
     session.getState().note("that play should be easy to take back");

@@ -1,8 +1,7 @@
 /* One test per entry in the Stuff registry, beside the behaviour. */
 
 import { beforeEach, describe, expect, it } from "vitest";
-import { execute } from "../engine";
-import { contributionOf, costOf, playedBy, statPool, thresholdIsMet, thresholdRequirement } from "../queries";
+import { contributionOf, costOf, playedBy, statPool, thresholdLines } from "../queries";
 import {
   card,
   drawing,
@@ -12,8 +11,8 @@ import {
   handCard,
   ids,
   keepFirstGoodStuff,
+  levelUpThrough,
   must,
-  noDraw,
   pile,
   play,
   player,
@@ -23,9 +22,13 @@ import {
   room,
   goodStuffTurnstile,
   plainTurnstile,
+  standIn,
+  standInName,
+  OOMPH_3,
+  SCRAMBLE_3,
 } from "../__fixtures__/rig";
 import { dealBadStuff } from "../verbs";
-import type { CardId } from "../types";
+import type { CardId, Character, Command } from "../types";
 
 beforeEach(resetRig);
 
@@ -67,7 +70,7 @@ describe("Crowbar — 'Play: if you get any Good Stuff this turn, get an additio
       activeRoom: goodStuffTurnstile(),
       Red: player({
         deck: pile("Shove", 4),
-        hand: [card("Crowbar"), card("Shove"), card("Shove"), card("Pry Bar")],
+        hand: [card("Crowbar"), card("Shove"), card("Shove"), standIn(OOMPH_3)],
       }),
     });
     const crowbar = handCard(state, "Red", "Crowbar");
@@ -76,14 +79,41 @@ describe("Crowbar — 'Play: if you get any Good Stuff this turn, get an additio
     const { state: next, events } = keepFirstGoodStuff(play(state, [
       free("Red", crowbar.id), // Crowbar, cost 0, nothing to look back at yet
       { type: "PLAY_CARD", character: "Red", cardId: toPlay.id, payWith: [toPay.id] }, // Shove, Oomph 2
-      free("Red", handCard(state, "Red", "Pry Bar").id), // Pry Bar, Oomph 3
+      free("Red", handCard(state, "Red", standInName(OOMPH_3)).id), // an Oomph 3 stand-in, Oomph 3
       { type: "END_PLAY" },
     ]));
     // Security Turnstile's Oomph-5 line meets on Crowbar's own Oomph 1 plus
-    // Shove's 2 plus Pry Bar's 3, and pays Red one piece at Outcome; the
+    // Shove's 2 plus an Oomph 3 stand-in's 3, and pays Red one piece at Outcome; the
     // played Crowbar catches that payout as it lands and pays a second.
     expect(eventTypes(events).filter((t) => t === "STUFF_TAKEN")).toHaveLength(2);
     expect(next.Red.hand.filter((c) => c.kind === "good_stuff")).toHaveLength(2);
+  });
+
+  it("does not fire for a spread that was declined", () => {
+    const state = playing({
+      activeRoom: goodStuffTurnstile(),
+      Red: player({
+        deck: pile("Shove", 4),
+        hand: [card("Crowbar"), card("Shove"), card("Shove"), standIn(OOMPH_3)],
+      }),
+    });
+    const crowbar = handCard(state, "Red", "Crowbar");
+    const [toPlay, toPay] = state.Red.hand.filter((c) => c.name === "Shove");
+    if (!toPlay || !toPay) throw new Error("Red is not holding two Shoves");
+    let ran = play(state, [
+      free("Red", crowbar.id),
+      { type: "PLAY_CARD", character: "Red", cardId: toPlay.id, payWith: [toPay.id] },
+      free("Red", handCard(state, "Red", standInName(OOMPH_3)).id),
+      { type: "END_PLAY" },
+    ]);
+    expect(ran.state.pending?.kind).toBe("ChooseGoodStuff");
+    ran = must(ran.state, { type: "CHOOSE_CARDS", cardIds: [] });
+    while (ran.state.pending?.kind === "OrderCards") {
+      ran = must(ran.state, { type: "ORDER_CARDS", cardIds: ran.state.pending.cards.map((c) => c.id) });
+    }
+    expect(ran.state.pending).toBeNull();
+    expect(eventTypes(ran.events)).not.toContain("STUFF_TAKEN");
+    expect(ran.state.Red.hand.filter((c) => c.kind === "good_stuff")).toEqual([]);
   });
 
   it("does not fire again at Outcome once it already fired on an earlier gain", () => {
@@ -93,7 +123,7 @@ describe("Crowbar — 'Play: if you get any Good Stuff this turn, get an additio
       activeRoom: goodStuffTurnstile(),
       Red: player({
         deck: pile("Shove", 4),
-        hand: [card("Crowbar"), card("Shove"), card("Shove"), card("Pry Bar")],
+        hand: [card("Crowbar"), card("Shove"), card("Shove"), standIn(OOMPH_3)],
       }),
     });
     const state = {
@@ -107,7 +137,7 @@ describe("Crowbar — 'Play: if you get any Good Stuff this turn, get an additio
     const { state: bonus } = keepFirstGoodStuff(play(state, [free("Red", crowbar.id)]));
     const { state: next } = keepFirstGoodStuff(play(bonus, [
       { type: "PLAY_CARD", character: "Red", cardId: toPlay.id, payWith: [toPay.id] }, // Shove, Oomph 2
-      free("Red", handCard(state, "Red", "Pry Bar").id), // Pry Bar, Oomph 3
+      free("Red", handCard(state, "Red", standInName(OOMPH_3)).id), // an Oomph 3 stand-in, Oomph 3
       { type: "END_PLAY" }, // pays Red another piece at Outcome — Crowbar stays quiet
     ]));
     // One from the look-back bonus, one from the room's own Outcome payout —
@@ -121,7 +151,7 @@ describe("Crowbar — 'Play: if you get any Good Stuff this turn, get an additio
       activeRoom: goodStuffTurnstile(),
       Red: player({
         deck: pile("Shove", 4),
-        hand: [card("Crowbar"), card("Crowbar"), card("Shove"), card("Shove"), card("Pry Bar")],
+        hand: [card("Crowbar"), card("Crowbar"), card("Shove"), card("Shove"), standIn(OOMPH_3)],
       }),
     });
     const [firstCrowbar, secondCrowbar] = state.Red.hand.filter((c) => c.name === "Crowbar");
@@ -133,7 +163,7 @@ describe("Crowbar — 'Play: if you get any Good Stuff this turn, get an additio
       free("Red", firstCrowbar.id),
       free("Red", secondCrowbar.id),
       { type: "PLAY_CARD", character: "Red", cardId: toPlay.id, payWith: [toPay.id] }, // Shove, Oomph 2
-      free("Red", handCard(state, "Red", "Pry Bar").id), // Pry Bar, Oomph 3
+      free("Red", handCard(state, "Red", standInName(OOMPH_3)).id), // an Oomph 3 stand-in, Oomph 3
       { type: "END_PLAY" },
     ]));
     // The room's own piece, plus one bonus per Crowbar.
@@ -148,7 +178,7 @@ describe("Crowbar — 'Play: if you get any Good Stuff this turn, get an additio
       activeRoom: goodStuffTurnstile(),
       Red: player({
         deck: pile("Shove", 4),
-        hand: [card("Crowbar"), card("Shove"), card("Shove"), card("Pry Bar")],
+        hand: [card("Crowbar"), card("Shove"), card("Shove"), standIn(OOMPH_3)],
       }),
     });
     const state = {
@@ -161,7 +191,7 @@ describe("Crowbar — 'Play: if you get any Good Stuff this turn, get an additio
     const { state: next, events } = keepFirstGoodStuff(play(state, [
       free("Red", crowbar.id),
       { type: "PLAY_CARD", character: "Red", cardId: toPlay.id, payWith: [toPay.id] },
-      free("Red", handCard(state, "Red", "Pry Bar").id), // Pry Bar, Oomph 3
+      free("Red", handCard(state, "Red", standInName(OOMPH_3)).id), // an Oomph 3 stand-in, Oomph 3
       { type: "END_PLAY" },
     ]));
     expect(eventTypes(events).filter((t) => t === "STUFF_TAKEN")).toHaveLength(1);
@@ -177,7 +207,7 @@ describe("Crowbar — 'Play: if you get any Good Stuff this turn, get an additio
       activeRoom: goodStuffTurnstile(),
       Red: player({
         deck: pile("Shove", 4),
-        hand: [card("Charge"), card("Shove"), card("Shove"), card("Pry Bar")],
+        hand: [card("Charge"), card("Shove"), card("Shove"), standIn(OOMPH_3)],
       }),
     });
     const state = { ...rigged, pools: { ...rigged.pools, goodStuff: [card("Crowbar")] } };
@@ -190,7 +220,7 @@ describe("Crowbar — 'Play: if you get any Good Stuff this turn, get an additio
         cardId: chargeIn.id,
         payWith,
       },
-      free("Red", handCard(state, "Red", "Pry Bar").id),
+      free("Red", handCard(state, "Red", standInName(OOMPH_3)).id),
       { type: "END_PLAY" },
     ]));
     const stuff = next.Red.hand.filter((c) => c.kind === "good_stuff");
@@ -204,7 +234,7 @@ describe("A Pair Of Stitch-Em-Ups — 'Choose a character, move 2 cards from the
     const state = playing({
       Red: player({
         deck: pile("Shove", 2),
-        hand: [card("A Pair Of Stitch-Em-Ups"), card("Shove")],
+        hand: [card("A Pair Of Stitch-Em-Ups")],
         exhaust: pile("Charge", 3),
       }),
     });
@@ -212,7 +242,7 @@ describe("A Pair Of Stitch-Em-Ups — 'Choose a character, move 2 cards from the
       type: "PLAY_CARD",
       character: "Red",
       cardId: handCard(state, "Red", "A Pair Of Stitch-Em-Ups").id,
-      payWith: [handCard(state, "Red", "Shove").id],
+      payWith: [],
     });
     const pending = asked.state.pending;
     if (pending?.kind !== "ChooseCards")
@@ -222,10 +252,9 @@ describe("A Pair Of Stitch-Em-Ups — 'Choose a character, move 2 cards from the
 
     const chosen = pending.options.slice(0, 2).map((c) => c.id);
     const { state: next, events } = must(asked.state, { type: "CHOOSE_CARDS", cardIds: chosen });
-    expect(next.Red.deck.slice(-2).map((c) => c.id)).toEqual(chosen);
-    expect(next.Red.deck).toHaveLength(4);
-    // Two moved out of the Exhaust pile; the Shove that paid for the card joined it.
-    expect(next.Red.exhaust).toHaveLength(2);
+    expect(next.Red.discard.map((c) => c.id)).toEqual(chosen);
+    expect(next.Red.deck).toHaveLength(2);
+    expect(next.Red.exhaust).toHaveLength(1);
     expect(eventTypes(events)).toContain("CARD_MOVED");
   });
 
@@ -233,7 +262,7 @@ describe("A Pair Of Stitch-Em-Ups — 'Choose a character, move 2 cards from the
     const state = playing({
       Red: player({
         deck: pile("Shove", 2),
-        hand: [card("A Pair Of Stitch-Em-Ups"), card("Shove")],
+        hand: [card("A Pair Of Stitch-Em-Ups")],
         exhaust: pile("Charge", 3),
       }),
       Gray: player({
@@ -245,7 +274,7 @@ describe("A Pair Of Stitch-Em-Ups — 'Choose a character, move 2 cards from the
       type: "PLAY_CARD",
       character: "Red",
       cardId: handCard(state, "Red", "A Pair Of Stitch-Em-Ups").id,
-      payWith: [handCard(state, "Red", "Shove").id],
+      payWith: [],
     });
     expect(asked.state.pending?.kind).toBe("ChooseCharacter");
 
@@ -260,8 +289,8 @@ describe("A Pair Of Stitch-Em-Ups — 'Choose a character, move 2 cards from the
       type: "CHOOSE_CARDS",
       cardIds: chosenCards,
     });
-    expect(next.Gray.deck.slice(-2).map((c) => c.id)).toEqual(chosenCards);
-    expect(next.Gray.deck).toHaveLength(4);
+    expect(next.Gray.discard.map((c) => c.id)).toEqual(chosenCards);
+    expect(next.Gray.deck).toHaveLength(2);
     expect(next.Gray.exhaust).toHaveLength(1);
     expect(eventTypes(events)).toContain("CARD_MOVED");
   });
@@ -270,15 +299,15 @@ describe("A Pair Of Stitch-Em-Ups — 'Choose a character, move 2 cards from the
     const state = playing({
       Red: player({
         deck: pile("Shove", 2),
-        hand: [card("A Pair Of Stitch-Em-Ups"), card("Shove")],
-        // The one card that pays for it is the whole Exhaust pile.
+        hand: [card("A Pair Of Stitch-Em-Ups")],
+        exhaust: [card("Charge")], // The whole Exhaust pile is one card.
       }),
     });
     const asked = must(state, {
       type: "PLAY_CARD",
       character: "Red",
       cardId: handCard(state, "Red", "A Pair Of Stitch-Em-Ups").id,
-      payWith: [handCard(state, "Red", "Shove").id],
+      payWith: [],
     });
     const pending = asked.state.pending;
     if (pending?.kind !== "ChooseCards") throw new Error("expected a card choice");
@@ -288,79 +317,91 @@ describe("A Pair Of Stitch-Em-Ups — 'Choose a character, move 2 cards from the
       cardIds: pending.options.map((c) => c.id),
     });
     expect(next.Red.exhaust).toHaveLength(0);
-    expect(next.Red.deck).toHaveLength(3);
+    expect(next.Red.discard).toHaveLength(1);
+    expect(next.Red.deck).toHaveLength(2);
   });
 });
 
-describe("Grav Harness — 'One of you may draw 1 card, even if their hand is full'", () => {
-  const graved = (over: Partial<Parameters<typeof playing>[0]> = {}) => {
+describe("Grav Harness — 'Holding: whenever you draw a card during the Play phase, draw 1 additional card.'", () => {
+  const partnerDrawsForRed = (redHand: ReturnType<typeof card>[]) => {
     const state = playing({
-      Red: player({ deck: pile("Shove", 4), hand: [card("Grav Harness"), ...pile("Shove", 5)] }),
-      ...over,
+      Red: player({ deck: pile("Shove", 6), hand: redHand }),
+      Gray: player({ deck: pile("Duck Under", 3), hand: [card("Emergency Breaker"), standIn(OOMPH_3)] }),
     });
-    const grav = handCard(state, "Red", "Grav Harness");
     return must(state, {
       type: "PLAY_CARD",
-      character: "Red",
-      cardId: grav.id,
-      payWith: state.Red.hand.slice(1, 3).map((c) => c.id),
+      character: "Gray",
+      cardId: handCard(state, "Gray", "Emergency Breaker").id,
+      payWith: [handCard(state, "Gray", standInName(OOMPH_3)).id],
     });
   };
 
-  it("asks who draws, and ignores the hand cap", () => {
-    const asked = graved();
-    expect(asked.state.pending).toMatchObject({
-      kind: "ChooseDraw",
-      options: [
-        { character: "Red", count: 1 },
-        { character: "Gray", count: 1 },
-      ],
-    });
+  it("draws 1 additional card when its holder draws during Play", () => {
+    const { state: next, events } = partnerDrawsForRed([card("Grav Harness")]);
+    expect(next.Red.hand).toHaveLength(3);
+    expect(next.Red.deck).toHaveLength(4);
+    expect(events.filter((e) => e.type === "CARD_DRAWN")).toHaveLength(2);
+  });
 
-    const { state: next, events } = must(asked.state, drawing("Red", 1));
-    // Red held 4 after paying, so the cap was not in the way here; what matters
-    // is that the card entered the hand rather than being burned.
-    expect(eventTypes(events)).toEqual(["CARD_DRAWN"]);
+  it("does not draw an additional card for the additional card", () => {
+    const { events } = partnerDrawsForRed([card("Grav Harness")]);
+    const draws = events.flatMap((e) => (e.type === "CARD_DRAWN" ? [e] : []));
+    expect(draws.map((d) => d.additional ?? false)).toEqual([false, true]);
+  });
+
+  it("adds 1 for each copy held", () => {
+    const { state: next } = partnerDrawsForRed([card("Grav Harness"), card("Grav Harness")]);
+    expect(next.Red.hand).toHaveLength(5);
     expect(next.Red.deck).toHaveLength(3);
   });
 
-  it("draws the other character when they are chosen", () => {
-    const { state: next, events } = must(graved().state, drawing("Gray", 1));
-    expect(eventTypes(events)).toEqual(["CARD_DRAWN"]);
+  it("does nothing when the holder's partner draws", () => {
+    const state = playing({
+      Red: player({ deck: pile("Shove", 6) }),
+      Gray: player({
+        deck: pile("Duck Under", 3),
+        hand: [card("Grav Harness"), card("Emergency Breaker"), standIn(OOMPH_3), card("Rust")],
+      }),
+    });
+    const asked = must(state, {
+      type: "PLAY_CARD",
+      character: "Gray",
+      cardId: handCard(state, "Gray", "Emergency Breaker").id,
+      payWith: [handCard(state, "Gray", standInName(OOMPH_3)).id],
+    });
+    const rust = handCard(asked.state, "Gray", "Rust");
+    const { state: next } = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [rust.id] });
+    expect(next.Red.hand).toHaveLength(1);
     expect(next.Gray.hand).toHaveLength(1);
-    expect(next.Red.deck).toHaveLength(4);
   });
 
-  it("draws neither character when the team declines", () => {
-    const { state: next, events } = must(graved().state, noDraw);
-    expect(events).toEqual([]);
+  it("draws no additional card at Turn Start's Draw step", () => {
+    const state = rig({
+      phase: "Turn Start",
+      floorDeck: [room("Security Turnstile")],
+      Red: player({
+        deck: pile("Shove", 6),
+        hand: [card("Grav Harness"), ...pile("Shove", 3)],
+      }),
+      Gray: player({ deck: pile("Duck Under", 6) }),
+    });
+    const { state: next } = must(state, { type: "FLIP_ROOM" });
+    expect(next.Red.hand).toHaveLength(5);
+    expect(next.Red.deck).toHaveLength(5);
+  });
+
+  it("does nothing when played", () => {
+    const state = playing({
+      Red: player({ deck: pile("Shove", 4), hand: [card("Grav Harness"), ...pile("Shove", 2)] }),
+    });
+    const { state: next, events } = must(state, {
+      type: "PLAY_CARD",
+      character: "Red",
+      cardId: handCard(state, "Red", "Grav Harness").id,
+      payWith: state.Red.hand.filter((c) => c.name === "Shove").map((c) => c.id),
+    });
     expect(next.pending).toBeNull();
-    expect(next.Red.deck).toHaveLength(4);
-    expect(next.Gray.hand).toHaveLength(0);
-  });
-
-  it("offers a character whose deck is empty but whose discard is not, who reshuffles to draw", () => {
-    const asked = graved({ Gray: player({ deck: [], discard: pile("Duck Under", 3) }) });
-    // Rulebook, Keywords: Empty deck — an empty deck with cards still in the
-    // discard pile reshuffles rather than being unable to draw.
-    expect(asked.state.pending).toMatchObject({
-      options: expect.arrayContaining([{ character: "Gray", count: 1 }]),
-    });
-    const { state: next, events } = must(asked.state, drawing("Gray", 1));
-    expect(eventTypes(events)).toEqual(["DISCARD_RESHUFFLED", "CARD_DRAWN"]);
-    expect(next.Gray.deck).toHaveLength(2);
-    expect(next.Gray.discard).toHaveLength(0);
-  });
-
-  it("does not offer a Down character, but still asks the one standing", () => {
-    const asked = graved({ Gray: player({ down: true }) });
-    expect(asked.state.pending).toMatchObject({
-      kind: "ChooseDraw",
-      options: [{ character: "Red", count: 1 }],
-    });
-    expect(execute(asked.state, drawing("Gray", 1)).ok).toBe(false);
-    const { state: next } = must(asked.state, drawing("Red", 1));
-    expect(next.Red.deck).toHaveLength(3);
+    expect(eventTypes(events)).not.toContain("CARD_DRAWN");
   });
 });
 
@@ -388,6 +429,37 @@ describe("Riot Shield — 'If the room is Cleared, return this to your hand at t
     expect(next.cleared).toHaveLength(1);
     expect(next.Red.hand.some((c) => c.name === "Riot Shield")).toBe(true);
     expect(next.Red.discard.some((c) => c.name === "Riot Shield")).toBe(false);
+  });
+
+  it("stays in the play zone while the room's rewards resolve", () => {
+    const turnstile = plainTurnstile();
+    const levelUp = {
+      ...turnstile,
+      challenges: turnstile.challenges.map((challenge) => ({
+        thresholds: challenge.thresholds.map((t) =>
+          t.requires.scramble > 0 ? { ...t, effects: [{ type: "LevelUp", who: "Red" } as const] } : t,
+        ),
+      })),
+    };
+    const state = playing({
+      activeRoom: levelUp,
+      Red: player({ deck: pile("Shove", 3), hand: [card("Riot Shield"), card("Shove")] }),
+    });
+    const { state: asked } = play(state, [
+      {
+        type: "PLAY_CARD",
+        character: "Red",
+        cardId: handCard(state, "Red", "Riot Shield").id,
+        payWith: [handCard(state, "Red", "Shove").id],
+      },
+      { type: "END_PLAY" },
+    ]);
+    expect(asked.pending?.kind).toBe("TakeReward");
+    expect(asked.Red.hand.some((c) => c.name === "Riot Shield")).toBe(false);
+    expect(asked.playZone.some((p) => p.card.name === "Riot Shield")).toBe(true);
+
+    const { state: done } = levelUpThrough(must(asked, { type: "TAKE_REWARD", cardId: null }), null);
+    expect(done.Red.hand.some((c) => c.name === "Riot Shield")).toBe(true);
   });
 
   it("is discarded with the play zone when the room is Fled", () => {
@@ -441,7 +513,23 @@ describe("Riot Shield — 'If the room is Cleared, return this to your hand at t
   });
 });
 
-describe("Overcharged Battery — 'The next card played this turn is played for free'", () => {
+describe("Overcharged Battery — 'Draw 1 card. The next card played this turn is played for free'", () => {
+  it("draws 1 card with no question", () => {
+    const state = playing({
+      Red: player({ deck: pile("Shove", 3), hand: [card("Overcharged Battery"), card("Shove")] }),
+    });
+    const { state: next, events } = must(state, {
+      type: "PLAY_CARD",
+      character: "Red",
+      cardId: handCard(state, "Red", "Overcharged Battery").id,
+      payWith: [handCard(state, "Red", "Shove").id],
+    });
+    expect(events.filter((e) => e.type === "CARD_DRAWN")).toHaveLength(1);
+    expect(next.pending).toBeNull();
+    expect(next.Red.deck).toHaveLength(2);
+    expect(next.Red.hand).toHaveLength(1);
+  });
+
   it("makes the next card free, and only the next one", () => {
     const state = playing({
       Red: player({
@@ -489,7 +577,7 @@ describe("Overcharged Battery — 'The next card played this turn is played for 
     const state = playing({
       Red: player({
         deck: pile("Shove", 3),
-        hand: [card("Overcharged Battery"), card("Shove"), card("Pry Bar"), card("Charge")],
+        hand: [card("Overcharged Battery"), card("Shove"), standIn(OOMPH_3), card("Charge")],
       }),
     });
     const charged = must(state, {
@@ -498,9 +586,9 @@ describe("Overcharged Battery — 'The next card played this turn is played for 
       cardId: handCard(state, "Red", "Overcharged Battery").id,
       payWith: [handCard(state, "Red", "Shove").id],
     });
-    // Pry Bar is Cost 0 on its own, so it saves nothing and leaves the discount
+    // an Oomph 3 stand-in is Cost 0 on its own, so it saves nothing and leaves the discount
     // standing for Charge.
-    const played = must(charged.state, free("Red", handCard(charged.state, "Red", "Pry Bar").id));
+    const played = must(charged.state, free("Red", handCard(charged.state, "Red", standInName(OOMPH_3)).id));
     expect(played.state.thisTurn.freePlays).toBe(1);
     expect(costOf(played.state, "Red", handCard(played.state, "Red", "Charge"))).toBe(0);
   });
@@ -525,104 +613,96 @@ describe("Overcharged Battery — 'The next card played this turn is played for 
   });
 });
 
-describe("Stim Pack — 'Play: You may draw 1 card'", () => {
-  it("draws the player who played it a card, if they take it", () => {
+const pay = (c: Character, cardId: CardId, payment: CardId): Command => ({
+  type: "PLAY_CARD",
+  character: c,
+  cardId,
+  payWith: [payment],
+});
+
+describe("Stim Pack — 'Play: Draw 3 cards'", () => {
+  it("draws 3 with no question", () => {
     const state = playing({
-      Red: player({ deck: pile("Shove", 3), hand: [card("Stim Pack")] }),
+      Red: player({ deck: pile("Shove", 5), hand: [card("Stim Pack"), card("Shove")] }),
     });
     const r = ids(state, "Red");
-    const asked = must(state, free("Red", r[0] as CardId));
-    expect(asked.state.pending).toMatchObject({
-      kind: "ChooseDraw",
-      options: [{ character: "Red", count: 1 }],
-    });
-    const { state: next, events } = must(asked.state, drawing("Red", 1));
-    expect(eventTypes(events)).toContain("CARD_DRAWN");
-    expect(next.Red.hand).toHaveLength(1);
+    const { state: next, events } = must(state, pay("Red", r[0] as CardId, r[1] as CardId));
+    expect(events.filter((e) => e.type === "CARD_DRAWN")).toHaveLength(3);
+    expect(next.pending).toBeNull();
+    expect(next.Red.hand).toHaveLength(3);
     expect(next.Red.deck).toHaveLength(2);
   });
 
-  it("draws nothing if they decline", () => {
+  it("draws what it can from an empty deck, and stays up while the hand is not empty", () => {
     const state = playing({
-      Red: player({ deck: pile("Shove", 3), hand: [card("Stim Pack")] }),
+      Red: player({ deck: [], discard: [], hand: [card("Stim Pack"), card("Shove")] }),
     });
-    const asked = must(state, free("Red", ids(state, "Red")[0] as CardId));
-    const { state: next, events } = must(asked.state, noDraw);
-    expect(eventTypes(events)).not.toContain("CARD_DRAWN");
-    expect(next.pending).toBeNull();
-    expect(next.Red.hand).toHaveLength(0);
-    expect(next.Red.deck).toHaveLength(3);
-  });
-
-  it("lets a character with an empty deck and discard pile decline, and stay up", () => {
-    const state = playing({
-      Red: player({ deck: [], discard: [], hand: [card("Stim Pack")] }),
-    });
-    const asked = must(state, free("Red", handCard(state, "Red", "Stim Pack").id));
-    // The draw is on offer, and so is passing on it.
-    expect(asked.state.pending?.kind).toBe("ChooseDraw");
-    const { state: next, events } = must(asked.state, noDraw);
-    expect(next.Red.down).toBe(false);
-    expect(next.phase).toBe("Play");
-    expect(next.outcome).toBeNull();
+    const { state: next, events } = must(
+      state,
+      pay("Red", handCard(state, "Red", "Stim Pack").id, handCard(state, "Red", "Shove").id),
+    );
     expect(eventTypes(events)).not.toContain("WENT_DOWN");
+    expect(next.Red.down).toBe(false);
+    expect(next.Red.hand).toHaveLength(1);
+  });
+});
+
+describe("High-Frequency Scanner — 'Holding: At the beginning of the Play phase, Peek 3.'", () => {
+  const turnStart = (hand: readonly string[]) =>
+    rig({
+      phase: "Turn Start",
+      floorDeck: [room("Security Turnstile")],
+      Red: player({ deck: pile("Shove", 8), hand: hand.map(card) }),
+      Gray: player({ deck: pile("Duck Under", 8) }),
+    });
+
+  it("asks which deck to Peek when Play begins, then the usual Peek questions", () => {
+    const flipped = must(turnStart(["High-Frequency Scanner"]), { type: "FLIP_ROOM" });
+    expect(flipped.state.phase).toBe("Play");
+    const pending = flipped.state.pending;
+    if (pending?.kind !== "ChoosePile") throw new Error("expected a choice of pile");
+    expect(pending.source?.character).toBe("Red");
+    const looked = must(flipped.state, { type: "CHOOSE_PILE", pile: "Red deck" });
+    const bottom = looked.state.pending;
+    if (bottom?.kind !== "ChooseBottom") throw new Error("expected a choice of cards for the bottom");
+    expect(bottom.cards).toHaveLength(3);
+    const kept = must(looked.state, { type: "CHOOSE_CARDS", cardIds: [] });
+    const order = kept.state.pending;
+    if (order?.kind !== "OrderCards") throw new Error("expected an ordering");
+    const done = must(kept.state, { type: "ORDER_CARDS", cardIds: order.cards.map((c) => c.id) });
+    expect(done.state.pending).toBeNull();
+    expect(done.state.phase).toBe("Play");
+  });
+
+  it("Peeks once for each held copy, one after the other", () => {
+    const flipped = must(turnStart(["High-Frequency Scanner", "High-Frequency Scanner"]), {
+      type: "FLIP_ROOM",
+    });
+    expect(flipped.state.pending?.kind).toBe("ChoosePile");
+    const first = must(flipped.state, { type: "CHOOSE_PILE", pile: "Red deck" });
+    const second = must(first.state, { type: "CHOOSE_CARDS", cardIds: [] });
+    const again =
+      second.state.pending?.kind === "OrderCards"
+        ? must(second.state, {
+            type: "ORDER_CARDS",
+            cardIds: second.state.pending.cards.map((c) => c.id),
+          })
+        : second;
+    expect(again.state.pending?.kind).toBe("ChoosePile");
+    expect(eventTypes(first.events).filter((t) => t === "CARDS_PEEKED")).toHaveLength(1);
+  });
+
+  it("does nothing when played", () => {
+    const state = playing({
+      Red: player({ deck: pile("Shove", 3), hand: [card("High-Frequency Scanner")] }),
+    });
+    const { state: next, events } = must(state, free("Red", handCard(state, "Red", "High-Frequency Scanner").id));
     expect(next.pending).toBeNull();
-  });
-
-  it("puts a character with an empty deck and discard pile Down only if they take the draw", () => {
-    const state = playing({
-      Red: player({ deck: [], discard: [], hand: [card("Stim Pack")] }),
-    });
-    const asked = must(state, free("Red", handCard(state, "Red", "Stim Pack").id));
-    const { state: next, events } = must(asked.state, drawing("Red", 1));
-    expect(eventTypes(events)).toContain("WENT_DOWN");
-    expect(next.Red.down).toBe(true);
+    expect(eventTypes(events)).not.toContain("CARDS_PEEKED");
   });
 });
 
-describe("High-Frequency Scanner — 'Play: Look at the top 3 cards of the Floor deck'", () => {
-  it("reveals the top of the Floor deck and puts it back untouched", () => {
-    const first = room("Security Turnstile");
-    const second = room("Puzzle Room");
-    const state = playing({
-      floorDeck: [first, second],
-      Red: player({ deck: pile("Shove", 3), hand: [card("High-Frequency Scanner"), card("Shove")] }),
-    });
-    const r = ids(state, "Red");
-    const { state: next, events } = must(state, {
-      type: "PLAY_CARD",
-      character: "Red",
-      cardId: r[0] as CardId,
-      payWith: [r[1] as CardId],
-    });
-    const peeked = events.find((e) => e.type === "CARDS_PEEKED");
-    if (peeked?.type !== "CARDS_PEEKED") throw new Error("expected a peek");
-    expect(peeked.pile).toBe("Floor deck");
-    expect(peeked.cards.map((r) => r.id)).toEqual([first.id, second.id]);
-    // Nothing about the deck changes: it is a look, not a draw or a reorder.
-    expect(next.floorDeck).toEqual(state.floorDeck);
-  });
-
-  it("shows fewer than 3 when the Floor deck holds fewer", () => {
-    const only = room("Security Turnstile");
-    const state = playing({
-      floorDeck: [only],
-      Red: player({ deck: pile("Shove", 3), hand: [card("High-Frequency Scanner"), card("Shove")] }),
-    });
-    const r = ids(state, "Red");
-    const { events } = must(state, {
-      type: "PLAY_CARD",
-      character: "Red",
-      cardId: r[0] as CardId,
-      payWith: [r[1] as CardId],
-    });
-    const peeked = events.find((e) => e.type === "CARDS_PEEKED");
-    if (peeked?.type !== "CARDS_PEEKED") throw new Error("expected a peek");
-    expect(peeked.cards).toHaveLength(1);
-  });
-});
-
-describe("Scrap Magnet — 'Play: Scrap 1 Bad Stuff card from your hand. If you do, gain 2 Oomph or 2 Scramble.'", () => {
+describe("Scrap Magnet — 'Play: Scrap 1 Bad Stuff card from your hand. If you do, +2 Oomph and +2 Scramble.'", () => {
   it("does nothing, and asks nothing, with no Bad Stuff in hand", () => {
     const state = playing({
       Red: player({ deck: pile("Shove", 3), hand: [card("Scrap Magnet")] }),
@@ -633,7 +713,7 @@ describe("Scrap Magnet — 'Play: Scrap 1 Bad Stuff card from your hand. If you 
     expect(statPool(next)).toEqual({ oomph: 0, scramble: 0 });
   });
 
-  it("Scraps the chosen Bad Stuff, then gains the chosen stat", () => {
+  it("Scraps the chosen Bad Stuff, then gains 2 Oomph and 2 Scramble with no stat question", () => {
     const state = playing({
       Red: player({ deck: pile("Shove", 3), hand: [card("Scrap Magnet"), card("Rust")] }),
     });
@@ -644,47 +724,28 @@ describe("Scrap Magnet — 'Play: Scrap 1 Bad Stuff card from your hand. If you 
     const rust = cardChoice.options[0];
     if (!rust) throw new Error("rig");
 
-    const scrapped = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [rust.id] });
-    expect(eventTypes(scrapped.events)).toContain("CARD_SCRAPPED");
-    expect(scrapped.state.Red.hand.some((c) => c.name === "Rust")).toBe(false);
-    expect(scrapped.state.scrapyard.some((c) => c.name === "Rust")).toBe(true);
-    const statChoice = scrapped.state.pending;
-    if (statChoice?.kind !== "ChooseStat") throw new Error("expected a stat choice");
-    expect(statChoice.options).toEqual(["Oomph", "Scramble"]);
-
-    const { state: next } = must(scrapped.state, { type: "CHOOSE_STAT", stat: "Oomph" });
-    expect(statPool(next)).toEqual({ oomph: 2, scramble: 0 });
-  });
-
-  it("gains Scramble instead when Scramble is chosen", () => {
-    const state = playing({
-      Red: player({ deck: pile("Shove", 3), hand: [card("Scrap Magnet"), card("Torn Seal")] }),
-    });
-    const asked = must(state, free("Red", handCard(state, "Red", "Scrap Magnet").id));
-    const cardChoice = asked.state.pending;
-    if (cardChoice?.kind !== "ChooseCards") throw new Error("expected a card choice");
-    const tornSeal = cardChoice.options[0];
-    if (!tornSeal) throw new Error("rig");
-    const scrapped = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [tornSeal.id] });
-
-    const { state: next } = must(scrapped.state, { type: "CHOOSE_STAT", stat: "Scramble" });
-    expect(statPool(next)).toEqual({ oomph: 0, scramble: 2 });
+    const { state: next, events } = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [rust.id] });
+    expect(eventTypes(events)).toContain("CARD_SCRAPPED");
+    expect(next.Red.hand.some((c) => c.name === "Rust")).toBe(false);
+    expect(next.scrapyard.some((c) => c.name === "Rust")).toBe(true);
+    expect(next.pending).toBeNull();
+    expect(statPool(next)).toEqual({ oomph: 2, scramble: 2 });
   });
 });
 
-describe("Pocket Dynamo — 'Play: You may draw 1 card. If both you and your partner played a card this turn, gain 1 Oomph and 1 Scramble.'", () => {
+describe("Pocket Dynamo — 'Play: Draw 1 card. If both you and your partner played a card this turn, gain 1 Oomph and 1 Scramble.'", () => {
   it("draws a card and grants nothing when the partner never plays this turn", () => {
     const state = playing({
       Red: player({ deck: pile("Shove", 4), hand: [card("Pocket Dynamo")] }),
     });
-    const asked = must(state, free("Red", handCard(state, "Red", "Pocket Dynamo").id));
-    const { state: next, events } = must(asked.state, drawing("Red", 1));
+    const { state: next, events } = must(state, free("Red", handCard(state, "Red", "Pocket Dynamo").id));
     expect(eventTypes(events)).toContain("CARD_DRAWN");
+    expect(next.pending).toBeNull();
     expect(next.Red.hand).toHaveLength(1);
     expect(statPool(next)).toEqual({ oomph: 0, scramble: 0 });
   });
 
-  it("grants the bonus even when the draw is declined", () => {
+  it("grants the bonus alongside the draw", () => {
     const state = playing({
       Red: player({ deck: pile("Shove", 4), hand: [card("Pocket Dynamo")] }),
       Gray: player({ deck: pile("Duck Under", 4), hand: [card("Duck Under"), card("Duck Under")] }),
@@ -692,10 +753,10 @@ describe("Pocket Dynamo — 'Play: You may draw 1 card. If both you and your par
     const [gray1, gray2] = state.Gray.hand;
     if (!gray1 || !gray2) throw new Error("Gray is not holding two Duck Unders");
     const played = must(state, { type: "PLAY_CARD", character: "Gray", cardId: gray1.id, payWith: [gray2.id] });
-    const asked = must(played.state, free("Red", handCard(state, "Red", "Pocket Dynamo").id));
-    const { state: next, events } = must(asked.state, noDraw);
-    expect(eventTypes(events)).not.toContain("CARD_DRAWN");
-    expect(next.Red.hand).toHaveLength(0);
+    const { state: next, events } = must(played.state, free("Red", handCard(state, "Red", "Pocket Dynamo").id));
+    expect(eventTypes(events)).toContain("CARD_DRAWN");
+    expect(next.pending).toBeNull();
+    expect(next.Red.hand).toHaveLength(1);
     expect(next.thisTurn.poolBonus).toEqual({ oomph: 1, scramble: 1 });
   });
 
@@ -709,7 +770,6 @@ describe("Pocket Dynamo — 'Play: You may draw 1 card. If both you and your par
     const { state: next } = play(state, [
       { type: "PLAY_CARD", character: "Gray", cardId: gray1.id, payWith: [gray2.id] },
       free("Red", handCard(state, "Red", "Pocket Dynamo").id),
-      drawing("Red", 1),
     ]);
     // Asserted on the banked bonus itself, not the shared pool: Duck Under's
     // own printed Scramble 2 also lands in that pool and would muddy this.
@@ -723,7 +783,6 @@ describe("Pocket Dynamo — 'Play: You may draw 1 card. If both you and your par
     });
     const afterDynamo = play(state, [
       free("Red", handCard(state, "Red", "Pocket Dynamo").id),
-      drawing("Red", 1),
     ]);
     expect(afterDynamo.state.thisTurn.poolBonus).toEqual({ oomph: 0, scramble: 0 });
 
@@ -748,7 +807,6 @@ describe("Pocket Dynamo — 'Play: You may draw 1 card. If both you and your par
     });
     const afterDynamo = play(state, [
       free("Red", handCard(state, "Red", "Pocket Dynamo").id),
-      noDraw,
     ]);
     const [g1, g2, g3, g4] = state.Gray.hand;
     if (!g1 || !g2 || !g3 || !g4) throw new Error("Gray is not holding four Duck Unders");
@@ -769,29 +827,22 @@ describe("Pocket Dynamo — 'Play: You may draw 1 card. If both you and your par
   });
 });
 
-describe("Salvaged Blueprint — 'Play: You may draw up to 2 cards, then place 1 card from your hand on top of your deck.'", () => {
+describe("Salvaged Blueprint — 'Play: Draw 2 cards, then place 1 card from your hand on top of your deck.'", () => {
   const blueprint = () => {
     const state = playing({
-      Red: player({ deck: pile("Shove", 5), hand: [card("Salvaged Blueprint"), card("Pry Bar")] }),
+      Red: player({ deck: pile("Shove", 5), hand: [card("Salvaged Blueprint")] }),
     });
     return must(state, {
       type: "PLAY_CARD",
       character: "Red",
       cardId: handCard(state, "Red", "Salvaged Blueprint").id,
-      payWith: [handCard(state, "Red", "Pry Bar").id],
+      payWith: [],
     });
   };
 
-  it("draws 2, then places the chosen card on top of the deck", () => {
-    const asked = blueprint();
-    expect(asked.state.pending).toMatchObject({
-      kind: "ChooseDraw",
-      options: [
-        { character: "Red", count: 1 },
-        { character: "Red", count: 2 },
-      ],
-    });
-    const drawn = must(asked.state, drawing("Red", 2));
+  it("draws 2 with no question, then places the chosen card on top of the deck", () => {
+    const drawn = blueprint();
+    expect(drawn.events.filter((e) => e.type === "CARD_DRAWN")).toHaveLength(2);
     expect(drawn.state.Red.hand).toHaveLength(2);
     const pending = drawn.state.pending;
     if (pending?.kind !== "ChooseCards") throw new Error("expected a card choice");
@@ -807,117 +858,61 @@ describe("Salvaged Blueprint — 'Play: You may draw up to 2 cards, then place 1
     expect(next.Red.deck[0]?.id).toBe(chosen.id);
     expect(next.Red.deck).toHaveLength(4);
   });
-
-  it("can draw 1, or none", () => {
-    const asked = blueprint();
-    const one = must(asked.state, drawing("Red", 1));
-    expect(one.state.Red.hand).toHaveLength(1);
-    expect(one.state.pending?.kind).toBe("ChooseCards");
-
-    // Nothing drawn and nothing in hand: nothing to place.
-    const none = must(asked.state, noDraw);
-    expect(none.state.Red.hand).toHaveLength(0);
-    expect(none.state.pending).toBeNull();
-    expect(none.state.Red.deck).toHaveLength(5);
-  });
-
-  it("still places a card from hand when none was drawn", () => {
-    const state = playing({
-      Red: player({
-        deck: pile("Shove", 5),
-        hand: [card("Salvaged Blueprint"), card("Pry Bar"), card("Rust")],
-      }),
-    });
-    const asked = must(state, {
-      type: "PLAY_CARD",
-      character: "Red",
-      cardId: handCard(state, "Red", "Salvaged Blueprint").id,
-      payWith: [handCard(state, "Red", "Pry Bar").id],
-    });
-    const declined = must(asked.state, noDraw);
-    const pending = declined.state.pending;
-    if (pending?.kind !== "ChooseCards") throw new Error("expected a card choice");
-    expect(pending.options.map((c) => c.name)).toEqual(["Rust"]);
-  });
 });
 
-describe("Emergency Breaker — 'Play: Scrap 1 card from your hand. Your partner may draw 1 card.'", () => {
-  it("asks which card to Scrap, then asks whether the partner draws", () => {
-    const state = playing({
+describe("Emergency Breaker — 'Play: Scrap 1 card from your hand. Your partner draws 1 card.'", () => {
+  const breaker = (gray: Parameters<typeof player>[0] = { deck: pile("Duck Under", 3) }) =>
+    playing({
       Red: player({
         deck: pile("Shove", 3),
-        hand: [card("Emergency Breaker"), card("Pry Bar"), card("Rust")],
+        hand: [card("Emergency Breaker"), standIn(OOMPH_3), card("Rust")],
       }),
-      Gray: player({ deck: pile("Duck Under", 3) }),
+      Gray: player(gray),
     });
-    const asked = must(state, {
+  const castBreaker = (state: ReturnType<typeof breaker>) =>
+    must(state, {
       type: "PLAY_CARD",
       character: "Red",
       cardId: handCard(state, "Red", "Emergency Breaker").id,
-      payWith: [handCard(state, "Red", "Pry Bar").id],
+      payWith: [handCard(state, "Red", standInName(OOMPH_3)).id],
     });
+
+  it("asks which card to Scrap, then the partner draws with no question", () => {
+    const asked = castBreaker(breaker());
     const pending = asked.state.pending;
     if (pending?.kind !== "ChooseCards") throw new Error("expected a card choice");
     expect(pending.options.map((c) => c.name)).toEqual(["Rust"]);
     const rust = pending.options[0];
     if (!rust) throw new Error("rig");
 
-    const scrapped = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [rust.id] });
-    expect(eventTypes(scrapped.events)).toContain("CARD_SCRAPPED");
-    expect(scrapped.state.scrapyard.some((c) => c.name === "Rust")).toBe(true);
-    // The partner's draw, not Red's.
-    expect(scrapped.state.pending).toMatchObject({
-      kind: "ChooseDraw",
-      options: [{ character: "Gray", count: 1 }],
-    });
-    expect(eventTypes(scrapped.events)).not.toContain("CARD_DRAWN");
-
-    const { state: next, events } = must(scrapped.state, drawing("Gray", 1));
-    expect(eventTypes(events)).toContain("CARD_DRAWN");
+    const { state: next, events } = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [rust.id] });
+    expect(eventTypes(events)).toContain("CARD_SCRAPPED");
+    expect(next.scrapyard.some((c) => c.name === "Rust")).toBe(true);
+    expect(events.filter((e) => e.type === "CARD_DRAWN")).toHaveLength(1);
+    expect(next.pending).toBeNull();
     expect(next.Gray.hand).toHaveLength(1);
     expect(next.Red.hand).toHaveLength(0);
   });
 
-  it("Scraps the card and draws nothing when the partner declines", () => {
+  it("draws for the partner with no question when the hand is already empty", () => {
     const state = playing({
-      Red: player({
-        deck: pile("Shove", 3),
-        hand: [card("Emergency Breaker"), card("Pry Bar"), card("Rust")],
-      }),
+      Red: player({ deck: pile("Shove", 3), hand: [card("Emergency Breaker"), standIn(OOMPH_3)] }),
       Gray: player({ deck: pile("Duck Under", 3) }),
     });
-    const asked = must(state, {
-      type: "PLAY_CARD",
-      character: "Red",
-      cardId: handCard(state, "Red", "Emergency Breaker").id,
-      payWith: [handCard(state, "Red", "Pry Bar").id],
-    });
-    const rust = handCard(asked.state, "Red", "Rust");
-    const scrapped = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [rust.id] });
-    const { state: next, events } = must(scrapped.state, noDraw);
-    expect(eventTypes(events)).not.toContain("CARD_DRAWN");
-    expect(next.scrapyard.some((c) => c.name === "Rust")).toBe(true);
-    expect(next.Gray.hand).toHaveLength(0);
-    expect(next.Gray.deck).toHaveLength(3);
+    const { state: next, events } = castBreaker(state);
+    expect(eventTypes(events)).not.toContain("CARD_SCRAPPED");
+    expect(eventTypes(events)).toContain("CARD_DRAWN");
     expect(next.pending).toBeNull();
+    expect(next.Gray.hand).toHaveLength(1);
   });
 
-  it("still asks whether the partner draws when the hand is already empty", () => {
-    const state = playing({
-      Red: player({ deck: pile("Shove", 3), hand: [card("Emergency Breaker"), card("Pry Bar")] }),
-      Gray: player({ deck: pile("Duck Under", 3) }),
-    });
-    const asked = must(state, {
-      type: "PLAY_CARD",
-      character: "Red",
-      cardId: handCard(state, "Red", "Emergency Breaker").id,
-      payWith: [handCard(state, "Red", "Pry Bar").id],
-    });
-    expect(asked.state.pending?.kind).toBe("ChooseDraw");
-    expect(eventTypes(asked.events)).not.toContain("CARD_SCRAPPED");
-    const { state: next, events } = must(asked.state, drawing("Gray", 1));
-    expect(eventTypes(events)).toContain("CARD_DRAWN");
-    expect(next.Gray.hand).toHaveLength(1);
+  it("does not draw for a Down partner", () => {
+    const asked = castBreaker(breaker({ deck: pile("Duck Under", 3), down: true }));
+    const rust = handCard(asked.state, "Red", "Rust");
+    const { state: next, events } = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [rust.id] });
+    expect(eventTypes(events)).not.toContain("CARD_DRAWN");
+    expect(next.Gray.hand).toHaveLength(0);
+    expect(next.pending).toBeNull();
   });
 });
 
@@ -967,88 +962,239 @@ describe("Automated Salvage Kit — 'Play: Scrap 1 Bad Stuff card from your hand
   });
 });
 
-describe("Emergency Power Core — 'Exhaust 2'", () => {
-  it("takes two off the top of your own deck, into the Exhaust pile", () => {
-    const state = playing({
-      Red: player({ deck: pile("Shove", 4), hand: [card("Emergency Power Core")] }),
-    });
-    const r = ids(state, "Red");
-    const { state: next } = must(state, free("Red", r[0] as CardId));
-    expect(next.Red.deck).toHaveLength(2);
-    expect(next.Red.exhaust).toHaveLength(2);
-  });
-});
-
-describe("Faceful Of Slime — 'Holding: At Turn Start, draw 1 fewer card'", () => {
-  it("trims the automatic draw's target from 5 to 4", () => {
-    const state = rig({
+describe("Faceful Of Slime — 'If this is in your hand at the end of the turn, put it on top of your deck.'", () => {
+  const turnStart = (red: ReturnType<typeof player>) =>
+    rig({
       phase: "Turn Start",
       floorDeck: [room("Security Turnstile")],
-      Red: player({ deck: pile("Shove", 6), hand: [card("Faceful Of Slime")] }),
+      Red: red,
       Gray: player({ deck: pile("Duck Under", 6) }),
     });
-    const { state: next } = must(state, { type: "FLIP_ROOM" });
-    expect(next.Red.drewThisTurn).toBe(3);
-    expect(next.Red.hand).toHaveLength(4);
-  });
 
-  it("stacks with another copy of the same source", () => {
-    const state = rig({
-      phase: "Turn Start",
-      floorDeck: [room("Security Turnstile")],
-      Red: player({
-        deck: pile("Shove", 6),
-        hand: pile("Faceful Of Slime", 2),
+  const endPlay = (red: ReturnType<typeof player>, gray = player({ deck: pile("Duck Under", 3) })) =>
+    exhaustFromDeck(
+      must(playing({ activeRoom: room("Security Turnstile"), Red: red, Gray: gray }), {
+        type: "END_PLAY",
       }),
-      Gray: player({ deck: pile("Duck Under", 6) }),
+    );
+
+  it("does not lower the draw target: a hand holding one still draws up to 5", () => {
+    const { state: next } = must(
+      turnStart(player({ deck: pile("Shove", 6), hand: [card("Faceful Of Slime")] })),
+      { type: "FLIP_ROOM" },
+    );
+    expect(next.Red.drewThisTurn).toBe(4);
+    expect(next.Red.hand).toHaveLength(5);
+    expect(next.pending).toBeNull();
+  });
+
+  it("has no At Turn Start effect: nothing is discarded or asked, and the rooms are revealed", () => {
+    const { state: next, events } = must(
+      turnStart(player({ deck: pile("Shove", 6), hand: [card("Faceful Of Slime"), card("Shove")] })),
+      { type: "FLIP_ROOM" },
+    );
+    expect(eventTypes(events)).not.toContain("CARD_DISCARDED");
+    expect(next.Red.discard).toHaveLength(0);
+  });
+
+  it("at Cleanup a copy in hand goes to the top of its holder's deck", () => {
+    const slime = card("Faceful Of Slime");
+    const { state: next, events } = endPlay(
+      player({ deck: pile("Shove", 3), hand: [slime, card("Shove")] }),
+    );
+    expect(next.Red.deck[0]?.id).toBe(slime.id);
+    expect(next.Red.deck).toHaveLength(3);
+    expect(next.Red.hand.map((c) => c.name)).toEqual(["Shove"]);
+    expect(next.Red.discard.some((c) => c.id === slime.id)).toBe(false);
+    expect(events).toContainEqual(
+      expect.objectContaining({ type: "CARD_MOVED", character: "Red", card: slime, to: "deck" }),
+    );
+  });
+
+  it("each holder's copy goes on top of that holder's own deck", () => {
+    const red = card("Faceful Of Slime");
+    const gray = card("Faceful Of Slime");
+    const { state: next } = endPlay(
+      player({ deck: pile("Shove", 3), hand: [red] }),
+      player({ deck: pile("Duck Under", 3), hand: [gray] }),
+    );
+    expect(next.Red.deck[0]?.id).toBe(red.id);
+    expect(next.Gray.deck[0]?.id).toBe(gray.id);
+  });
+
+  it("two copies in hand both go back on top", () => {
+    const { state: next } = endPlay(
+      player({ deck: pile("Shove", 3), hand: pile("Faceful Of Slime", 2) }),
+    );
+    expect(next.Red.deck.slice(0, 2).map((c) => c.name)).toEqual([
+      "Faceful Of Slime",
+      "Faceful Of Slime",
+    ]);
+    expect(next.Red.hand).toHaveLength(0);
+  });
+
+  it("is drawn again next turn", () => {
+    const slime = card("Faceful Of Slime");
+    const { state: next } = endPlay(player({ deck: pile("Shove", 6), hand: [slime] }));
+    const flipped = must(
+      { ...next, floorDeck: [room("Security Turnstile")] },
+      { type: "FLIP_ROOM" },
+    ).state;
+    expect(flipped.Red.hand.some((c) => c.id === slime.id)).toBe(true);
+  });
+
+  it("a copy played and Scrapped is not in hand at Cleanup, so it is not put back", () => {
+    const slime = card("Faceful Of Slime");
+    const [pay, keep] = pile("Shove", 2);
+    if (!pay || !keep) throw new Error("rig");
+    const state = playing({
+      activeRoom: room("Security Turnstile"),
+      Red: player({ deck: pile("Shove", 3), hand: [slime, pay, keep] }),
+      Gray: player({ deck: pile("Duck Under", 3) }),
     });
-    const { state: next } = must(state, { type: "FLIP_ROOM" });
-    // Two held copies: target 5 - 1 - 1 = 3, one draw short of the two already held.
-    expect(next.Red.drewThisTurn).toBe(1);
+    const { state: next } = play(state, [
+      { type: "PLAY_CARD", character: "Red", cardId: slime.id, payWith: [pay.id] },
+      { type: "END_PLAY" },
+    ]);
+    expect(next.Red.deck.some((c) => c.id === slime.id)).toBe(false);
+    expect(next.scrapyard.some((c) => c.id === slime.id)).toBe(true);
+  });
+
+  const slimeAndCloud = () => {
+    const slime = card("Faceful Of Slime");
+    const cloud = card("Spore Cloud");
+    const asked = endPlay(
+      player({ deck: pile("Shove", 3), hand: [slime, cloud, card("Shove"), card("Shove")] }),
+    );
+    return { slime, cloud, asked };
+  };
+
+  it("held with a Spore Cloud, the team is asked which resolves first", () => {
+    const { slime, cloud, asked } = slimeAndCloud();
+    const pending = asked.state.pending;
+    if (pending?.kind !== "ChooseCards") throw new Error("expected a card choice");
+    expect(pending.options.map((c) => c.id).sort()).toEqual([slime.id, cloud.id].sort());
+    expect(pending.count).toBe(1);
+  });
+
+  it("chosen first, the slime leaves and the hand is counted without it", () => {
+    const { slime, cloud, asked } = slimeAndCloud();
+    const { state: next } = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [slime.id] });
+    expect(next.pending).toBeNull();
+    expect(next.Red.deck[0]?.id).toBe(slime.id);
+    expect(next.Red.hand.map((c) => c.name).sort()).toEqual(["Shove", "Shove", "Spore Cloud"]);
+    expect(next.Red.hand.some((c) => c.id === cloud.id)).toBe(true);
+  });
+
+  it("chosen second, Spore Cloud may be answered by discarding the slime, which then does not fire", () => {
+    const { slime, cloud, asked } = slimeAndCloud();
+    const cloudFirst = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [cloud.id] });
+    const pending = cloudFirst.state.pending;
+    if (pending?.kind !== "ChooseCards") throw new Error("expected a card choice");
+    expect(pending.options.map((c) => c.id)).toContain(slime.id);
+    const { state: next } = must(cloudFirst.state, { type: "CHOOSE_CARDS", cardIds: [slime.id] });
+    expect(next.pending).toBeNull();
     expect(next.Red.hand).toHaveLength(3);
+    expect(next.Red.discard.some((c) => c.id === slime.id)).toBe(true);
+    expect(next.Red.deck.some((c) => c.id === slime.id)).toBe(false);
+  });
+
+  it("a Faceful Of Slime in each hand resolves without a question", () => {
+    const { state: next } = endPlay(
+      player({ deck: pile("Shove", 3), hand: [card("Faceful Of Slime")] }),
+      player({ deck: pile("Duck Under", 3), hand: [card("Faceful Of Slime")] }),
+    );
+    expect(next.pending).toBeNull();
+  });
+
+  it("effects in Red's and Gray's hands are ordered together by the team", () => {
+    const slime = card("Faceful Of Slime");
+    const cloud = card("Spore Cloud");
+    const asked = endPlay(
+      player({ deck: pile("Shove", 3), hand: [slime, card("Shove")] }),
+      player({ deck: pile("Duck Under", 3), hand: [cloud, ...pile("Duck Under", 3)] }),
+    );
+    const pending = asked.state.pending;
+    if (pending?.kind !== "ChooseCards" || !pending.heldOrder) throw new Error("expected an order question");
+    expect(pending.options.map((c) => c.id).sort()).toEqual([slime.id, cloud.id].sort());
+    const cloudFirst = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [cloud.id] });
+    const discard = cloudFirst.state.pending;
+    if (discard?.kind !== "ChooseCards") throw new Error("expected Spore Cloud's question");
+    expect(discard.character).toBe("Gray");
+    const { state: next } = must(cloudFirst.state, { type: "CHOOSE_CARDS", cardIds: [discard.options[0]?.id as CardId] });
+    expect(next.pending).toBeNull();
+    expect(next.Red.deck[0]?.id).toBe(slime.id);
+    expect(next.Gray.hand).toHaveLength(3);
+  });
+
+  it("Corrosive Acid and Electric Surge Suit held together are ordered at Turn Start", () => {
+    const acid = card("Corrosive Acid");
+    const suit = card("Electric Surge Suit");
+    const state = turnStart(player({ deck: pile("Shove", 6), hand: [acid, suit] }));
+    for (const [first, second] of [
+      [acid, suit],
+      [suit, acid],
+    ] as const) {
+      const asked = must(state, { type: "FLIP_ROOM" });
+      const pending = asked.state.pending;
+      if (pending?.kind !== "ChooseCards") throw new Error("expected an order question");
+      expect(pending.options.map((c) => c.id).sort()).toEqual([acid.id, suit.id].sort());
+      expect(eventTypes(asked.events)).not.toContain("ROOM_FLIPPED");
+      const chosen = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [first.id] });
+      expect(chosen.state.pending?.kind).toBe("ChooseExhaust");
+      const answered = must(chosen.state, { type: "EXHAUST_CARD", cardId: null });
+      const next = answered.state.pending;
+      if (next?.kind !== "ChooseExhaust") throw new Error("expected the second Exhaust");
+      expect(next.prompt).toContain(second.name);
+      expect((chosen.state.pending as { prompt: string }).prompt).toContain(first.name);
+    }
+  });
+
+  it("Corrosive Acid still Exhausts in step 1, before the reveal, beside a Faceful Of Slime", () => {
+    const state = turnStart(
+      player({ deck: pile("Shove", 6), hand: [card("Corrosive Acid"), card("Faceful Of Slime")] }),
+    );
+    const asked = must(state, { type: "FLIP_ROOM" });
+    expect(asked.state.pending?.kind).toBe("ChooseExhaust");
+    expect(eventTypes(asked.events)).not.toContain("ROOM_FLIPPED");
+    const { state: next, events } = must(asked.state, { type: "EXHAUST_CARD", cardId: null });
+    const types = eventTypes([...asked.events, ...events]);
+    expect(types.indexOf("CARD_EXHAUSTED")).toBeLessThan(types.indexOf("ROOM_FLIPPED"));
+    expect(next.Red.exhaust).toHaveLength(1);
+    expect(next.Red.discard).toHaveLength(0);
   });
 });
 
-describe("Rust — 'Holding: Stuff cards you play have -1 Oomph and -1 Scramble'", () => {
-  it("takes 1 off both of a Stuff card's stats, and leaves other cards alone", () => {
+describe("Rust — 'While this is in your hand, -1 Oomph and -1 Scramble.'", () => {
+  it("takes 1 Oomph and 1 Scramble off the pool, floored at 0, and leaves played cards alone", () => {
     const state = playing({
-      Red: player({
-        deck: pile("Shove", 3),
-        hand: [card("Rust"), card("Coil Of Cable"), card("Shove"), card("Shove")],
-      }),
+      Red: player({ deck: pile("Shove", 3), hand: [card("Rust")] }),
+      playZone: [{ owner: "Red", card: card("Shove") }],
     });
-    const r = ids(state, "Red");
-    const withStuff = must(state, free("Red", r[1] as CardId));
-    // Coil Of Cable is Scramble 3, less 1 while the Rust is held.
-    expect(statPool(withStuff.state)).toEqual({ oomph: 0, scramble: 2 });
-
-    const [toPlay, toPay] = withStuff.state.Red.hand.filter((c) => c.name === "Shove");
-    if (!toPlay || !toPay) throw new Error("Red is not holding two Shoves");
-    const withCard = must(withStuff.state, {
-      type: "PLAY_CARD",
-      character: "Red",
-      cardId: toPlay.id,
-      payWith: [toPay.id],
-    });
-    // Shove is Oomph 2 and is not Stuff.
-    expect(statPool(withCard.state)).toEqual({ oomph: 2, scramble: 2 });
+    expect(contributionOf(state, { owner: "Red", card: standIn(SCRAMBLE_3) })).toEqual({ oomph: 0, scramble: 3 });
+    expect(statPool(state)).toEqual({ oomph: 1, scramble: 0 });
   });
 
-  it("floors a Stuff card's stats at zero rather than going negative", () => {
+  it("counts each copy, from either hand", () => {
     const state = playing({
-      Red: player({
-        deck: pile("Shove", 3),
-        hand: [card("Rust"), card("Pry Bar"), card("Coil Of Cable")],
-      }),
+      Red: player({ hand: [card("Rust")] }),
+      Gray: player({ hand: [card("Rust")] }),
+      playZone: [
+        { owner: "Red", card: card("Shove") },
+        { owner: "Gray", card: standIn(SCRAMBLE_3) },
+      ],
     });
-    const r = ids(state, "Red");
-    // Pry Bar (Oomph 3, Scramble 0) and Coil Of Cable (Oomph 0, Scramble 3)
-    // each have one stat Rust's -1 would drive negative if not floored.
-    const withPryBar = must(state, free("Red", r[1] as CardId));
-    expect(statPool(withPryBar.state)).toEqual({ oomph: 2, scramble: 0 });
+    expect(statPool(state)).toEqual({ oomph: 0, scramble: 1 });
+  });
 
-    const withBoth = must(withPryBar.state, free("Red", r[2] as CardId));
-    expect(statPool(withBoth.state)).toEqual({ oomph: 2, scramble: 2 });
+  it("stops once it leaves the hand", () => {
+    const state = playing({
+      Red: player({ deck: pile("Shove", 3), hand: [card("Rust"), card("Shove")] }),
+      playZone: [{ owner: "Gray", card: card("Shove") }],
+    });
+    expect(statPool(state)).toEqual({ oomph: 1, scramble: 0 });
+    const withoutRust = { ...state, Red: { ...state.Red, hand: state.Red.hand.filter((c) => c.name !== "Rust") } };
+    expect(statPool(withoutRust)).toEqual({ oomph: 2, scramble: 0 });
   });
 });
 
@@ -1120,87 +1266,40 @@ describe("Spore Cloud — 'Holding: At Cleanup, discard cards other than this on
   });
 });
 
-describe("Panic — 'Holding: every room threshold requires +2 Scramble to be met'", () => {
-  it("raises every Scramble threshold while it is held, in either hand", () => {
+describe("Panic — 'Holding: -2 Scramble.'", () => {
+  it("takes 2 Scramble off the pool, floored at 0, and nothing off Oomph", () => {
     const state = playing({
-      activeRoom: room("The Sentry Drone"),
-      Gray: player({ deck: pile("Duck Under", 4), hand: [card("Panic")] }),
-    });
-    // Challenge 1: Scramble 8.
-    const line = state.activeRoom?.challenges[1]?.thresholds[0];
-    if (!line) throw new Error("rig");
-    expect(line.requires).toEqual({ oomph: 0, scramble: 8 });
-    expect(thresholdRequirement(state, line)).toEqual({ oomph: 0, scramble: 10 });
-  });
-
-  it("adds a Scramble 2 requirement to an Oomph-only line", () => {
-    const state = playing({
-      activeRoom: room("The Sentry Drone"),
-      Gray: player({ deck: pile("Duck Under", 4), hand: [card("Panic")] }),
-    });
-    // Challenge 0: Oomph 8, no printed Scramble.
-    const line = state.activeRoom?.challenges[0]?.thresholds[0];
-    if (!line) throw new Error("rig");
-    expect(line.requires).toEqual({ oomph: 8, scramble: 0 });
-    expect(thresholdRequirement(state, line)).toEqual({ oomph: 8, scramble: 2 });
-  });
-
-  it("adds to a dual threshold's own printed Scramble, not a second floor", () => {
-    const state = playing({
-      activeRoom: room("Puzzle Room"),
-      Gray: player({ deck: pile("Duck Under", 4), hand: [card("Panic")] }),
-    });
-    // Challenge 0: Oomph 3 and Scramble 5 together.
-    const line = state.activeRoom?.challenges[0]?.thresholds[0];
-    if (!line) throw new Error("rig");
-    expect(line.requires).toEqual({ oomph: 3, scramble: 5 });
-    expect(thresholdRequirement(state, line)).toEqual({ oomph: 3, scramble: 7 });
-  });
-
-  it("stacks: two Panics push the Scramble floor to 4", () => {
-    const state = playing({
-      activeRoom: room("The Sentry Drone"),
-      Red: player({ hand: [card("Panic")] }),
-      Gray: player({ deck: pile("Duck Under", 4), hand: [card("Panic")] }),
-    });
-    const line = state.activeRoom?.challenges[0]?.thresholds[0];
-    if (!line) throw new Error("rig");
-    expect(thresholdRequirement(state, line)).toEqual({ oomph: 8, scramble: 4 });
-  });
-
-  it("blocks an Oomph line from clearing on Oomph alone while Panic is held", () => {
-    const state = playing({
-      activeRoom: room("The Sentry Drone"),
       Gray: player({ hand: [card("Panic")] }),
       playZone: [
         { owner: "Red", card: card("Charge") },
-        { owner: "Red", card: card("Charge") },
+        { owner: "Gray", card: standIn(SCRAMBLE_3) },
       ],
     });
-    const line = state.activeRoom?.challenges[0]?.thresholds[0];
-    if (!line) throw new Error("rig");
-    expect(statPool(state).oomph).toBeGreaterThanOrEqual(line.requires.oomph);
-    expect(thresholdIsMet(state, line)).toBe(false);
-
-    const withScramble = {
-      ...state,
-      playZone: [...state.playZone, { owner: "Gray" as const, card: card("Duck Under") }],
-    };
-    expect(thresholdIsMet(withScramble, line)).toBe(true);
+    expect(statPool(state)).toEqual({ oomph: 4, scramble: 1 });
+    const bare = { ...state, Gray: { ...state.Gray, hand: [] } };
+    expect(statPool(bare)).toEqual({ oomph: 4, scramble: 3 });
+    const none = { ...state, playZone: [] };
+    expect(statPool(none)).toEqual({ oomph: 0, scramble: 0 });
   });
 
-  it("leaves an Oomph line unaffected with no Panic held", () => {
+  it("stacks: two Panics take 4 Scramble", () => {
+    const state = playing({
+      Red: player({ hand: [card("Panic")] }),
+      Gray: player({ hand: [card("Panic")] }),
+      playZone: [{ owner: "Gray", card: standIn(SCRAMBLE_3) }, { owner: "Red", card: standIn(SCRAMBLE_3) }],
+    });
+    expect(statPool(state)).toEqual({ oomph: 0, scramble: 2 });
+  });
+
+  it("does not change what a threshold asks", () => {
     const state = playing({
       activeRoom: room("The Sentry Drone"),
-      playZone: [
-        { owner: "Red", card: card("Charge") },
-        { owner: "Red", card: card("Charge") },
-      ],
+      Gray: player({ hand: [card("Panic")] }),
     });
-    const line = state.activeRoom?.challenges[0]?.thresholds[0];
+    const line = state.activeRoom?.challenges[1]?.thresholds[0];
     if (!line) throw new Error("rig");
-    expect(thresholdRequirement(state, line)).toEqual({ oomph: 8, scramble: 0 });
-    expect(thresholdIsMet(state, line)).toBe(true);
+    expect(line.requires).toEqual({ oomph: 0, scramble: 8 });
+    expect(thresholdLines(line)).toEqual([{ stat: "Scramble", required: 8 }]);
   });
 
   it("Exhausts 2 when it is played", () => {
@@ -1211,13 +1310,81 @@ describe("Panic — 'Holding: every room threshold requires +2 Scramble to be me
       }),
     });
     const payWith = state.Red.hand.filter((c) => c.name === "Shove").map((c) => c.id);
-    const { state: next } = must(state, {
-      type: "PLAY_CARD",
-      character: "Red",
-      cardId: handCard(state, "Red", "Panic").id,
-      payWith,
-    });
+    const { state: next } = play(state, [
+      { type: "PLAY_CARD", character: "Red", cardId: handCard(state, "Red", "Panic").id, payWith },
+      { type: "EXHAUST_CARD", cardId: null },
+      { type: "EXHAUST_CARD", cardId: null },
+    ]);
     expect(next.Red.deck).toHaveLength(2);
+    expect(next.Red.exhaust).toHaveLength(2);
+  });
+});
+
+describe("Power Glove and Springy Boots — 'Holding: +3 Oomph.' / 'Holding: +3 Scramble.'", () => {
+  it("add their stat to the pool while held, per copy", () => {
+    const state = playing({
+      Red: player({ hand: [card("Power Glove"), card("Springy Boots")] }),
+      Gray: player({ hand: [card("Power Glove")] }),
+    });
+    expect(statPool(state)).toEqual({ oomph: 6, scramble: 3 });
+  });
+
+  it("add only the printed stat once played, with no held bonus left", () => {
+    const state = playing({
+      Red: player({ hand: [card("Power Glove"), card("Springy Boots")] }),
+    });
+    const glove = play(state, [
+      { type: "PLAY_CARD", character: "Red", cardId: handCard(state, "Red", "Power Glove").id, payWith: [] },
+    ]).state;
+    expect(statPool(glove)).toEqual({ oomph: 3, scramble: 3 });
+    const both = play(glove, [
+      { type: "PLAY_CARD", character: "Red", cardId: handCard(glove, "Red", "Springy Boots").id, payWith: [] },
+    ]).state;
+    expect(statPool(both)).toEqual({ oomph: 3, scramble: 3 });
+  });
+});
+
+describe("Electric Surge Suit — 'Holding: +3 Oomph and +3 Scramble. Start of Turn: Exhaust 1.'", () => {
+  it("adds 3 Oomph and 3 Scramble to the pool while held, per copy", () => {
+    const state = playing({
+      Red: player({ hand: [card("Electric Surge Suit")] }),
+      Gray: player({ hand: [card("Electric Surge Suit")] }),
+    });
+    expect(statPool(state)).toEqual({ oomph: 6, scramble: 6 });
+    const one = { ...state, Gray: { ...state.Gray, hand: [] } };
+    expect(statPool(one)).toEqual({ oomph: 3, scramble: 3 });
+  });
+
+  it("stacks with a Rust and a Panic in the other hand", () => {
+    const state = playing({
+      Red: player({ hand: [card("Electric Surge Suit")] }),
+      Gray: player({ hand: [card("Rust"), card("Panic")] }),
+    });
+    expect(statPool(state)).toEqual({ oomph: 2, scramble: 0 });
+  });
+
+  it("stops once it leaves the hand", () => {
+    const state = playing({
+      Red: player({ deck: pile("Shove", 3), hand: [card("Electric Surge Suit")] }),
+    });
+    expect(statPool(state)).toEqual({ oomph: 3, scramble: 3 });
+    const { state: next } = must(state, free("Red", handCard(state, "Red", "Electric Surge Suit").id));
+    expect(statPool(next)).toEqual({ oomph: 0, scramble: 0 });
+  });
+
+  it("Exhausts 1 at the holder's Turn Start, before the rooms are revealed", () => {
+    const state = rig({
+      phase: "Turn Start",
+      floorDeck: [room("Security Turnstile")],
+      Red: player({ deck: pile("Shove", 6), hand: [card("Electric Surge Suit")] }),
+      Gray: player({ deck: pile("Duck Under", 6) }),
+    });
+    const { state: next, events } = exhaustFromDeck(must(state, { type: "FLIP_ROOM" }));
+    expect(next.Red.exhaust).toHaveLength(1);
+    const types = eventTypes(events);
+    expect(types.indexOf("CARD_EXHAUSTED")).toBeLessThan(types.indexOf("ROOM_FLIPPED"));
+    const exhausted = events.find((e) => e.type === "CARD_EXHAUSTED");
+    expect(exhausted?.source).toBe("Electric Surge Suit");
   });
 });
 
@@ -1241,27 +1408,19 @@ describe("My Head Is Quantum Spinning — 'Holding: whenever your partner draws 
 
   it("Exhausts 1 when the partner draws during Play", () => {
     const state = playing({
-      Red: player({
-        deck: pile("Shove", 4),
-        hand: [
-          card("My Head Is Quantum Spinning"),
-          card("Grav Harness"),
-          card("Shove"),
-          card("Shove"),
-        ],
+      Red: player({ deck: pile("Shove", 4), hand: [card("My Head Is Quantum Spinning")] }),
+      Gray: player({
+        deck: pile("Duck Under", 3),
+        hand: [card("Synergy Link"), card("Duck Under")],
       }),
-      Gray: player({ deck: pile("Duck Under", 3) }),
     });
-    const grav = handCard(state, "Red", "Grav Harness");
-    const shoves = state.Red.hand.filter((c) => c.name === "Shove").map((c) => c.id);
+    const link = handCard(state, "Gray", "Synergy Link");
     const asked = must(state, {
       type: "PLAY_CARD",
-      character: "Red",
-      cardId: grav.id,
-      payWith: shoves,
+      character: "Gray",
+      cardId: link.id,
+      payWith: [handCard(state, "Gray", "Duck Under").id],
     });
-    const pending = asked.state.pending;
-    if (pending?.kind !== "ChooseDraw") throw new Error("expected a draw choice");
     const { state: next, events } = exhaustFromDeck(must(asked.state, drawing("Gray", 1)));
     expect(next.Gray.hand).toHaveLength(1);
     expect(next.Red.deck).toHaveLength(3);
@@ -1270,33 +1429,23 @@ describe("My Head Is Quantum Spinning — 'Holding: whenever your partner draws 
 
   it("does not fire for its own holder's draw", () => {
     const state = playing({
-      Red: player({
-        deck: pile("Shove", 4),
-        hand: [
-          card("My Head Is Quantum Spinning"),
-          card("Grav Harness"),
-          card("Shove"),
-          card("Shove"),
-        ],
-      }),
-      Gray: player({ deck: pile("Duck Under", 3) }),
+      Red: player({ deck: pile("Shove", 4), hand: [card("My Head Is Quantum Spinning")] }),
+      Gray: player({ deck: pile("Duck Under", 3), hand: [card("Emergency Breaker"), standIn(OOMPH_3)] }),
     });
-    const grav = handCard(state, "Red", "Grav Harness");
-    const shoves = state.Red.hand.filter((c) => c.name === "Shove").map((c) => c.id);
-    const asked = must(state, {
+    const { state: next, events } = must(state, {
       type: "PLAY_CARD",
-      character: "Red",
-      cardId: grav.id,
-      payWith: shoves,
+      character: "Gray",
+      cardId: handCard(state, "Gray", "Emergency Breaker").id,
+      payWith: [handCard(state, "Gray", standInName(OOMPH_3)).id],
     });
-    const { state: next, events } = must(asked.state, drawing("Red", 1));
+    expect(next.Red.hand).toHaveLength(2);
     expect(next.Red.deck).toHaveLength(3);
     expect(eventTypes(events)).not.toContain("CARD_EXHAUSTED");
   });
 });
 
-describe("Corrosive Acid — 'Holding: At Turn Start, Exhaust 1. Play: Scrap 1 Good Stuff card from your hand.'", () => {
-  it("Exhausts 1 at Turn Start, once the draw is done", () => {
+describe("Corrosive Acid — 'Holding: At Turn Start, Exhaust 1. Play: Exhaust 1 card from the top of your deck. Scrap this card.'", () => {
+  it("Exhausts 1 at Turn Start, step 1, before the last room is entered", () => {
     const state = rig({
       phase: "Turn Start",
       floorDeck: [room("Security Turnstile")],
@@ -1307,83 +1456,180 @@ describe("Corrosive Acid — 'Holding: At Turn Start, Exhaust 1. Play: Scrap 1 G
     expect(next.Red.hand).toHaveLength(5);
     expect(next.Red.deck).toHaveLength(1);
     expect(next.Red.exhaust).toHaveLength(1);
-    expect(eventTypes(events)).toContain("CARD_EXHAUSTED");
+    const types = eventTypes(events);
+    expect(types.indexOf("CARD_EXHAUSTED")).toBeGreaterThanOrEqual(0);
+    expect(types.indexOf("CARD_EXHAUSTED")).toBeLessThan(types.indexOf("ROOM_FLIPPED"));
     const exhausted = events.find((e) => e.type === "CARD_EXHAUSTED");
     expect(exhausted?.source).toBe("Corrosive Acid");
   });
 
-  it("Scraps a chosen Good Stuff card from hand when played", () => {
-    const state = playing({
-      Red: player({
-        deck: pile("Shove", 4),
-        hand: [card("Corrosive Acid"), card("Pry Bar"), card("Shove"), card("Shove")],
-      }),
+  it("waits for the Exhaust choice before the rooms are revealed, then goes on as normal", () => {
+    const state = rig({
+      phase: "Turn Start",
+      floorDeck: [room("Security Turnstile"), room("Dark Room"), room("Ventilation Shaft")],
+      Red: player({ deck: pile("Shove", 6), hand: [card("Corrosive Acid")] }),
+      Gray: player({ deck: pile("Duck Under", 6) }),
     });
-    const r = ids(state, "Red");
-    const asked = must(state, {
-      type: "PLAY_CARD",
-      character: "Red",
-      cardId: r[0] as CardId,
-      payWith: [r[2] as CardId, r[3] as CardId],
+    const asked = must(state, { type: "FLIP_ROOM" });
+    expect(asked.state.pending?.kind).toBe("ChooseExhaust");
+    expect(eventTypes(asked.events)).not.toContain("ROOMS_REVEALED");
+    expect(asked.state.Red.hand).toHaveLength(1);
+
+    const answered = must(asked.state, { type: "EXHAUST_CARD", cardId: null });
+    const types = eventTypes(answered.events);
+    expect(types.indexOf("CARD_EXHAUSTED")).toBeLessThan(types.indexOf("ROOMS_REVEALED"));
+    const chooseRoom = answered.state.pending;
+    if (chooseRoom?.kind !== "ChooseRoom") throw new Error("expected a room choice");
+    const [first, ...others] = chooseRoom.options;
+    if (!first) throw new Error("rig");
+    const entered = must(answered.state, {
+      type: "CHOOSE_ROOM",
+      roomId: first.id,
+      bottom: others.map((r) => r.id),
     });
-    const pending = asked.state.pending;
-    if (pending?.kind !== "ChooseCards") throw new Error("expected a card choice");
-    expect(pending.options.map((c) => c.name)).toEqual(["Pry Bar"]);
-    const pryBar = pending.options[0];
-    if (!pryBar) throw new Error("rig");
-    const { state: next, events } = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [pryBar.id] });
-    expect(eventTypes(events)).toContain("CARD_SCRAPPED");
-    expect(next.Red.hand.some((c) => c.name === "Pry Bar")).toBe(false);
-    expect(next.scrapyard.some((c) => c.name === "Pry Bar")).toBe(true);
+    expect(entered.state.phase).toBe("Play");
+    expect(entered.state.Red.hand).toHaveLength(5);
+    expect(entered.state.Red.exhaust).toHaveLength(1);
   });
 
-  it("does nothing when played with no Good Stuff in hand", () => {
+  it("does not fire for a copy drawn in this turn's own draw, but does next turn", () => {
+    const state = rig({
+      phase: "Turn Start",
+      floorDeck: [room("Security Turnstile")],
+      Red: player({ deck: [card("Corrosive Acid"), ...pile("Shove", 8)] }),
+      Gray: player({ deck: pile("Duck Under", 8) }),
+    });
+    const first = must(state, { type: "FLIP_ROOM" });
+    expect(first.state.Red.hand.some((c) => c.name === "Corrosive Acid")).toBe(true);
+    expect(eventTypes(first.events)).not.toContain("CARD_EXHAUSTED");
+    expect(first.state.pending).toBeNull();
+
+    const nextTurn = must(
+      {
+        ...first.state,
+        phase: "Turn Start" as const,
+        floorDeck: [room("Security Turnstile")],
+        activeRoom: null,
+        playZone: [],
+      },
+      { type: "FLIP_ROOM" },
+    );
+    expect(nextTurn.state.pending?.kind).toBe("ChooseExhaust");
+  });
+
+  it("does not fire this turn for Bad Stuff a Toxic room deals", () => {
+    const state = rig({
+      phase: "Turn Start",
+      floorDeck: [room("Slimy Bio-Hazard Containment")],
+      Red: player({ deck: pile("Shove", 8) }),
+      Gray: player({ deck: pile("Duck Under", 8) }),
+    });
+    const first = must(state, { type: "FLIP_ROOM" });
+    expect(eventTypes(first.events)).not.toContain("CARD_EXHAUSTED");
+    expect(first.state.pending).toBeNull();
+  });
+
+  it("is still stopped by Zen Mode in play (EXHAUST_PREVENTED)", () => {
+    const state = rig({
+      phase: "Turn Start",
+      floorDeck: [room("Security Turnstile")],
+      playZone: [{ owner: "Red", card: card("Zen Mode") }],
+      Red: player({ deck: pile("Shove", 6), hand: [card("Corrosive Acid")] }),
+      Gray: player({ deck: pile("Duck Under", 6) }),
+    });
+    const { state: next, events } = must(state, { type: "FLIP_ROOM" });
+    expect(eventTypes(events)).toContain("EXHAUST_PREVENTED");
+    expect(eventTypes(events)).not.toContain("CARD_EXHAUSTED");
+    expect(next.Red.exhaust).toHaveLength(0);
+  });
+
+  it("Exhausts the top card of its player's deck when played, and Scraps only itself", () => {
     const state = playing({
       Red: player({
         deck: pile("Shove", 4),
-        hand: [card("Corrosive Acid"), card("Shove"), card("Shove")],
+        hand: [card("Corrosive Acid"), standIn(OOMPH_3), card("Shove")],
       }),
     });
     const r = ids(state, "Red");
-    const { state: next } = must(state, {
+    const top = state.Red.deck[0];
+    const { state: next, events } = must(state, {
       type: "PLAY_CARD",
       character: "Red",
       cardId: r[0] as CardId,
-      payWith: [r[1] as CardId, r[2] as CardId],
+      payWith: [r[2] as CardId],
     });
     expect(next.pending).toBeNull();
+    expect(next.Red.deck).toHaveLength(3);
+    expect(next.Red.exhaust.map((c) => c.id)).toEqual([top?.id]);
+    expect(next.Red.hand.some((c) => c.name === standInName(OOMPH_3))).toBe(true);
+    const scrapped = events.filter((e) => e.type === "CARD_SCRAPPED");
+    expect(next.scrapyard.map((c) => c.name)).toContain("Corrosive Acid");
+    expect(next.scrapyard.some((c) => c.name === standInName(OOMPH_3))).toBe(false);
+    expect(scrapped.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("is stopped by Zen Mode when played, Scrapping itself all the same", () => {
+    const state = playing({
+      playZone: [{ owner: "Red", card: card("Zen Mode") }],
+      Red: player({ deck: pile("Shove", 4), hand: [card("Corrosive Acid"), card("Shove")] }),
+    });
+    const r = ids(state, "Red");
+    const { state: next, events } = must(state, {
+      type: "PLAY_CARD",
+      character: "Red",
+      cardId: r[0] as CardId,
+      payWith: [r[1] as CardId],
+    });
+    expect(eventTypes(events)).toContain("EXHAUST_PREVENTED");
+    expect(next.Red.exhaust).toHaveLength(0);
+    expect(next.scrapyard.map((c) => c.name)).toContain("Corrosive Acid");
   });
 });
 
-describe("System Feedback — 'Holding: Whenever you play a card with Cost 0, lose 1 Oomph and 1 Scramble from the Stat pool this turn.'", () => {
-  it("loses 1 Oomph and 1 Scramble, cumulatively, for each Cost-0 card the holder plays", () => {
+describe("System Feedback — 'Holding: -1 Oomph and -1 Scramble for every played card with Cost 0 (printed cost only). Play: Exhaust 1 card from the top of your deck. Scrap this card.'", () => {
+  it("takes 1 Oomph and 1 Scramble off the pool for each Cost-0 card played, from either side", () => {
     const state = playing({
       Red: player({
         deck: pile("Shove", 4),
-        hand: [card("System Feedback"), card("Pry Bar"), card("Coil Of Cable")],
+        hand: [card("System Feedback"), standIn(OOMPH_3), standIn(OOMPH_3)],
       }),
+      Gray: player({ deck: pile("Shove", 4), hand: [standIn(SCRAMBLE_3)] }),
     });
     const r = ids(state, "Red");
-    // Pry Bar and Coil Of Cable are both Cost 0.
+    const g = ids(state, "Gray");
     const one = must(state, free("Red", r[1] as CardId));
     expect(statPool(one.state)).toEqual({ oomph: 2, scramble: 0 });
 
-    const two = must(one.state, free("Red", r[2] as CardId));
+    const two = must(one.state, free("Gray", g[0] as CardId));
+    expect(statPool(two.state)).toEqual({ oomph: 1, scramble: 1 });
+
+    const three = must(two.state, free("Red", r[2] as CardId));
+    expect(statPool(three.state)).toEqual({ oomph: 3, scramble: 0 });
+  });
+
+  it("counts a Cost-0 card played by Gray while the holder is Red, and the reverse", () => {
+    const state = playing({
+      Red: player({ deck: pile("Shove", 4), hand: [standIn(OOMPH_3)] }),
+      Gray: player({ deck: pile("Shove", 4), hand: [card("System Feedback"), standIn(SCRAMBLE_3)] }),
+    });
+    const r = ids(state, "Red");
+    const g = ids(state, "Gray");
+    const one = must(state, free("Red", r[0] as CardId));
+    expect(statPool(one.state)).toEqual({ oomph: 2, scramble: 0 });
+    const two = must(one.state, free("Gray", g[1] as CardId));
     expect(statPool(two.state)).toEqual({ oomph: 1, scramble: 1 });
   });
 
   it("floors the shared pool at zero rather than going negative", () => {
     const state = playing({
-      Red: player({ deck: pile("Shove", 4), hand: [card("System Feedback"), card("Coil Of Cable")] }),
+      Red: player({ deck: pile("Shove", 4), hand: [card("System Feedback"), standIn(SCRAMBLE_3)] }),
     });
     const r = ids(state, "Red");
     const next = must(state, free("Red", r[1] as CardId));
-    // Coil Of Cable's own Scramble 3, less System Feedback's 1, is still
-    // positive; Oomph has nothing to lose and stays at zero.
     expect(statPool(next.state)).toEqual({ oomph: 0, scramble: 2 });
   });
 
-  it("does not fire for a card that costs more than 0", () => {
+  it("does not count a card that costs more than 0", () => {
     const state = playing({
       Red: player({
         deck: pile("Shove", 4),
@@ -1398,6 +1644,55 @@ describe("System Feedback — 'Holding: Whenever you play a card with Cost 0, lo
       payWith: [r[2] as CardId, r[3] as CardId],
     });
     expect(statPool(next.state)).toEqual({ oomph: 4, scramble: 0 });
+  });
+
+  it("does not count a card played for free that prints a cost above 0", () => {
+    const base = playing({
+      Red: player({ deck: pile("Shove", 4), hand: [card("System Feedback"), card("Charge")] }),
+    });
+    const state = { ...base, thisTurn: { ...base.thisTurn, freePlays: 1 } };
+    const r = ids(state, "Red");
+    const next = must(state, free("Red", r[1] as CardId));
+    expect(next.state.playZone).toHaveLength(1);
+    expect(statPool(next.state)).toEqual({ oomph: 4, scramble: 0 });
+  });
+
+  it("stops taking anything once it has left the hand", () => {
+    const state = playing({
+      Red: player({
+        deck: pile("Shove", 4),
+        hand: [card("System Feedback"), standIn(OOMPH_3), card("Shove")],
+      }),
+    });
+    const r = ids(state, "Red");
+    const held = must(state, free("Red", r[1] as CardId));
+    expect(statPool(held.state)).toEqual({ oomph: 2, scramble: 0 });
+    const played = must(held.state, {
+      type: "PLAY_CARD",
+      character: "Red",
+      cardId: r[0] as CardId,
+      payWith: [r[2] as CardId],
+    });
+    expect(played.state.Red.hand.some((c) => c.name === "System Feedback")).toBe(false);
+    expect(statPool(played.state)).toEqual({ oomph: 3, scramble: 0 });
+  });
+
+  it("Exhausts the top card of its player's deck when played", () => {
+    const state = playing({
+      Red: player({ deck: pile("Shove", 4), hand: [card("System Feedback"), card("Shove")] }),
+    });
+    const r = ids(state, "Red");
+    const top = state.Red.deck[0];
+    const next = must(state, {
+      type: "PLAY_CARD",
+      character: "Red",
+      cardId: r[0] as CardId,
+      payWith: [r[1] as CardId],
+    });
+    expect(next.state.pending).toBeNull();
+    expect(next.state.Red.deck).toHaveLength(3);
+    expect(next.state.Red.exhaust.map((c) => c.id)).toEqual([top?.id]);
+    expect(next.state.scrapyard.map((c) => c.name)).toContain("System Feedback");
   });
 });
 
@@ -1454,10 +1749,11 @@ describe("Bad Stuff — 'Play: Scrap this card.'", () => {
     }
   });
 
-  it("Exhausts the cards that paid for it", () => {
+  it("discards the cards that paid for it", () => {
     const { state, bad, payWith } = playBad("Torn Seal", [], 4);
     const { state: next } = must(state, { type: "PLAY_CARD", character: "Red", cardId: bad.id, payWith });
-    expect(next.Red.exhaust.map((c) => c.id).sort()).toEqual([...payWith].sort());
+    expect(next.Red.discard.map((c) => c.id).sort()).toEqual([...payWith].sort());
+    expect(next.Red.exhaust).toEqual([]);
   });
 
   it("Panic Exhausts 2, then is Scrapped", () => {
@@ -1467,22 +1763,15 @@ describe("Bad Stuff — 'Play: Scrap this card.'", () => {
     expect(next.playZone).toEqual([]);
   });
 
-  it("Corrosive Acid asks first, then Scraps the chosen Good Stuff and itself", () => {
-    const { bad, state: asked } = playIt("Corrosive Acid", [card("Pry Bar")]);
-    const pending = asked.pending;
-    if (pending?.kind !== "ChooseCards") throw new Error("expected a card choice");
-    expect(asked.scrapyard).toHaveLength(0);
-    expect(asked.playZone).toEqual([]);
-    const pryBar = pending.options[0];
-    if (!pryBar) throw new Error("rig");
-    const { state: next } = must(asked, { type: "CHOOSE_CARDS", cardIds: [pryBar.id] });
-    expect(next.scrapyard.map((c) => c.name).sort()).toEqual(["Corrosive Acid", "Pry Bar"]);
-    expect(next.Red.hand.map((c) => c.id)).not.toContain(bad.id);
+  it("Corrosive Acid Exhausts 1 from the deck, then is Scrapped alone", () => {
+    const { before, bad, state: next } = playIt("Corrosive Acid", [standIn(OOMPH_3)]);
+    expect(next.Red.deck).toHaveLength(before.Red.deck.length - 1);
+    expect(next.scrapyard.map((c) => c.id)).toEqual([bad.id]);
     expect(next.pending).toBeNull();
     expect(next.playZone).toEqual([]);
   });
 
-  it("Corrosive Acid with no Good Stuff in hand asks nothing and is Scrapped", () => {
+  it("Corrosive Acid with nothing else in hand is Scrapped", () => {
     const { bad, state: next } = playIt("Corrosive Acid");
     expect(next.pending).toBeNull();
     expect(next.scrapyard.map((c) => c.id)).toEqual([bad.id]);
@@ -1580,18 +1869,18 @@ describe("Bad Stuff — 'Play: Scrap this card.'", () => {
   });
 
   it("Cleanup discards the whole play zone to the discard pile", () => {
-    const state = playing({ Red: player({ deck: pile("Shove", 4), hand: [card("Pry Bar")] }) });
-    const pryBar = handCard(state, "Red", "Pry Bar");
-    const { state: next } = play(state, [free("Red", pryBar.id), { type: "END_PLAY" }]);
-    expect(next.Red.discard.map((c) => c.id)).toContain(pryBar.id);
+    const state = playing({ Red: player({ deck: pile("Shove", 4), hand: [standIn(OOMPH_3)] }) });
+    const oomphCard = handCard(state, "Red", standInName(OOMPH_3));
+    const { state: next } = play(state, [free("Red", oomphCard.id), { type: "END_PLAY" }]);
+    expect(next.Red.discard.map((c) => c.id)).toContain(oomphCard.id);
     expect(next.playZone).toEqual([]);
   });
 
   it("Good Stuff played at Cleanup still goes to the discard pile", () => {
-    const state = playing({ Red: player({ deck: pile("Shove", 4), hand: [card("Pry Bar")] }) });
-    const pryBar = handCard(state, "Red", "Pry Bar");
-    const { state: next } = play(state, [free("Red", pryBar.id), { type: "END_PLAY" }]);
-    expect(next.Red.discard.map((c) => c.id)).toContain(pryBar.id);
+    const state = playing({ Red: player({ deck: pile("Shove", 4), hand: [standIn(OOMPH_3)] }) });
+    const oomphCard = handCard(state, "Red", standInName(OOMPH_3));
+    const { state: next } = play(state, [free("Red", oomphCard.id), { type: "END_PLAY" }]);
+    expect(next.Red.discard.map((c) => c.id)).toContain(oomphCard.id);
     expect(next.scrapyard).toHaveLength(0);
   });
 });

@@ -54,7 +54,7 @@ export type RoomEffect =
   | { readonly type: "ExhaustFromDeck"; readonly who: EffectTarget; readonly amount: number }
   | { readonly type: "DealBadStuff"; readonly who: EffectTarget; readonly count: number }
   | { readonly type: "TakeGoodStuff"; readonly who: EffectTarget; readonly count: number }
-  | { readonly type: "RevealReward"; readonly who: EffectTarget }
+  | { readonly type: "LevelUp"; readonly who: EffectTarget }
   /** Always declinable. */
   | { readonly type: "ScrapFromHandOrDiscard"; readonly who: EffectTarget };
 

@@ -19,7 +19,6 @@ import {
   ownedPlayerCards,
   statPool,
   thresholdIsMet,
-  thresholdRequirement,
   type StatTotals,
 } from "@domain/queries";
 import type {
@@ -65,7 +64,7 @@ function roomIsCleared(state: GameState): boolean {
 /** What the pool still lacks to meet this line, per stat, never below zero. */
 function deficitOf(state: GameState, t: Threshold): StatTotals {
   const pool = statPool(state);
-  const req = thresholdRequirement(state, t);
+  const req = t.requires;
   return { oomph: Math.max(0, req.oomph - pool.oomph), scramble: Math.max(0, req.scramble - pool.scramble) };
 }
 
@@ -97,7 +96,7 @@ function effectsValue(effects: readonly RoomEffect[]): number {
       case "TakeGoodStuff":
         value += heads * e.count;
         break;
-      case "RevealReward":
+      case "LevelUp":
       case "ScrapFromHandOrDiscard":
         value += 1;
         break;
@@ -406,12 +405,19 @@ function choosePending(state: GameState, legal: readonly Command[]): Command {
     const wanted = bestOffered(state, pending.character, pending.options, weakerStat(state, pending.character))?.id;
     const keep = legal.find((c) => c.type === "CHOOSE_CARDS" && c.cardIds[0] === wanted);
     if (keep) return keep;
+    const none = legal.find((c) => c.type === "CHOOSE_CARDS" && c.cardIds.length === 0);
+    if (none) return none;
   }
 
   if (pending.kind === "ChooseCharacter") {
     const wanted = pending.options[0];
     const found = legal.find((c) => c.type === "CHOOSE_CHARACTER" && c.character === wanted);
     if (found) return found;
+  }
+
+  if (pending.kind === "ChooseOutcome") {
+    const first = legal.find((c) => c.type === "CHOOSE_OUTCOME" && c.index === 0);
+    if (first) return first;
   }
 
   if (pending.kind === "ChoosePile") {

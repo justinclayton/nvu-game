@@ -45,9 +45,7 @@ export type ChoiceAnswer =
  * What a `Holding:` line changes for as long as the card sits in hand.
  *
  * The deltas add up across a hand. `poolDelta` is added to the shared stat pool
- * from either hand. `drawTargetDelta` is "draw N fewer": it comes off step 5's
- * draw-to-5 target (floor 0), counted from the hand held as step 5 begins, and
- * copies stack (see `drawTargetFor`).
+ * from either hand.
  */
 export interface HeldModifiers {
   readonly costDelta?: number;
@@ -55,7 +53,6 @@ export interface HeldModifiers {
   readonly ignoresExhaustX?: boolean;
   readonly playedPowerDelta?: number;
   readonly poolDelta?: { readonly oomph: number; readonly scramble: number };
-  readonly drawTargetDelta?: number;
 }
 
 /** What a `While this is in play` line changes, for as long as the card sits in the play zone. */

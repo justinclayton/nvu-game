@@ -276,20 +276,6 @@ describe("Turn Start", () => {
     expect(next.Red.deck).toHaveLength(1);
   });
 
-  it("Dim: a card that tightens the cap further still applies", () => {
-    const state = rig({
-      phase: "Turn Start",
-      floorDeck: [room("Dark Room")],
-      Red: player({ deck: pile("Shove", 5), hand: [card("Faceful Of Slime")] }),
-      Gray: player({ deck: pile("Duck Under", 5) }),
-    });
-    const { state: next } = must(state, { type: "FLIP_ROOM" });
-    // Held as step 5 begins: target 4 - 1 = 3, and the held Faceful Of Slime counts toward it.
-    expect(next.Red.hand).toHaveLength(3);
-    expect(next.Red.discard).toHaveLength(0);
-    expect(next.Gray.hand).toHaveLength(4);
-  });
-
   it("Dim: a player already holding 4 or more draws nothing", () => {
     const state = rig({
       phase: "Turn Start",
@@ -1258,8 +1244,10 @@ describe("Room kinds: Room and Stairwell", () => {
     });
     const { state: next, events } = must(state, { type: "END_PLAY" });
     expect(eventTypes(events)).toContain("ROOM_FLED");
-    expect(next.Red.hand.filter((c) => c.kind === "bad_stuff")).toHaveLength(2);
-    expect(next.Gray.hand.filter((c) => c.kind === "bad_stuff")).toHaveLength(2);
+    for (const c of ["Red", "Gray"] as const) {
+      const dealt = [...next[c].hand, ...next[c].deck].filter((x) => x.kind === "bad_stuff");
+      expect(dealt).toHaveLength(2);
+    }
   });
 
   describe("'The player who played the least Scramble this turn Exhausts 3' — Outrun The Laser", () => {

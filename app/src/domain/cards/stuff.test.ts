@@ -930,134 +930,132 @@ describe("Automated Salvage Kit — 'Play: Scrap 1 Bad Stuff card from your hand
   });
 });
 
-describe("Faceful Of Slime — 'Holding: During the Draw step, draw 1 fewer card.'", () => {
-  const turnStart = (
-    red: ReturnType<typeof player>,
-    floor = [room("Security Turnstile")],
-    gray = player({ deck: pile("Duck Under", 6) }),
-  ) => rig({ phase: "Turn Start", floorDeck: floor, Red: red, Gray: gray });
+describe("Faceful Of Slime — 'If this is in your hand at the end of the turn, put it on top of your deck.'", () => {
+  const turnStart = (red: ReturnType<typeof player>) =>
+    rig({
+      phase: "Turn Start",
+      floorDeck: [room("Security Turnstile")],
+      Red: red,
+      Gray: player({ deck: pile("Duck Under", 6) }),
+    });
 
-  it("has no At Turn Start effect: nothing is discarded or asked, and the rooms are revealed", () => {
-    const state = turnStart(
-      player({ deck: pile("Shove", 6), hand: [card("Faceful Of Slime"), card("Shove")] }),
-      [room("Security Turnstile"), room("Dark Room"), room("Ventilation Shaft")],
+  const endPlay = (red: ReturnType<typeof player>, gray = player({ deck: pile("Duck Under", 3) })) =>
+    exhaustFromDeck(
+      must(playing({ activeRoom: room("Security Turnstile"), Red: red, Gray: gray }), {
+        type: "END_PLAY",
+      }),
     );
-    const { state: next, events } = must(state, { type: "FLIP_ROOM" });
-    expect(eventTypes(events)).not.toContain("CARD_DISCARDED");
-    expect(eventTypes(events)).toContain("ROOMS_REVEALED");
-    expect(next.pending?.kind).toBe("ChooseRoom");
-    expect(next.Red.discard).toHaveLength(0);
-  });
 
-  it("a copy held when step 5 begins lowers the draw target from 5 to 4", () => {
-    const state = turnStart(player({ deck: pile("Shove", 6), hand: [card("Faceful Of Slime")] }));
-    const { state: next } = must(state, { type: "FLIP_ROOM" });
-    expect(next.Red.drewThisTurn).toBe(3);
-    expect(next.Red.hand).toHaveLength(4);
+  it("does not lower the draw target: a hand holding one still draws up to 5", () => {
+    const { state: next } = must(
+      turnStart(player({ deck: pile("Shove", 6), hand: [card("Faceful Of Slime")] })),
+      { type: "FLIP_ROOM" },
+    );
+    expect(next.Red.drewThisTurn).toBe(4);
+    expect(next.Red.hand).toHaveLength(5);
     expect(next.pending).toBeNull();
   });
 
-  it("copies stack, and the target never goes below 0", () => {
-    const two = must(
-      turnStart(player({ deck: pile("Shove", 6), hand: pile("Faceful Of Slime", 2) })),
+  it("has no At Turn Start effect: nothing is discarded or asked, and the rooms are revealed", () => {
+    const { state: next, events } = must(
+      turnStart(player({ deck: pile("Shove", 6), hand: [card("Faceful Of Slime"), card("Shove")] })),
       { type: "FLIP_ROOM" },
-    ).state;
-    // Target 5 - 2 = 3: one draw to go with the two copies held.
-    expect(two.Red.drewThisTurn).toBe(1);
-    expect(two.Red.hand).toHaveLength(3);
-
-    const six = must(
-      turnStart(player({ deck: pile("Shove", 6), hand: pile("Faceful Of Slime", 6) })),
-      { type: "FLIP_ROOM" },
-    ).state;
-    expect(six.Red.drewThisTurn).toBe(0);
-    expect(six.Red.hand).toHaveLength(6);
-  });
-
-  it("lowers a Dim room's target from 4 to 3", () => {
-    const state = turnStart(
-      player({ deck: pile("Shove", 6), hand: [card("Faceful Of Slime")] }),
-      [room("Dark Room")],
     );
-    const { state: next } = must(state, { type: "FLIP_ROOM" });
-    expect(next.Red.hand).toHaveLength(3);
+    expect(eventTypes(events)).not.toContain("CARD_DISCARDED");
+    expect(next.Red.discard).toHaveLength(0);
   });
 
-  it("lowers only its holder's draw, not the partner's", () => {
-    const state = turnStart(player({ deck: pile("Shove", 6), hand: [card("Faceful Of Slime")] }));
-    const { state: next } = must(state, { type: "FLIP_ROOM" });
-    expect(next.Red.hand).toHaveLength(4);
-    expect(next.Gray.hand).toHaveLength(5);
+  it("at Cleanup a copy in hand goes to the top of its holder's deck", () => {
+    const slime = card("Faceful Of Slime");
+    const { state: next, events } = endPlay(
+      player({ deck: pile("Shove", 3), hand: [slime, card("Shove")] }),
+    );
+    expect(next.Red.deck[0]?.id).toBe(slime.id);
+    expect(next.Red.deck).toHaveLength(3);
+    expect(next.Red.hand.map((c) => c.name)).toEqual(["Shove"]);
+    expect(next.Red.discard.some((c) => c.id === slime.id)).toBe(false);
+    expect(events).toContainEqual(
+      expect.objectContaining({ type: "CARD_MOVED", character: "Red", card: slime, to: "deck" }),
+    );
   });
 
-  it("a copy a Toxic room deals before the draw lowers that turn's draw", () => {
-    const state = rig({
-      phase: "Turn Start",
-      floorDeck: [room("Slimy Bio-Hazard Containment")],
-      Red: player({ deck: pile("Shove", 8) }),
-      Gray: player({ deck: pile("Duck Under", 8) }),
-      pools: {
-        Red: [],
-        Gray: [],
-        goodStuff: [],
-        badStuff: pile("Faceful Of Slime", 2),
-      },
+  it("each holder's copy goes on top of that holder's own deck", () => {
+    const red = card("Faceful Of Slime");
+    const gray = card("Faceful Of Slime");
+    const { state: next } = endPlay(
+      player({ deck: pile("Shove", 3), hand: [red] }),
+      player({ deck: pile("Duck Under", 3), hand: [gray] }),
+    );
+    expect(next.Red.deck[0]?.id).toBe(red.id);
+    expect(next.Gray.deck[0]?.id).toBe(gray.id);
+  });
+
+  it("two copies in hand both go back on top", () => {
+    const { state: next } = endPlay(
+      player({ deck: pile("Shove", 3), hand: pile("Faceful Of Slime", 2) }),
+    );
+    expect(next.Red.deck.slice(0, 2).map((c) => c.name)).toEqual([
+      "Faceful Of Slime",
+      "Faceful Of Slime",
+    ]);
+    expect(next.Red.hand).toHaveLength(0);
+  });
+
+  it("is drawn again next turn", () => {
+    const slime = card("Faceful Of Slime");
+    const { state: next } = endPlay(player({ deck: pile("Shove", 6), hand: [slime] }));
+    const flipped = must(
+      { ...next, floorDeck: [room("Security Turnstile")] },
+      { type: "FLIP_ROOM" },
+    ).state;
+    expect(flipped.Red.hand.some((c) => c.id === slime.id)).toBe(true);
+  });
+
+  it("a copy played and Scrapped is not in hand at Cleanup, so it is not put back", () => {
+    const slime = card("Faceful Of Slime");
+    const [pay, keep] = pile("Shove", 2);
+    if (!pay || !keep) throw new Error("rig");
+    const state = playing({
+      activeRoom: room("Security Turnstile"),
+      Red: player({ deck: pile("Shove", 3), hand: [slime, pay, keep] }),
+      Gray: player({ deck: pile("Duck Under", 3) }),
     });
-    const { state: next } = must(state, { type: "FLIP_ROOM" });
-    // The dealt copy is in hand, so the draw goes up to 4: three Shoves and the slime.
-    expect(next.Red.hand.filter((c) => c.name === "Faceful Of Slime")).toHaveLength(1);
-    expect(next.Red.hand).toHaveLength(4);
-    expect(next.Gray.hand).toHaveLength(4);
+    const { state: next } = play(state, [
+      { type: "PLAY_CARD", character: "Red", cardId: slime.id, payWith: [pay.id] },
+      { type: "END_PLAY" },
+    ]);
+    expect(next.Red.deck.some((c) => c.id === slime.id)).toBe(false);
+    expect(next.scrapyard.some((c) => c.id === slime.id)).toBe(true);
   });
 
-  it("a copy Scrapped or discarded before step 5 does not lower the draw", () => {
-    // The rooms and the draw are one run, so the only way to be rid of a copy before step 5
-    // is to not hold it: a hand without one draws up to 5.
-    const state = turnStart(player({ deck: pile("Shove", 6), hand: [card("Shove")] }));
-    const { state: next } = must(state, { type: "FLIP_ROOM" });
-    expect(next.Red.hand).toHaveLength(5);
-
-    const played = must(
-      turnStart(player({ deck: pile("Shove", 6), hand: [card("Faceful Of Slime")] })),
-      { type: "FLIP_ROOM" },
-    ).state;
-    // Scrap it in Play; the next turn's draw is back to 5.
-    const slime = played.Red.hand.find((c) => c.name === "Faceful Of Slime");
-    if (!slime) throw new Error("rig");
-    const gone = {
-      ...played,
-      phase: "Turn Start" as const,
-      floorDeck: [room("Security Turnstile")],
-      activeRoom: null,
-      playZone: [],
-      Red: { ...played.Red, hand: played.Red.hand.filter((c) => c.id !== slime.id) },
-    };
-    const again = must(gone, { type: "FLIP_ROOM" }).state;
-    expect(again.Red.hand).toHaveLength(5);
+  it("beside a Spore Cloud listed after it, the slime leaves first and the hand is counted without it", () => {
+    const slime = card("Faceful Of Slime");
+    const { state: next } = endPlay(
+      player({
+        deck: pile("Shove", 3),
+        hand: [slime, card("Spore Cloud"), card("Shove"), card("Shove")],
+      }),
+    );
+    expect(next.pending).toBeNull();
+    expect(next.Red.deck[0]?.id).toBe(slime.id);
+    expect(next.Red.hand.map((c) => c.name).sort()).toEqual(["Shove", "Shove", "Spore Cloud"]);
   });
 
-  it("a copy drawn in step 5 does not lower that draw, but lowers the next turn's", () => {
-    const state = turnStart(player({ deck: [card("Faceful Of Slime"), ...pile("Shove", 10)] }));
-    const first = must(state, { type: "FLIP_ROOM" });
-    expect(first.state.Red.hand).toHaveLength(5);
-    expect(first.state.Red.hand.some((c) => c.name === "Faceful Of Slime")).toBe(true);
-    expect(first.state.pending).toBeNull();
-
-    const second = must(
-      {
-        ...first.state,
-        phase: "Turn Start" as const,
-        floorDeck: [room("Security Turnstile")],
-        activeRoom: null,
-        playZone: [],
-        Red: {
-          ...first.state.Red,
-          hand: first.state.Red.hand.filter((c) => c.name === "Faceful Of Slime"),
-        },
-      },
-      { type: "FLIP_ROOM" },
-    ).state;
-    expect(second.Red.hand).toHaveLength(4);
+  it("beside a Spore Cloud listed before it, Spore Cloud may be answered by discarding the slime", () => {
+    const slime = card("Faceful Of Slime");
+    const asked = endPlay(
+      player({
+        deck: pile("Shove", 3),
+        hand: [card("Spore Cloud"), slime, card("Shove"), card("Shove")],
+      }),
+    );
+    const pending = asked.state.pending;
+    if (pending?.kind !== "ChooseCards") throw new Error("expected a card choice");
+    expect(pending.options.map((c) => c.id)).toContain(slime.id);
+    const { state: next } = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [slime.id] });
+    expect(next.pending).toBeNull();
+    expect(next.Red.hand).toHaveLength(3);
+    expect(next.Red.discard.some((c) => c.id === slime.id)).toBe(true);
   });
 
   it("Corrosive Acid still Exhausts in step 1, before the reveal, beside a Faceful Of Slime", () => {

@@ -306,7 +306,13 @@ export const STUFF: Registry = {
   /* ------------------------------------------------------------- Bad Stuff */
 
   "Faceful Of Slime": {
-    whileHeld: { drawTargetDelta: 1 },
+    onCleanup(state, ctx) {
+      const events: DomainEvent[] = [
+        { type: "CARD_MOVED", character: ctx.character, card: ctx.card, to: "deck" },
+      ];
+      const lifted = takeFrom(state, ctx.character, "hand", [ctx.card]);
+      return done(topDeck(lifted, ctx.character, ctx.card), events);
+    },
   },
 
   /* Bites its holder only: Red never pays for Gray (rulebook §7, Play). */

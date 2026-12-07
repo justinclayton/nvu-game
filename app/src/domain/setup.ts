@@ -145,7 +145,6 @@ export const emptyTurnRecord = (): TurnRecord => ({
   exhaustOwed: [],
   turnStartDone: [],
   playStartQueue: [],
-  drawLowered: { Red: 0, Gray: 0 },
 });
 
 const freshPlayer = (deck: readonly Card[]): PlayerState => ({

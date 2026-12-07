@@ -34,7 +34,6 @@ interface Modifiers {
   readonly ignoresExhaustX: boolean;
   readonly playedPowerDelta: number;
   readonly poolDelta: StatTotals;
-  readonly drawTargetDelta: number;
 }
 
 const NO_MODIFIERS: Modifiers = {
@@ -42,7 +41,6 @@ const NO_MODIFIERS: Modifiers = {
   ignoresExhaustX: false,
   playedPowerDelta: 0,
   poolDelta: { oomph: 0, scramble: 0 },
-  drawTargetDelta: 0,
 };
 
 const held = (card: Card): HeldModifiers | undefined => behaviourOf(card.name)?.whileHeld;
@@ -61,7 +59,6 @@ export function heldModifiers(state: GameState, c: Character): Modifiers {
         oomph: m.poolDelta.oomph + (h.poolDelta?.oomph ?? 0),
         scramble: m.poolDelta.scramble + (h.poolDelta?.scramble ?? 0),
       },
-      drawTargetDelta: m.drawTargetDelta + (h.drawTargetDelta ?? 0),
     };
   }
   return m;
@@ -92,17 +89,9 @@ export function exhaustPreventedBy(state: GameState, c: Character): Card | null 
 export const handsShared = (state: GameState): boolean =>
   state.playZone.some((p) => inPlay(p.card)?.sharesHands === true);
 
-/**
- * Each Turn, Turn Start, step 5: draw up to 5, or up to 4 under a Dim Active
- * Room. A "draw N fewer" `Holding:` line comes off that target; copies stack,
- * and the target never goes below 0. Only cards held when step 5 began count
- * (`thisTurn.drawLowered`, set as the draw starts); a card drawn during the
- * draw does not change the rest of it.
- */
-export const drawTargetFor = (state: GameState, c: Character): number => {
-  const dim = state.activeRoom?.keywords.includes("Dim") ?? false;
-  return Math.max(0, (dim ? DIM_HAND_CAP : HAND_CAP) - state.thisTurn.drawLowered[c]);
-};
+/** Each Turn, Turn Start, step 5: draw up to 5, or up to 4 under a Dim Active Room. */
+export const drawTargetFor = (state: GameState): number =>
+  state.activeRoom?.keywords.includes("Dim") ? DIM_HAND_CAP : HAND_CAP;
 
 /* ------------------------------------------------------------- the play zone */
 

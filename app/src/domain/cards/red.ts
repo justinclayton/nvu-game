@@ -9,6 +9,7 @@ import {
   exhaustFromHand,
   playerOf,
   scrap,
+  moveToBottomOfDeck,
   shuffleIntoDeck,
   takeFrom,
 } from "../verbs";
@@ -96,11 +97,11 @@ export const RED: Registry = {
 
   "Heavy Pockets": {
     onPlay(state, ctx) {
-      const options = playerOf(state, ctx.character).hand.filter((c) => c.kind !== "player");
+      const options = playerOf(state, ctx.character).hand;
       if (options.length === 0) return nothing(state);
       return ask(state, {
         kind: "ChooseCards",
-        prompt: "Shuffle which piece of Stuff into your deck?",
+        prompt: "Put which card from your hand on the bottom of your deck?",
         character: ctx.character,
         options,
         count: 1,
@@ -112,7 +113,7 @@ export const RED: Registry = {
       if (answer.kind !== "cards") return nothing(state);
       const events: DomainEvent[] = [];
       const lifted = takeFrom(state, ctx.character, "hand", answer.cards);
-      return done(shuffleIntoDeck(lifted, ctx.character, answer.cards, events), events);
+      return done(moveToBottomOfDeck(lifted, ctx.character, answer.cards, events), events);
     },
   },
 

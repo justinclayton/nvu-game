@@ -384,12 +384,12 @@ describe("Junk Launcher — 'Oomph equal to the total printed cost of all cards 
   });
 });
 
-describe("Heavy Pockets — 'Shuffle 1 Stuff from your hand into your deck'", () => {
-  it("moves the chosen Stuff out of hand and into the deck", () => {
+describe("Heavy Pockets — 'Put 1 card from your hand on the bottom of your deck'", () => {
+  it("offers every card in hand and puts the chosen one on the bottom of the deck", () => {
     const state = playing({
       Red: player({
         deck: pile("Shove", 3),
-        hand: [card("Heavy Pockets"), card("Shove"), standIn(OOMPH_3)],
+        hand: [card("Heavy Pockets"), card("Shove"), card("Charge"), standIn(OOMPH_3)],
       }),
     });
     const asked = must(state, {
@@ -398,14 +398,29 @@ describe("Heavy Pockets — 'Shuffle 1 Stuff from your hand into your deck'", ()
       cardId: handCard(state, "Red", "Heavy Pockets").id,
       payWith: [handCard(state, "Red", "Shove").id],
     });
-    const pending = asked.state.pending;
-    if (pending?.kind !== "ChooseCards") throw new Error("expected a card choice");
-    expect(pending.options.map((c) => c.name)).toEqual([standInName(OOMPH_3)]);
-    const oomphCard = pending.options[0];
-    if (!oomphCard) throw new Error("oomph 3 stand-in not offered");
-    const { state: next } = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [oomphCard.id] });
+    const pending = pendingCards(asked.state);
+    expect(pending.options.map((c) => c.name).sort()).toEqual(["Charge", standInName(OOMPH_3)].sort());
+    const chosen = pending.options.find((c) => c.name === "Charge");
+    if (!chosen) throw new Error("Charge not offered");
+    const { state: next } = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [chosen.id] });
     expect(next.Red.deck).toHaveLength(4);
-    expect(next.Red.hand).toEqual([]);
+    expect(next.Red.deck[3]?.id).toBe(chosen.id);
+    expect(next.Red.deck.slice(0, 3).map((c) => c.name)).toEqual(["Shove", "Shove", "Shove"]);
+    expect(next.Red.hand.map((c) => c.name)).toEqual([standInName(OOMPH_3)]);
+  });
+
+  it("asks nothing when the hand is empty", () => {
+    const state = playing({
+      Red: player({ deck: pile("Shove", 3), hand: [card("Heavy Pockets"), card("Shove")] }),
+    });
+    const { state: next } = must(state, {
+      type: "PLAY_CARD",
+      character: "Red",
+      cardId: handCard(state, "Red", "Heavy Pockets").id,
+      payWith: [handCard(state, "Red", "Shove").id],
+    });
+    expect(next.pending?.kind).not.toBe("ChooseCards");
+    expect(next.Red.deck).toHaveLength(3);
   });
 });
 

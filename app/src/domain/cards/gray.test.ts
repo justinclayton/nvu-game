@@ -413,7 +413,7 @@ describe("One Man's Junk — '+3 Oomph and +3 Scramble for each Bad Stuff you're
   });
 });
 
-describe("Pack Mule — 'Move any number of Stuff cards from Red's hand to yours'", () => {
+describe("Pack Mule — 'Move any number of cards from Red's hand to yours'", () => {
   const catching = () => {
     const state = playing({
       Red: player({ deck: pile("Shove", 4), hand: [standIn(OOMPH_3), card("Torn Seal"), card("Shove")] }),
@@ -432,18 +432,36 @@ describe("Pack Mule — 'Move any number of Stuff cards from Red's hand to yours
     return pending.options;
   };
 
-  it("takes Stuff from Red one card at a time until none is left", () => {
+  it("takes cards from Red one at a time until none is left", () => {
     let state = catching();
-    expect([...names(offered(state))].sort()).toEqual([standInName(OOMPH_3), "Torn Seal"]);
-    const first = offered(state)[0];
-    if (!first) throw new Error("nothing offered");
-    state = must(state, { type: "CHOOSE_CARDS", cardIds: [first.id] }).state;
-    const second = offered(state)[0];
-    if (!second) throw new Error("nothing offered");
-    state = must(state, { type: "CHOOSE_CARDS", cardIds: [second.id] }).state;
+    expect([...names(offered(state))].sort()).toEqual(["Shove", standInName(OOMPH_3), "Torn Seal"].sort());
+    for (let i = 0; i < 3; i++) {
+      const next = offered(state)[0];
+      if (!next) throw new Error("nothing offered");
+      state = must(state, { type: "CHOOSE_CARDS", cardIds: [next.id] }).state;
+    }
     expect(state.pending).toBeNull();
-    expect(names(state.Red.hand)).toEqual(["Shove"]);
-    expect([...names(state.Gray.hand)].sort()).toEqual([standInName(OOMPH_3), "Torn Seal"]);
+    expect(state.Red.hand).toHaveLength(0);
+    expect([...names(state.Gray.hand)].sort()).toEqual(["Shove", standInName(OOMPH_3), "Torn Seal"].sort());
+  });
+
+  it("moves a Red character card, which Gray can then play and pay with", () => {
+    let state = catching();
+    for (const name of ["Shove", standInName(OOMPH_3)]) {
+      const wanted = offered(state).find((c) => c.name === name);
+      if (!wanted) throw new Error(`${name} not offered`);
+      state = must(state, { type: "CHOOSE_CARDS", cardIds: [wanted.id] }).state;
+    }
+    state = must(state, { type: "CHOOSE_CARDS", cardIds: [] }).state;
+    expect(names(state.Red.hand)).toEqual(["Torn Seal"]);
+    const played = must(state, {
+      type: "PLAY_CARD",
+      character: "Gray",
+      cardId: handCard(state, "Gray", "Shove").id,
+      payWith: [handCard(state, "Gray", standInName(OOMPH_3)).id],
+    });
+    expect(names(played.state.Gray.hand)).not.toContain("Shove");
+    expect(names(played.state.Gray.hand)).not.toContain(standInName(OOMPH_3));
   });
 
   it("stops when Gray takes no more", () => {
@@ -453,7 +471,7 @@ describe("Pack Mule — 'Move any number of Stuff cards from Red's hand to yours
     expect(state.Red.hand).toHaveLength(3);
   });
 
-  it("does nothing when Red holds no Stuff", () => {
+  it("does nothing when Red's hand is empty", () => {
     const state = playing({
       Gray: player({ deck: pile("Duck Under", 4), hand: [card("Pack Mule"), card("Duck Under")] }),
     });

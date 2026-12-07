@@ -168,15 +168,15 @@ function shuffleStuffFromHand(whose: (ctx: BehaviourContext) => Character): Card
   };
 }
 
-/** Pack Mule: offer the next piece of Stuff in Red's hand, or stop when none is left. */
+/** Pack Mule: offer the next card in Red's hand, or stop when none is left. */
 function packMule(state: GameState, ctx: BehaviourContext, events: readonly DomainEvent[]) {
-  const options = playerOf(state, "Red").hand.filter((c) => c.kind !== "player");
+  const options = playerOf(state, "Red").hand;
   if (options.length === 0) return done(state, events);
   return ask(
     state,
     {
       kind: "ChooseCards",
-      prompt: "Take which piece of Stuff from Red's hand? Choose none to stop.",
+      prompt: "Take which card from Red's hand? Choose none to stop.",
       character: ctx.character,
       options,
       count: 1,

@@ -530,29 +530,41 @@ describe("Hit 'n Run — 'Move a card from your Exhaust pile onto the bottom of 
   });
 });
 
-describe("I'll Take That — 'Shuffle 1 Stuff from Red's hand into Red's deck'", () => {
-  it("reaches into Red's hand, not Gray's", () => {
+describe("I'll Take That — 'Shuffle a card from Red's hand into your own deck'", () => {
+  const play = (red: ReturnType<typeof player>) => {
     const state = playing({
-      Red: player({ deck: pile("Shove", 3), hand: [standIn(OOMPH_3)] }),
+      Red: red,
       Gray: player({
         deck: pile("Duck Under", 3),
-        hand: [card("I'll Take That"), card("Duck Under"), standIn(SCRAMBLE_3)],
+        hand: [card("I'll Take That"), card("Duck Under")],
       }),
     });
-    const asked = must(state, {
+    return must(state, {
       type: "PLAY_CARD",
       character: "Gray",
       cardId: handCard(state, "Gray", "I'll Take That").id,
       payWith: [handCard(state, "Gray", "Duck Under").id],
     });
+  };
+
+  it("offers every card in Red's hand and shuffles the chosen one into Gray's deck", () => {
+    const asked = play(player({ deck: pile("Shove", 3), hand: [standIn(OOMPH_3), card("Shove")] }));
     const pending = asked.state.pending;
     if (pending?.kind !== "ChooseCards") throw new Error("expected a card choice");
-    expect(pending.options.map((c) => c.name)).toEqual([standInName(OOMPH_3)]);
-    const oomphCard = pending.options[0];
-    if (!oomphCard) throw new Error("oomph 3 stand-in not offered");
-    const { state: next } = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [oomphCard.id] });
-    expect(next.Red.hand).toEqual([]);
-    expect(next.Red.deck).toHaveLength(4);
+    expect(pending.options.map((c) => c.name)).toEqual([standInName(OOMPH_3), "Shove"]);
+    const chosen = pending.options[1];
+    if (!chosen) throw new Error("Shove not offered");
+    const { state: next } = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [chosen.id] });
+    expect(next.Red.hand.map((c) => c.name)).toEqual([standInName(OOMPH_3)]);
+    expect(next.Red.deck).toHaveLength(3);
+    expect(next.Gray.deck).toHaveLength(4);
+    expect(next.Gray.deck.map((c) => c.id)).toContain(chosen.id);
+  });
+
+  it("asks nothing when Red's hand is empty", () => {
+    const played = play(player({ deck: pile("Shove", 3), hand: [] }));
+    expect(played.state.pending).toBeNull();
+    expect(played.state.Gray.deck).toHaveLength(3);
   });
 });
 

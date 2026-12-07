@@ -1494,20 +1494,37 @@ describe("Corrosive Acid — 'Holding: At Turn Start, Exhaust 1. Play: Exhaust 1
   });
 });
 
-describe("System Feedback — 'Holding: Whenever you play a card with Cost 0, lose 1 Oomph and 1 Scramble from the Stat pool this turn.'", () => {
-  it("loses 1 Oomph and 1 Scramble, cumulatively, for each Cost-0 card the holder plays", () => {
+describe("System Feedback — 'Holding: -1 Oomph and -1 Scramble for every played card with Cost 0 (printed cost only). Play: Exhaust 1 card from the top of your deck. Scrap this card.'", () => {
+  it("takes 1 Oomph and 1 Scramble off the pool for each Cost-0 card played, from either side", () => {
     const state = playing({
       Red: player({
         deck: pile("Shove", 4),
-        hand: [card("System Feedback"), standIn(OOMPH_3), standIn(SCRAMBLE_3)],
+        hand: [card("System Feedback"), standIn(OOMPH_3), standIn(OOMPH_3)],
       }),
+      Gray: player({ deck: pile("Shove", 4), hand: [standIn(SCRAMBLE_3)] }),
     });
     const r = ids(state, "Red");
-    // an Oomph 3 stand-in and a Scramble 3 stand-in are both Cost 0.
+    const g = ids(state, "Gray");
     const one = must(state, free("Red", r[1] as CardId));
     expect(statPool(one.state)).toEqual({ oomph: 2, scramble: 0 });
 
-    const two = must(one.state, free("Red", r[2] as CardId));
+    const two = must(one.state, free("Gray", g[0] as CardId));
+    expect(statPool(two.state)).toEqual({ oomph: 1, scramble: 1 });
+
+    const three = must(two.state, free("Red", r[2] as CardId));
+    expect(statPool(three.state)).toEqual({ oomph: 3, scramble: 0 });
+  });
+
+  it("counts a Cost-0 card played by Gray while the holder is Red, and the reverse", () => {
+    const state = playing({
+      Red: player({ deck: pile("Shove", 4), hand: [standIn(OOMPH_3)] }),
+      Gray: player({ deck: pile("Shove", 4), hand: [card("System Feedback"), standIn(SCRAMBLE_3)] }),
+    });
+    const r = ids(state, "Red");
+    const g = ids(state, "Gray");
+    const one = must(state, free("Red", r[0] as CardId));
+    expect(statPool(one.state)).toEqual({ oomph: 2, scramble: 0 });
+    const two = must(one.state, free("Gray", g[1] as CardId));
     expect(statPool(two.state)).toEqual({ oomph: 1, scramble: 1 });
   });
 
@@ -1517,12 +1534,10 @@ describe("System Feedback — 'Holding: Whenever you play a card with Cost 0, lo
     });
     const r = ids(state, "Red");
     const next = must(state, free("Red", r[1] as CardId));
-    // a Scramble 3 stand-in's own Scramble 3, less System Feedback's 1, is still
-    // positive; Oomph has nothing to lose and stays at zero.
     expect(statPool(next.state)).toEqual({ oomph: 0, scramble: 2 });
   });
 
-  it("does not fire for a card that costs more than 0", () => {
+  it("does not count a card that costs more than 0", () => {
     const state = playing({
       Red: player({
         deck: pile("Shove", 4),
@@ -1537,6 +1552,55 @@ describe("System Feedback — 'Holding: Whenever you play a card with Cost 0, lo
       payWith: [r[2] as CardId, r[3] as CardId],
     });
     expect(statPool(next.state)).toEqual({ oomph: 4, scramble: 0 });
+  });
+
+  it("does not count a card played for free that prints a cost above 0", () => {
+    const base = playing({
+      Red: player({ deck: pile("Shove", 4), hand: [card("System Feedback"), card("Charge")] }),
+    });
+    const state = { ...base, thisTurn: { ...base.thisTurn, freePlays: 1 } };
+    const r = ids(state, "Red");
+    const next = must(state, free("Red", r[1] as CardId));
+    expect(next.state.playZone).toHaveLength(1);
+    expect(statPool(next.state)).toEqual({ oomph: 4, scramble: 0 });
+  });
+
+  it("stops taking anything once it has left the hand", () => {
+    const state = playing({
+      Red: player({
+        deck: pile("Shove", 4),
+        hand: [card("System Feedback"), standIn(OOMPH_3), card("Shove")],
+      }),
+    });
+    const r = ids(state, "Red");
+    const held = must(state, free("Red", r[1] as CardId));
+    expect(statPool(held.state)).toEqual({ oomph: 2, scramble: 0 });
+    const played = must(held.state, {
+      type: "PLAY_CARD",
+      character: "Red",
+      cardId: r[0] as CardId,
+      payWith: [r[2] as CardId],
+    });
+    expect(played.state.Red.hand.some((c) => c.name === "System Feedback")).toBe(false);
+    expect(statPool(played.state)).toEqual({ oomph: 3, scramble: 0 });
+  });
+
+  it("Exhausts the top card of its player's deck when played", () => {
+    const state = playing({
+      Red: player({ deck: pile("Shove", 4), hand: [card("System Feedback"), card("Shove")] }),
+    });
+    const r = ids(state, "Red");
+    const top = state.Red.deck[0];
+    const next = must(state, {
+      type: "PLAY_CARD",
+      character: "Red",
+      cardId: r[0] as CardId,
+      payWith: [r[1] as CardId],
+    });
+    expect(next.state.pending).toBeNull();
+    expect(next.state.Red.deck).toHaveLength(3);
+    expect(next.state.Red.exhaust.map((c) => c.id)).toEqual([top?.id]);
+    expect(next.state.scrapyard.map((c) => c.name)).toContain("System Feedback");
   });
 });
 

@@ -137,7 +137,6 @@ export const emptyTurnRecord = (): TurnRecord => ({
   fired: [],
   playDiscount: { Red: 0, Gray: 0 },
   lastPlayer: null,
-  poolPenalty: { oomph: 0, scramble: 0 },
   poolBonus: { oomph: 0, scramble: 0 },
   banked: { Red: { oomph: 0, scramble: 0 }, Gray: { oomph: 0, scramble: 0 } },
   exhausted: { Red: 0, Gray: 0 },

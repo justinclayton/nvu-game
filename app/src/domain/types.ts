@@ -138,8 +138,6 @@ export interface TurnRecord {
   readonly playDiscount: Readonly<Record<Character, number>>;
   /** Lockstep: who put the latest card into the play zone this turn; null before the first. */
   readonly lastPlayer: Character | null;
-  /** System Feedback: banked off the shared pool this turn; a stat never reads below zero. */
-  readonly poolPenalty: { readonly oomph: number; readonly scramble: number };
   /** Banked onto the shared pool this turn by cards that add a stat. */
   readonly poolBonus: { readonly oomph: number; readonly scramble: number };
   /** The net of those two, by the character whose card banked it: what each side's own total gains or loses. */

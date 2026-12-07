@@ -6,7 +6,6 @@ import type { Character, DomainEvent, GameState, Pending } from "../types";
 import { exhaustXPreventedBy, playedBy } from "../queries";
 import {
   applyPoolBonus,
-  applyPoolPenalty,
   CHARACTERS,
   discardFromHand,
   drawOne,
@@ -408,11 +407,13 @@ export const STUFF: Registry = {
   },
 
   "System Feedback": {
-    onEvent(event, state, ctx) {
-      if (ctx.zone !== "hand") return nothing(state);
-      if (event.type !== "CARD_PLAYED" || event.character !== ctx.character) return nothing(state);
-      if (event.card.cost !== 0) return nothing(state);
-      return done(applyPoolPenalty(state, ctx.character, 1, 1));
+    whileHeld: {
+      poolDelta: (state) => {
+        const n = state.playZone.filter((p) => p.card.cost === 0).length;
+        return { oomph: -n, scramble: -n };
+      },
     },
+    exhaustX: 1,
+    exhaustFromDeck: true,
   },
 };

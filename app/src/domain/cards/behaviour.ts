@@ -52,7 +52,9 @@ export interface HeldModifiers {
   /** Bare `Exhaust X` lines do nothing to this character. */
   readonly ignoresExhaustX?: boolean;
   readonly playedPowerDelta?: number;
-  readonly poolDelta?: { readonly oomph: number; readonly scramble: number };
+  readonly poolDelta?:
+    | { readonly oomph: number; readonly scramble: number }
+    | ((state: GameState) => { readonly oomph: number; readonly scramble: number });
 }
 
 /** What a `While this is in play` line changes, for as long as the card sits in the play zone. */

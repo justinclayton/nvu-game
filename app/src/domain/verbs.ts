@@ -514,24 +514,6 @@ const bankFor = (state: GameState, c: Character, oomph: number, scramble: number
   },
 });
 
-/** System Feedback: bank a one-shot loss against this turn's shared stat pool, and against `c`'s side. */
-export const applyPoolPenalty = (
-  state: GameState,
-  c: Character,
-  oomph: number,
-  scramble: number,
-): GameState => ({
-  ...state,
-  thisTurn: {
-    ...state.thisTurn,
-    poolPenalty: {
-      oomph: state.thisTurn.poolPenalty.oomph + oomph,
-      scramble: state.thisTurn.poolPenalty.scramble + scramble,
-    },
-    banked: bankFor(state, c, -oomph, -scramble),
-  },
-});
-
 /** Bank a stat gain against this turn's shared pool, and against `c`'s side. */
 export const applyPoolBonus = (
   state: GameState,

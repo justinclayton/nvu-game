@@ -51,13 +51,14 @@ export function heldModifiers(state: GameState, c: Character): Modifiers {
   for (const card of playerOf(state, c).hand) {
     const h = held(card);
     if (!h) continue;
+    const delta = typeof h.poolDelta === "function" ? h.poolDelta(state) : h.poolDelta;
     m = {
       costDelta: m.costDelta + (h.costDelta ?? 0),
       ignoresExhaustX: m.ignoresExhaustX || (h.ignoresExhaustX ?? false),
       playedPowerDelta: m.playedPowerDelta + (h.playedPowerDelta ?? 0),
       poolDelta: {
-        oomph: m.poolDelta.oomph + (h.poolDelta?.oomph ?? 0),
-        scramble: m.poolDelta.scramble + (h.poolDelta?.scramble ?? 0),
+        oomph: m.poolDelta.oomph + (delta?.oomph ?? 0),
+        scramble: m.poolDelta.scramble + (delta?.scramble ?? 0),
       },
     };
   }
@@ -151,16 +152,13 @@ export function statPool(state: GameState, side?: Character): StatTotals {
     oomph += c.oomph;
     scramble += c.scramble;
   }
-  // System Feedback banks a loss and Red's and Gray's Stuff a gain
-  // against the shared pool, not either side's own display-only contribution.
+  // Red's and Gray's Stuff bank a gain against the shared pool, not either
+  // side's own display-only contribution.
   if (side) return { oomph, scramble };
   const held = heldPoolDelta(state);
   return {
-    oomph: Math.max(0, oomph - state.thisTurn.poolPenalty.oomph + state.thisTurn.poolBonus.oomph + held.oomph),
-    scramble: Math.max(
-      0,
-      scramble - state.thisTurn.poolPenalty.scramble + state.thisTurn.poolBonus.scramble + held.scramble,
-    ),
+    oomph: Math.max(0, oomph + state.thisTurn.poolBonus.oomph + held.oomph),
+    scramble: Math.max(0, scramble + state.thisTurn.poolBonus.scramble + held.scramble),
   };
 }
 

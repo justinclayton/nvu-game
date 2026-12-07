@@ -144,6 +144,7 @@ export const emptyTurnRecord = (): TurnRecord => ({
   exhaustedFromDeck: { Red: 0, Gray: 0 },
   exhaustOwed: [],
   turnStartDone: [],
+  playStartQueue: [],
   drawLowered: { Red: 0, Gray: 0 },
 });
 

@@ -677,7 +677,38 @@ function enterRoom(
   if (drawn.phase === "GameOver") return drawn;
   run.events.push({ type: "PHASE_ENDED", phase: "Turn Start" });
   run.events.push({ type: "PHASE_STARTED", phase: "Play" });
-  return drawn;
+  return playStartHands(queuePlayStart(drawn), run);
+}
+
+function queuePlayStart(state: GameState): GameState {
+  const queue = CHARACTERS.flatMap((c) =>
+    playerOf(state, c)
+      .hand.filter((x) => behaviourOf(x.name)?.onPlayStart)
+      .map((x) => x.id),
+  );
+  return { ...state, thisTurn: { ...state.thisTurn, playStartQueue: queue } };
+}
+
+/**
+ * A held card's own line for the start of Play (High-Frequency Scanner), one
+ * copy at a time, each only if it is still in hand when its turn comes. Stops
+ * on a question; the answer calls this again.
+ */
+function playStartHands(state: GameState, run: Run): GameState {
+  let s = state;
+  for (;;) {
+    const [id, ...rest] = s.thisTurn.playStartQueue;
+    if (id === undefined) return s;
+    s = { ...s, thisTurn: { ...s.thisTurn, playStartQueue: rest } };
+    const holder = CHARACTERS.find((c) => playerOf(s, c).hand.some((x) => x.id === id));
+    const card = holder && playerOf(s, holder).hand.find((x) => x.id === id);
+    const onPlayStart = card && behaviourOf(card.name)?.onPlayStart;
+    if (!holder || !card || !onPlayStart) continue;
+    const step = onPlayStart(s, { card, character: holder, zone: "hand" });
+    run.events.push(...causedBy(step.events, card.name));
+    s = settle(step.state, run);
+    if (s.phase === "GameOver" || s.pending) return s;
+  }
 }
 
 /**
@@ -1344,7 +1375,12 @@ function runChoice(state: GameState, answer: ChoiceAnswer, run: Run): GameState 
     const stayed = new Set(presentSince(s, run, 0));
     s = finishPlay(s, run, { ...play, listeners: play.listeners.filter((id) => stayed.has(id)) });
   }
-  return s.pending || s.phase === "GameOver" ? s : drain(s, run);
+  if (s.pending || s.phase === "GameOver") return s;
+  if (s.phase === "Play" && !s.resolution && s.thisTurn.playStartQueue.length > 0) {
+    s = playStartHands(s, run);
+    if (s.pending || s.phase === "GameOver") return s;
+  }
+  return drain(s, run);
 }
 
 function answerCharacter(state: GameState, character: Character, run: Run): GameState {

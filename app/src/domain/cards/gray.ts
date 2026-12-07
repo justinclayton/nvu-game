@@ -45,7 +45,7 @@ import {
  * discarded and nothing reshuffles (Peek is not a draw): a short pile shows
  * what is there.
  */
-function peek(depth: number): CardBehaviour {
+function peek(depth: number): Required<Pick<CardBehaviour, "onPlay" | "onChoice">> {
   const orderTop = (
     state: GameState,
     ctx: BehaviourContext,
@@ -139,6 +139,12 @@ function peek(depth: number): CardBehaviour {
       return done(withPile(state, pile, [...answer.cards, ...rest]));
     },
   };
+}
+
+/** Peek 3 from a `Holding:` line that fires as Play begins. */
+export function peekAtPlayStart(): Pick<CardBehaviour, "onPlayStart" | "onChoice"> {
+  const { onPlay, onChoice } = peek(3);
+  return { onPlayStart: onPlay, onChoice };
 }
 
 const illTakeThat: CardBehaviour = {

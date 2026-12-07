@@ -32,6 +32,7 @@ import {
   type BehaviourContext,
   type Registry,
 } from "./behaviour";
+import { peekAtPlayStart } from "./gray";
 
 const STATS: readonly Stat[] = ["Oomph", "Scramble"];
 
@@ -140,12 +141,7 @@ export const STUFF: Registry = {
   },
 
   "High-Frequency Scanner": {
-    onPlay(state, ctx) {
-      const top = state.floorDeck.slice(0, 3);
-      return done(state, [
-        { type: "CARDS_PEEKED", character: ctx.character, pile: "Floor deck", cards: top },
-      ]);
-    },
+    ...peekAtPlayStart(),
   },
 
   /* No Bad Stuff in hand: no Scrap, no stat question, no prompt at all. */

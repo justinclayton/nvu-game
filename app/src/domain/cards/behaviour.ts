@@ -116,6 +116,12 @@ export interface CardBehaviour {
    * the reveal waits for the answer.
    */
   onTurnStart?(state: GameState, ctx: BehaviourContext): StepResult;
+  /**
+   * A `Holding:` line that acts as the Play phase begins (High-Frequency
+   * Scanner), once Turn Start is over. Called on each copy held then, one at a
+   * time. It may `ask`; the next copy waits for the answer.
+   */
+  onPlayStart?(state: GameState, ctx: BehaviourContext): StepResult;
 }
 
 export type Registry = Readonly<Record<string, CardBehaviour>>;

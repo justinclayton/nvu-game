@@ -160,6 +160,11 @@ export interface TurnRecord {
    */
   readonly turnStartDone: readonly CardId[];
   /**
+   * Held cards whose `At the beginning of the Play phase` line is still to
+   * resolve, in order. Fixed as Play begins, so a card drawn later does not join.
+   */
+  readonly playStartQueue: readonly CardId[];
+  /**
    * Faceful Of Slime: how many cards fewer each character draws in step 5,
    * counted from the hand held when step 5 begins, so a copy a Toxic room dealt
    * in steps 2 to 4 counts. It is fixed for the whole draw: a copy drawn during

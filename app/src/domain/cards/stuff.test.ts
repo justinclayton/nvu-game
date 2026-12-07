@@ -615,45 +615,58 @@ describe("Stim Pack — 'Play: Draw 3 cards'", () => {
   });
 });
 
-describe("High-Frequency Scanner — 'Play: Look at the top 3 cards of the Floor deck'", () => {
-  it("reveals the top of the Floor deck and puts it back untouched", () => {
-    const first = room("Security Turnstile");
-    const second = room("Puzzle Room");
-    const state = playing({
-      floorDeck: [first, second],
-      Red: player({ deck: pile("Shove", 3), hand: [card("High-Frequency Scanner")] }),
+describe("High-Frequency Scanner — 'Holding: At the beginning of the Play phase, Peek 3.'", () => {
+  const turnStart = (hand: readonly string[]) =>
+    rig({
+      phase: "Turn Start",
+      floorDeck: [room("Security Turnstile")],
+      Red: player({ deck: pile("Shove", 8), hand: hand.map(card) }),
+      Gray: player({ deck: pile("Duck Under", 8) }),
     });
-    const r = ids(state, "Red");
-    const { state: next, events } = must(state, {
-      type: "PLAY_CARD",
-      character: "Red",
-      cardId: r[0] as CardId,
-      payWith: [],
-    });
-    const peeked = events.find((e) => e.type === "CARDS_PEEKED");
-    if (peeked?.type !== "CARDS_PEEKED") throw new Error("expected a peek");
-    expect(peeked.pile).toBe("Floor deck");
-    expect(peeked.cards.map((r) => r.id)).toEqual([first.id, second.id]);
-    // Nothing about the deck changes: it is a look, not a draw or a reorder.
-    expect(next.floorDeck).toEqual(state.floorDeck);
+
+  it("asks which deck to Peek when Play begins, then the usual Peek questions", () => {
+    const flipped = must(turnStart(["High-Frequency Scanner"]), { type: "FLIP_ROOM" });
+    expect(flipped.state.phase).toBe("Play");
+    const pending = flipped.state.pending;
+    if (pending?.kind !== "ChoosePile") throw new Error("expected a choice of pile");
+    expect(pending.source?.character).toBe("Red");
+    const looked = must(flipped.state, { type: "CHOOSE_PILE", pile: "Red deck" });
+    const bottom = looked.state.pending;
+    if (bottom?.kind !== "ChooseBottom") throw new Error("expected a choice of cards for the bottom");
+    expect(bottom.cards).toHaveLength(3);
+    const kept = must(looked.state, { type: "CHOOSE_CARDS", cardIds: [] });
+    const order = kept.state.pending;
+    if (order?.kind !== "OrderCards") throw new Error("expected an ordering");
+    const done = must(kept.state, { type: "ORDER_CARDS", cardIds: order.cards.map((c) => c.id) });
+    expect(done.state.pending).toBeNull();
+    expect(done.state.phase).toBe("Play");
   });
 
-  it("shows fewer than 3 when the Floor deck holds fewer", () => {
-    const only = room("Security Turnstile");
+  it("Peeks once for each held copy, one after the other", () => {
+    const flipped = must(turnStart(["High-Frequency Scanner", "High-Frequency Scanner"]), {
+      type: "FLIP_ROOM",
+    });
+    expect(flipped.state.pending?.kind).toBe("ChoosePile");
+    const first = must(flipped.state, { type: "CHOOSE_PILE", pile: "Red deck" });
+    const second = must(first.state, { type: "CHOOSE_CARDS", cardIds: [] });
+    const again =
+      second.state.pending?.kind === "OrderCards"
+        ? must(second.state, {
+            type: "ORDER_CARDS",
+            cardIds: second.state.pending.cards.map((c) => c.id),
+          })
+        : second;
+    expect(again.state.pending?.kind).toBe("ChoosePile");
+    expect(eventTypes(first.events).filter((t) => t === "CARDS_PEEKED")).toHaveLength(1);
+  });
+
+  it("does nothing when played", () => {
     const state = playing({
-      floorDeck: [only],
       Red: player({ deck: pile("Shove", 3), hand: [card("High-Frequency Scanner")] }),
     });
-    const r = ids(state, "Red");
-    const { events } = must(state, {
-      type: "PLAY_CARD",
-      character: "Red",
-      cardId: r[0] as CardId,
-      payWith: [],
-    });
-    const peeked = events.find((e) => e.type === "CARDS_PEEKED");
-    if (peeked?.type !== "CARDS_PEEKED") throw new Error("expected a peek");
-    expect(peeked.cards).toHaveLength(1);
+    const { state: next, events } = must(state, free("Red", handCard(state, "Red", "High-Frequency Scanner").id));
+    expect(next.pending).toBeNull();
+    expect(eventTypes(events)).not.toContain("CARDS_PEEKED");
   });
 });
 

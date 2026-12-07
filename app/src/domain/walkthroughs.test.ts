@@ -147,7 +147,7 @@ describe("walkthrough 5 — Cleanup runs before Ascending", () => {
 
 describe("walkthrough 6 — a Room's Challenge reads the shared pool, not either character's side", () => {
   it("pays both lines even with the stats swapped between characters", () => {
-    // Maintenance asks for Oomph (pays Red) and Scramble
+    // Maintenance asks for Oomph (Red Levels Up twice) and Scramble
     // (pays Gray) in two independent challenges. Red brings Scramble and
     // Gray brings Oomph — the shared pool has both, so both lines are met
     // and both characters are paid, regardless of whose cards supplied it.
@@ -179,17 +179,21 @@ describe("walkthrough 6 — a Room's Challenge reads the shared pool, not either
     ).toBe("Red");
     const firstRevealed = (s: typeof cleared) =>
       s.pending?.kind === "TakeReward" ? (s.pending.cards[0]?.id ?? null) : null;
-    const { state: afterRed } = levelUpThrough(
+    const { state: redAgain } = levelUpThrough(
       must(cleared, { type: "TAKE_REWARD", cardId: firstRevealed(cleared) }),
       null,
     );
+    expect(
+      redAgain.pending && "character" in redAgain.pending ? redAgain.pending.character : null,
+    ).toBe("Red");
+    const afterRed = levelUpThrough(must(redAgain, { type: "TAKE_REWARD", cardId: null }), null).state;
     expect(afterRed.pending?.kind).toBe("TakeReward");
     expect(
       afterRed.pending && "character" in afterRed.pending ? afterRed.pending.character : null,
     ).toBe("Gray");
     const { state: next } = levelUpThrough(
       must(afterRed, { type: "TAKE_REWARD", cardId: firstRevealed(afterRed) }),
-      null,
+      false,
     );
     expect(next.Red.discard.some((c) => c.owner === "Red" && !c.starter)).toBe(true);
     expect(next.Gray.discard.some((c) => c.owner === "Gray" && !c.starter)).toBe(true);

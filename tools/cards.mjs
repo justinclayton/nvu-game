@@ -353,8 +353,11 @@ const CLAUSES = [
     (m) => ({ effect: { type: "TakeGoodStuff", who: who(m[1]), count: Number(m[2] ?? 1) } }),
   ],
   [
-    /^(both players|one player|red|gray) (?:levels? up)$/i,
-    (m) => ({ effect: { type: "LevelUp", who: who(m[1]) } }),
+    /^(both players|one player|red|gray) levels? up( twice)?$/i,
+    (m) => {
+      const effect = { type: "LevelUp", who: who(m[1]) };
+      return { effects: m[2] ? [effect, effect] : [effect] };
+    },
   ],
   [
     /^(both players|one player|the other|red|gray) may scrap a card from (?:your|their) hand or discard pile$/i,
@@ -380,6 +383,7 @@ function readProse(prose) {
     if (read.ascends) out.ascends = true;
     if (read.fleeFree) out.fleeFree = true;
     if (read.effect) out.effects.push(read.effect);
+    if (read.effects) out.effects.push(...read.effects);
   }
   return out;
 }

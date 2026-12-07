@@ -1065,19 +1065,25 @@ describe("Room kinds: Room and Stairwell", () => {
       afterPlay.pending && "character" in afterPlay.pending ? afterPlay.pending.character : null,
     ).toBe("Red");
 
-    const { state: afterRed } = levelUpThrough(
+    const whose = (s: typeof afterPlay) =>
+      s.pending && "character" in s.pending ? s.pending.character : null;
+    const { state: redAgain } = levelUpThrough(
       must(afterPlay, { type: "TAKE_REWARD", cardId: redPool[0]?.id ?? null }),
       null,
     );
-    expect(afterRed.pending?.kind).toBe("TakeReward");
-    expect(
-      afterRed.pending && "character" in afterRed.pending ? afterRed.pending.character : null,
-    ).toBe("Gray");
+    expect(redAgain.pending?.kind).toBe("TakeReward");
+    expect(whose(redAgain)).toBe("Red");
 
-    const { state: next } = levelUpThrough(
+    const afterRed = levelUpThrough(must(redAgain, { type: "TAKE_REWARD", cardId: null }), null).state;
+    expect(afterRed.pending?.kind).toBe("TakeReward");
+    expect(whose(afterRed)).toBe("Gray");
+
+    const { state: grayAgain } = levelUpThrough(
       must(afterRed, { type: "TAKE_REWARD", cardId: grayPool[0]?.id ?? null }),
-      false,
+      null,
     );
+    expect(whose(grayAgain)).toBe("Gray");
+    const next = levelUpThrough(must(grayAgain, { type: "TAKE_REWARD", cardId: null }), null).state;
     expect(next.cleared).toHaveLength(1);
     expect(next.Red.discard.map((c) => c.id)).toContain(redPool[0]?.id);
     expect(next.Gray.discard.map((c) => c.id)).toContain(grayPool[0]?.id);

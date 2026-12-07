@@ -1,6 +1,6 @@
 # *North vs Up*: Rulebook
 
-Rules version: R41
+Rules version: R42
 
 ---
 
@@ -194,7 +194,7 @@ A room's text may open with one or more keywords.
 
 As you progress to higher floors, the challenges will get harder, *fast*. Your starter cards will quickly feel like dead weight in your hand. To succeed, you'll need to swap them out for more powerful tools and abilities. `Leveling up` by defeating challenges is the primary way to do this.
 
-When you Level Up, reveal the top **3** cards of your reward pool. You may choose **one** to add to your deck in exchange for a card you already have. Choose an existing card from your hand or discard pile to `scrap`, then add the new card onto your discard pile. Put any cards you did not choose on the bottom of your reward pool in any order.
+When you Level Up, reveal the top **3** cards of your reward pool. You may choose **one** to add to your deck in exchange for a card you already have. Choose an existing card from your hand or discard pile to `scrap` (if possible), then add the new card onto your discard pile. Put any cards you did not choose on the bottom of your reward pool in any order.
 
 > If both players Level Up at the same time, they may both reveal their 3 at the same time and are free to discuss the best choices as a group.
 

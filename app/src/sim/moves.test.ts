@@ -145,7 +145,7 @@ describe("legalCommands", () => {
     const other = card("Fast Follow");
     const asked = rig({
       phase: "Play",
-      pending: { kind: "TakeReward", prompt: "?", character: "Red", cards: [reward, other], source: null },
+      pending: { kind: "TakeReward", prompt: "?", character: "Red", cards: [reward, other], queue: [], source: null },
     });
     expect(legalCommands(asked)).toEqual([
       { type: "TAKE_REWARD", cardId: reward.id },

@@ -104,11 +104,8 @@ function roomLines(state: GameState, room: Room, label = "Room"): string[] {
   for (const t of allThresholds(room)) {
     if (firsts.has(t)) lines.push(CHALLENGE_RULE);
     const mark = met.has(t) ? "✔" : " ";
-    const need = thresholdLines(state, t)
-      .map((l) => {
-        const raised = l.effective !== l.printed ? ` (printed ${String(l.printed)})` : "";
-        return `${l.stat} ${String(l.effective)}${raised}`;
-      })
+    const need = thresholdLines(t)
+      .map((l) => `${l.stat} ${String(l.required)}`)
       .join(" and ");
     lines.push(`  ${mark} ${need}: ${t.outcome}`);
   }
@@ -157,9 +154,9 @@ export function renderTable(state: GameState): string {
   const lines: string[] = [];
   // Turn Start sits between turns with the just-ended turn's number still on
   // the state (the engine bumps it at the next flip, not here) — show the
-  // turn it is about to start instead. Once the flip has revealed the rooms,
-  // the number is already the new turn's.
-  const beforeFlip = state.phase === "Turn Start" && state.pending?.kind !== "ChooseRoom";
+  // turn it is about to start instead. Once the flip has started, anything it
+  // waits on (a Turn Start Exhaust, the room choice) is under the new number.
+  const beforeFlip = state.phase === "Turn Start" && state.pending === null;
   const turn = beforeFlip ? state.turn + 1 : state.turn;
   lines.push(
     `${floorName(state.floor)} · turn ${String(turn)} · ${state.phase}` +
@@ -199,6 +196,11 @@ export function moveHint(state: GameState): string {
       case "ChoosePile":
         lines.push(`choose <Pile> — one of: ${pending.options.join(", ")}`);
         break;
+      case "ChooseOutcome":
+        lines.push(
+          `choose <n> — one of: ${pending.options.map((o, i) => `${String(i + 1)}) ${o}`).join(" ")}`,
+        );
+        break;
       case "ChooseStat":
         lines.push(`choose <Stat> — one of: ${pending.options.join(", ")}`);
         break;
@@ -235,7 +237,7 @@ export function moveHint(state: GameState): string {
         );
         break;
       case "ChooseGoodStuff":
-        lines.push(`choose <Name> — keep 1 of: ${pending.options.map((c) => c.name).join(", ")}`);
+        lines.push(`choose <Name> — keep 1 of: ${pending.options.map((c) => c.name).join(", ")} — or choose none`);
         break;
       case "ChooseExhaust": {
         const p = playerOf(state, pending.character);

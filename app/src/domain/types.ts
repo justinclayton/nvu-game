@@ -138,8 +138,6 @@ export interface TurnRecord {
   readonly playDiscount: Readonly<Record<Character, number>>;
   /** Lockstep: who put the latest card into the play zone this turn; null before the first. */
   readonly lastPlayer: Character | null;
-  /** System Feedback: banked off the shared pool this turn; a stat never reads below zero. */
-  readonly poolPenalty: { readonly oomph: number; readonly scramble: number };
   /** Banked onto the shared pool this turn by cards that add a stat. */
   readonly poolBonus: { readonly oomph: number; readonly scramble: number };
   /** The net of those two, by the character whose card banked it: what each side's own total gains or loses. */
@@ -160,12 +158,12 @@ export interface TurnRecord {
    */
   readonly turnStartDone: readonly CardId[];
   /**
-   * Faceful Of Slime: how many cards fewer each character draws in step 5,
-   * counted from the hand held when step 5 begins, so a copy a Toxic room dealt
-   * in steps 2 to 4 counts. It is fixed for the whole draw: a copy drawn during
-   * step 5 changes only the next turn's draw.
+   * Held cards whose `At the beginning of the Play phase` line is still to
+   * resolve, in order. Fixed as Play begins, so a card drawn later does not join.
    */
-  readonly drawLowered: Readonly<Record<Character, number>>;
+  readonly playStartQueue: readonly CardId[];
+  /** Held cards whose Cleanup line has already resolved this turn. */
+  readonly cleanupDone: readonly CardId[];
 }
 
 /** One printed Exhaust line still to be carried out. */
@@ -231,6 +229,35 @@ export interface PendingSource {
   readonly tag: string;
 }
 
+/** One character's revealed Level Up cards, still in their reward pool. */
+export interface LevelUpReveal {
+  readonly character: Character;
+  readonly cards: readonly Card[];
+}
+
+/**
+ * What a Good Stuff reveal still has to do once the spread being ordered is
+ * answered: `picked` holds one entry per spread answered so far, null for a
+ * spread kept from none, and `bottom` the cards already ordered for the pool's
+ * bottom.
+ */
+export interface GoodStuffTail {
+  readonly spreads: readonly GoodStuffSpread[];
+  readonly picked: readonly (Card | null)[];
+  readonly bottom: readonly Card[];
+}
+
+/** The moments at which a held card's own line fires. */
+export type HeldMoment = "turnStart" | "playStart" | "cleanup";
+
+/** What a Level Up still has to do once its Scrap or its ordering is answered. */
+export interface LevelUpTail {
+  readonly character: Character;
+  readonly revealed: readonly Card[];
+  readonly taken: Card | null;
+  readonly queue: readonly LevelUpReveal[];
+}
+
 /**
  * One way to answer a "you may draw" question: `character` draws `count`
  * cards. Declining is not an option in the list: it is always legal.
@@ -258,6 +285,14 @@ export type Pending =
       readonly source: PendingSource | null;
     }
   | {
+      /** More than one met challenge has an outcome to resolve: the team picks which goes next. */
+      readonly kind: "ChooseOutcome";
+      readonly prompt: string;
+      /** The printed outcome text of each waiting challenge, in printed order. */
+      readonly options: readonly string[];
+      readonly source: null;
+    }
+  | {
       readonly kind: "ChooseStat";
       readonly prompt: string;
       readonly character: Character;
@@ -273,6 +308,9 @@ export type Pending =
       /** An optional choice may be answered with no cards at all. */
       readonly optional: boolean;
       readonly source: PendingSource | null;
+      readonly levelUp?: LevelUpTail;
+      /** The team ordering held effects that fire together: the card chosen resolves next. */
+      readonly heldOrder?: { readonly moment: HeldMoment };
     }
   | {
       /**
@@ -303,6 +341,8 @@ export type Pending =
       readonly pile: Pile;
       readonly cards: readonly (Card | Room)[];
       readonly source: PendingSource | null;
+      readonly levelUp?: LevelUpTail;
+      readonly goodStuff?: GoodStuffTail;
     }
   | {
       /**
@@ -331,27 +371,34 @@ export type Pending =
       readonly source: null;
     }
   | {
-      /** Rulebook, Keywords: `Reveal a card reward` — the top 3 of the character's reward pool, still in the pool. */
+      /**
+       * Rulebook, Leveling Up — the top 3 of the character's reward pool, still
+       * in the pool. `queue` holds the reveals made at the same time that wait
+       * their turn.
+       */
       readonly kind: "TakeReward";
       readonly prompt: string;
       readonly character: Character;
       readonly cards: readonly Card[];
+      readonly queue: readonly LevelUpReveal[];
       readonly source: PendingSource | null;
     }
   | {
       /**
        * Rulebook, Keywords: `Get Good Stuff` — `character` keeps one of
-       * `options`, answered with `CHOOSE_CARDS`. `spreads` is every spread
-       * revealed at the same time, in answering order, and `picked` holds the
-       * answers given so far; the picks go to hand together once the last
-       * spread is answered.
+       * `options` or none, answered with `CHOOSE_CARDS`. `spreads` is every
+       * spread revealed at the same time, in answering order, `picked` holds
+       * the answers given so far (null for none), and `bottom` the cards
+       * already ordered for the bottom of the pool; the picks go to hand
+       * together once the last spread is answered.
        */
       readonly kind: "ChooseGoodStuff";
       readonly prompt: string;
       readonly character: Character;
       readonly options: readonly Card[];
       readonly spreads: readonly GoodStuffSpread[];
-      readonly picked: readonly Card[];
+      readonly picked: readonly (Card | null)[];
+      readonly bottom: readonly Card[];
       readonly source: null;
     };
 
@@ -361,6 +408,8 @@ export type Pending =
  */
 export interface Resolution {
   readonly effects: readonly RoomEffect[];
+  /** Met thresholds whose effects have not started resolving; the team picks the order. */
+  readonly waiting: readonly Threshold[];
   /** How the room ended. */
   readonly roomEnded: "Cleared" | "Fled";
   /** The room that ended, so Cleanup can put a Fled one on the bottom of the Floor deck. */
@@ -430,6 +479,8 @@ export type Command =
   | { readonly type: "CHOOSE_CHARACTER"; readonly character: Character }
   | { readonly type: "CHOOSE_PILE"; readonly pile: Pile }
   | { readonly type: "CHOOSE_STAT"; readonly stat: Stat }
+  /** Answers a `ChooseOutcome`: the 0-based index of the outcome that resolves next. */
+  | { readonly type: "CHOOSE_OUTCOME"; readonly index: number }
   | { readonly type: "CHOOSE_CARDS"; readonly cardIds: readonly (CardId | RoomId)[] }
   | {
       /** One of the draws on offer, or `{ character: null, count: 0 }` to draw nothing. */
@@ -439,7 +490,7 @@ export type Command =
     }
   | { readonly type: "ORDER_CARDS"; readonly cardIds: readonly (CardId | RoomId)[] }
   | {
-      /** One of the revealed card rewards, or null to take none. */
+      /** One of the revealed Level Up cards, or null to take none. */
       readonly type: "TAKE_REWARD";
       readonly cardId: CardId | null;
     };
@@ -475,6 +526,8 @@ type DomainEventBody =
       readonly forced?: boolean;
       /** True for one of Turn Start's own automatic draws, as opposed to a card-driven draw during Play. */
       readonly turnStart?: boolean;
+      /** True for the extra draw a held Grav Harness makes. */
+      readonly additional?: boolean;
     }
   | { readonly type: "CARD_PLAYED"; readonly character: Character; readonly card: Card }
   /** `scrapped`: a Corrosive room took the payment to the Scrapyard, not the discard pile. */
@@ -518,7 +571,7 @@ type DomainEventBody =
       readonly type: "CARD_MOVED";
       readonly character: Character;
       readonly card: Card;
-      readonly to: "deck" | "hand";
+      readonly to: "deck" | "hand" | "discard";
     }
   | {
       readonly type: "CARDS_PEEKED";

@@ -14,6 +14,8 @@ import {
   resetRig,
   rig,
   room,
+  standInPile,
+  OOMPH_3,
 } from "../__fixtures__/rig";
 
 beforeEach(resetRig);
@@ -44,7 +46,7 @@ describe("Overdrive — 'Exhaust 1'", () => {
       activeRoom: room("Security Turnstile"),
       Red: player({
         deck: pile("Shove", 3),
-        discard: pile("Pry Bar", 2),
+        discard: standInPile(OOMPH_3, 2),
         hand: [card("Overdrive"), card("Duck Under")],
       }),
       Gray: player({ deck: pile("Duck Under", 4) }),

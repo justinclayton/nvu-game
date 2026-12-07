@@ -11,7 +11,7 @@
  */
 
 import type { DomainEvent, GameState } from "../types";
-import { card, goodStuffShaft, must, pile, play, player, resetRig, rig, room, type Ran } from "./rig";
+import { card, goodStuffShaft, must, pile, play, player, resetRig, rig, room, type Ran, standIn, standInPile, OOMPH_3, SCRAMBLE_3 } from "./rig";
 
 export interface Fixture {
   readonly name: string;
@@ -41,25 +41,6 @@ function playing(): GameState {
   return next;
 }
 
-/** A pending `ChooseDraw`: Grav Harness asks who may draw, or neither. */
-function gravHarnessDraw(): GameState {
-  const state = rig({
-    phase: "Play",
-    activeRoom: room(CLEARED_ROOM),
-    Red: player({ deck: pile("Shove", 4), hand: [card("Grav Harness"), ...pile("Shove", 5)] }),
-    Gray: player({ deck: pile("Duck Under", 6) }),
-  });
-  const grav = state.Red.hand[0];
-  if (!grav) throw new Error("rig");
-  const { state: asked } = must(state, {
-    type: "PLAY_CARD",
-    character: "Red",
-    cardId: grav.id,
-    payWith: state.Red.hand.slice(1, 3).map((c) => c.id),
-  });
-  return asked;
-}
-
 /** Sharing Is Caring in play: Red can pay for Charge from Gray's hand. */
 function sharingIsCaring(): GameState {
   const state = rig({
@@ -73,35 +54,21 @@ function sharingIsCaring(): GameState {
   return must(state, { type: "PLAY_CARD", character: "Gray", cardId: sharing.id, payWith: [] }).state;
 }
 
-/** A pending `ChooseDraw` for one: Stim Pack's "you may draw 1 card". */
-function stimPackDraw(): GameState {
+/** A pending `ChooseDraw`: Synergy Link's "you may draw 1 card", plus 1 more once Red has played. */
+function synergyLinkDraw(redPlayed: boolean): GameState {
   const state = rig({
     phase: "Play",
     activeRoom: room(CLEARED_ROOM),
-    Red: player({ deck: pile("Shove", 4), hand: [card("Stim Pack"), ...pile("Shove", 3)] }),
-    Gray: player({ deck: pile("Duck Under", 6), hand: pile("Duck Under", 3) }),
+    Red: player({ deck: pile("Shove", 4), hand: redPlayed ? [standIn(SCRAMBLE_3)] : [] }),
+    Gray: player({ deck: pile("Duck Under", 6), hand: [card("Synergy Link"), card("Duck Under")] }),
   });
-  const stim = state.Red.hand[0];
-  if (!stim) throw new Error("rig");
-  return must(state, { type: "PLAY_CARD", character: "Red", cardId: stim.id, payWith: [] }).state;
-}
-
-/** A pending `ChooseDraw` for up to two: Momentum Shift's "you may draw up to 2 cards". */
-function momentumShiftDraw(): GameState {
-  const state = rig({
-    phase: "Play",
-    activeRoom: room(CLEARED_ROOM),
-    Red: player({ deck: pile("Shove", 4), hand: [card("Momentum Shift"), ...pile("Shove", 3)] }),
-    Gray: player({ deck: pile("Duck Under", 6), hand: pile("Duck Under", 3) }),
-  });
-  const shift = state.Red.hand[0];
-  if (!shift) throw new Error("rig");
-  return must(state, {
-    type: "PLAY_CARD",
-    character: "Red",
-    cardId: shift.id,
-    payWith: state.Red.hand.slice(1, 2).map((c) => c.id),
-  }).state;
+  const [red] = state.Red.hand;
+  const ready = red
+    ? must(state, { type: "PLAY_CARD", character: "Red", cardId: red.id, payWith: [] }).state
+    : state;
+  const [link, payment] = ready.Gray.hand;
+  if (!link || !payment) throw new Error("rig");
+  return must(ready, { type: "PLAY_CARD", character: "Gray", cardId: link.id, payWith: [payment.id] }).state;
 }
 
 /** A pending `ChooseCards`: Automated Defense Turret asks Gray whether to Scrap a card. */
@@ -111,7 +78,7 @@ function choosingCards(): GameState {
     activeRoom: room("Automated Defense Turret"),
     Red: player({
       deck: pile("Shove", 4),
-      hand: [card("Charge"), card("Charge"), card("Pry Bar"), ...pile("Shove", 4)],
+      hand: [card("Charge"), card("Charge"), standIn(OOMPH_3), ...pile("Shove", 4)],
     }),
     Gray: player({ deck: pile("Duck Under", 4), hand: [card("Rust")] }),
   });
@@ -144,7 +111,7 @@ function goodStuffSpread(): GameState {
   const state = rig({
     phase: "Play",
     activeRoom: goodStuffShaft(),
-    Red: player({ deck: pile("Shove", 5), hand: [card("Pry Bar"), ...pile("Coil Of Cable", 2)] }),
+    Red: player({ deck: pile("Shove", 5), hand: [standIn(OOMPH_3), ...standInPile(SCRAMBLE_3, 2)] }),
     Gray: player({ deck: pile("Duck Under", 5) }),
   });
   const [pry, coil, coil2] = state.Red.hand;
@@ -165,7 +132,7 @@ function cardReward(): GameState {
     activeRoom: room("Maintenance"),
     Red: player({
       deck: pile("Shove", 5),
-      hand: [card("Charge"), card("Shove"), card("Shove"), card("Pry Bar")],
+      hand: [card("Charge"), card("Shove"), card("Shove"), standIn(OOMPH_3)],
     }),
     Gray: player({ deck: pile("Duck Under", 5) }),
   });
@@ -186,7 +153,7 @@ function stairwellReward(): GameState {
     activeRoom: room("The Sentry Drone"),
     Red: player({
       deck: pile("Shove", 5),
-      hand: [card("Charge"), card("Shove"), card("Shove"), card("Pry Bar"), card("Pry Bar")],
+      hand: [card("Charge"), card("Shove"), card("Shove"), standIn(OOMPH_3), standIn(OOMPH_3)],
     }),
     Gray: player({ deck: pile("Duck Under", 5) }),
   });
@@ -206,10 +173,10 @@ function outcomeChoice(): GameState {
     phase: "Play",
     floor: 1,
     activeRoom: room("Gears & Glitch"),
-    Red: player({ deck: pile("Shove", 5), hand: pile("Pry Bar", 3) }),
+    Red: player({ deck: pile("Shove", 5), hand: standInPile(OOMPH_3, 3) }),
     Gray: player({
       deck: pile("Duck Under", 5),
-      hand: pile("Coil Of Cable", 3),
+      hand: standInPile(SCRAMBLE_3, 3),
     }),
   });
   const plays = [...state.Red.hand.map((c) => ["Red", c.id] as const), ...state.Gray.hand.map((c) => ["Gray", c.id] as const)];
@@ -244,7 +211,7 @@ function fastFollowFree(): GameState {
       deck: pile("Shove", 4),
       hand: [card("Fast Follow"), card("Sluggish"), ...pile("Shove", 3)],
     }),
-    Gray: player({ deck: pile("Duck Under", 4), hand: [card("Coil Of Cable")] }),
+    Gray: player({ deck: pile("Duck Under", 4), hand: [standIn(SCRAMBLE_3)] }),
   });
   const grayCard = state.Gray.hand[0];
   if (!grayCard) throw new Error("rig");
@@ -321,16 +288,16 @@ function emptyGoodStuffPool(): Ran {
     activeRoom: room(SORTING_ROOM),
     Red: player({
       deck: pile("Shove", 5),
-      hand: [card("Charge"), card("Shove"), card("Shove"), card("Pry Bar")],
+      hand: [card("Charge"), card("Shove"), card("Shove"), standIn(OOMPH_3)],
     }),
     Gray: player({ deck: pile("Duck Under", 5) }),
   });
   const dry = { ...state, pools: { ...state.pools, goodStuff: [] } };
-  const [chargeIn, payA, payB, pryBar] = dry.Red.hand;
-  if (!chargeIn || !payA || !payB || !pryBar) throw new Error("rig");
+  const [chargeIn, payA, payB, oomphCard] = dry.Red.hand;
+  if (!chargeIn || !payA || !payB || !oomphCard) throw new Error("rig");
   return play(dry, [
     { type: "PLAY_CARD", character: "Red", cardId: chargeIn.id, payWith: [payA.id, payB.id] },
-    { type: "PLAY_CARD", character: "Red", cardId: pryBar.id, payWith: [] },
+    { type: "PLAY_CARD", character: "Red", cardId: oomphCard.id, payWith: [] },
     { type: "END_PLAY" },
   ]);
 }
@@ -364,24 +331,19 @@ export const FIXTURES: readonly Fixture[] = [
     build: stable(playing),
   },
   {
-    name: "grav-harness-draw",
-    description: "Grav Harness pending a ChooseDraw answer: Red, Gray or neither.",
-    build: stable(gravHarnessDraw),
-  },
-  {
     name: "sharing-is-caring",
     description: "Sharing Is Caring in play: Red pays for Charge with Gray's cards.",
     build: stable(sharingIsCaring),
   },
   {
-    name: "stim-pack-draw",
-    description: "Stim Pack's 'you may draw 1 card' pending a ChooseDraw answer.",
-    build: stable(stimPackDraw),
+    name: "synergy-link-draw",
+    description: "Synergy Link's 'you may draw 1 card' pending a ChooseDraw answer.",
+    build: stable(() => synergyLinkDraw(false)),
   },
   {
-    name: "momentum-shift-draw",
-    description: "Momentum Shift's 'you may draw up to 2 cards' pending a ChooseDraw answer.",
-    build: stable(momentumShiftDraw),
+    name: "synergy-link-draw-two",
+    description: "Synergy Link after Red has played: 'you may draw up to 2 cards' pending a ChooseDraw answer.",
+    build: stable(() => synergyLinkDraw(true)),
   },
   {
     name: "choose-cards",

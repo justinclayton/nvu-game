@@ -16,8 +16,8 @@ import {
   costOverrideSpentBy,
   drawTargetFor,
   enterableRooms,
+  exhaustPreventedBy,
   exhaustXPreventedBy,
-  heldModifiers,
   lockedOut,
   payOptions,
   playedStats,
@@ -26,6 +26,7 @@ import {
 } from "./queries";
 import { buildFloor, emptyTurnRecord, returnRoomsToSupply, TOP_FLOOR } from "./setup";
 import type {
+  HeldMoment,
   Card,
   CardId,
   Challenge,
@@ -35,6 +36,8 @@ import type {
   GameState,
   GoodStuffSpread,
   LoggedPhase,
+  LevelUpReveal,
+  LevelUpTail,
   Pending,
   Pile,
   Rejection,
@@ -109,6 +112,7 @@ export function validate(state: GameState, command: Command): Rejection | null {
     case "CHOOSE_CHARACTER":
     case "CHOOSE_PILE":
     case "CHOOSE_STAT":
+    case "CHOOSE_OUTCOME":
     case "CHOOSE_CARDS":
     case "CHOOSE_DRAW":
     case "ORDER_CARDS":
@@ -189,6 +193,12 @@ function validateAnswer(pending: Pending, command: Command): Rejection | null {
         ? null
         : reject("NotAnOption", `${command.pile} is not one of the options.`);
 
+    case "CHOOSE_OUTCOME":
+      if (pending.kind !== "ChooseOutcome") return waiting;
+      return Number.isInteger(command.index) && command.index >= 0 && command.index < pending.options.length
+        ? null
+        : reject("NotAnOption", `${String(command.index + 1)} is not one of the outcomes.`);
+
     case "CHOOSE_STAT":
       if (pending.kind !== "ChooseStat") return waiting;
       return pending.options.includes(command.stat)
@@ -198,7 +208,8 @@ function validateAnswer(pending: Pending, command: Command): Rejection | null {
     case "CHOOSE_CARDS": {
       if (pending.kind === "ChooseGoodStuff") {
         const [only, ...extra] = command.cardIds;
-        if (only === undefined || extra.length > 0) return reject("NotAnOption", "Choose 1.");
+        if (only === undefined) return null;
+        if (extra.length > 0) return reject("NotAnOption", "Choose 1 or none.");
         return pending.options.some((x) => x.id === only)
           ? null
           : reject("NotAnOption", "That card was not revealed.");
@@ -362,6 +373,8 @@ function apply(state: GameState, command: Command, run: Run): GameState {
       return answerPile(state, command.pile, run);
     case "CHOOSE_STAT":
       return answerStat(state, command.stat, run);
+    case "CHOOSE_OUTCOME":
+      return answerOutcome(state, command.index, run);
     case "CHOOSE_CARDS":
       return answerCards(state, command.cardIds, "cards", run);
     case "CHOOSE_DRAW":
@@ -588,8 +601,7 @@ const ROOMS_REVEALED = 3;
  * Rulebook, Each Turn, Turn Start, step 1: resolve `At Turn Start` effects
  * (Corrosive Acid) of the cards held now. If an Exhaust asks which card, the
  * state rests on that question and `answerExhaust` carries on to `revealRooms`
- * once it is answered. Faceful Of Slime is not here: it lowers the draw at the
- * start of step 5 (`drawPhase`).
+ * once it is answered.
  */
 function flipRoom(state: GameState, run: Run): GameState {
   if (state.floorDeck.length === 0) throw new CorruptStateError("Flipped an empty floor deck.");
@@ -611,7 +623,7 @@ function flipRoom(state: GameState, run: Run): GameState {
  * `turnStartDone` keeps the lines already resolved from firing twice.
  */
 function finishTurnStart(state: GameState, run: Run): GameState {
-  const held = turnStartHands(state, run);
+  const held = heldLines(state, "turnStart", run);
   if (held.phase === "GameOver" || held.pending) return held;
   const owed = offerExhaust(held, run);
   if (owed.phase === "GameOver" || owed.pending) return owed;
@@ -674,7 +686,16 @@ function enterRoom(
   if (drawn.phase === "GameOver") return drawn;
   run.events.push({ type: "PHASE_ENDED", phase: "Turn Start" });
   run.events.push({ type: "PHASE_STARTED", phase: "Play" });
-  return drawn;
+  return heldLines(queuePlayStart(drawn), "playStart", run);
+}
+
+function queuePlayStart(state: GameState): GameState {
+  const queue = CHARACTERS.flatMap((c) =>
+    playerOf(state, c)
+      .hand.filter((x) => behaviourOf(x.name)?.onPlayStart)
+      .map((x) => x.id),
+  );
+  return { ...state, thisTurn: { ...state.thisTurn, playStartQueue: queue } };
 }
 
 /**
@@ -690,51 +711,122 @@ function enterToxic(state: GameState, room: Room, run: Run): GameState {
   return s;
 }
 
+const HELD_HOOK = {
+  turnStart: (name: string) => behaviourOf(name)?.onTurnStart,
+  playStart: (name: string) => behaviourOf(name)?.onPlayStart,
+  cleanup: (name: string) => behaviourOf(name)?.onCleanup,
+} as const;
+
+interface HeldEffect {
+  readonly card: Card;
+  readonly character: Character;
+}
+
+/** Held cards whose line for this moment is still to resolve, Red's hand then Gray's. */
+function heldEffects(state: GameState, moment: HeldMoment): readonly HeldEffect[] {
+  const t = state.thisTurn;
+  return CHARACTERS.flatMap((character) =>
+    playerOf(state, character)
+      .hand.filter((x) => {
+        if (!HELD_HOOK[moment](x.name)) return false;
+        if (moment === "turnStart") return !t.turnStartDone.includes(x.id);
+        if (moment === "playStart") return t.playStartQueue.includes(x.id);
+        return !t.cleanupDone.includes(x.id);
+      })
+      .map((card) => ({ card, character })),
+  );
+}
+
+function fireHeld(state: GameState, moment: HeldMoment, effect: HeldEffect, run: Run): GameState {
+  const t = state.thisTurn;
+  const id = effect.card.id;
+  const thisTurn =
+    moment === "turnStart"
+      ? { ...t, turnStartDone: [...t.turnStartDone, id] }
+      : moment === "playStart"
+        ? { ...t, playStartQueue: t.playStartQueue.filter((x) => x !== id) }
+        : { ...t, cleanupDone: [...t.cleanupDone, id] };
+  const hook = HELD_HOOK[moment](effect.card.name);
+  const marked = { ...state, thisTurn };
+  if (!hook) return marked;
+  const step = hook(marked, { card: effect.card, character: effect.character, zone: "hand" });
+  run.events.push(...causedBy(step.events, effect.card.name));
+  return settle(step.state, run);
+}
+
 /**
- * Step 1: a held card's own `At Turn Start` line (Corrosive Acid), before any
- * room is revealed. One card at a time, each only if it is still in hand when
- * its turn comes. Stops on a question. Cards that work at the start of step 5
- * (Faceful Of Slime) are not read here.
+ * Rulebook, Each Turn: when two or more effects would resolve at the same time, the
+ * players choose the order. Fires held lines one at a time, asking the team which
+ * is next while two or more different cards are waiting, in either hand. Stops on a
+ * question; the answer calls the moment's walker again.
  */
-function turnStartHands(state: GameState, run: Run): GameState {
+function heldLines(state: GameState, moment: HeldMoment, run: Run): GameState {
   let s = state;
-  for (const c of CHARACTERS) {
-    for (;;) {
-      const done = s.thisTurn.turnStartDone;
-      const card = playerOf(s, c).hand.find(
-        (x) => !done.includes(x.id) && behaviourOf(x.name)?.onTurnStart,
-      );
-      const onTurnStart = card && behaviourOf(card.name)?.onTurnStart;
-      if (!card || !onTurnStart) break;
-      s = { ...s, thisTurn: { ...s.thisTurn, turnStartDone: [...done, card.id] } };
-      const step = onTurnStart(s, { card, character: c, zone: "hand" });
-      run.events.push(...causedBy(step.events, card.name));
-      s = settle(step.state, run);
-      if (s.phase === "GameOver" || s.pending) return s;
+  for (;;) {
+    const effects = heldEffects(s, moment);
+    const [first] = effects;
+    if (!first) {
+      if (moment === "playStart" && s.thisTurn.playStartQueue.length > 0) {
+        return { ...s, thisTurn: { ...s.thisTurn, playStartQueue: [] } };
+      }
+      return s;
     }
+    const seen = new Set<string>();
+    const options = effects.filter((e) => {
+      if (seen.has(e.card.name)) return false;
+      seen.add(e.card.name);
+      return true;
+    });
+    if (options.length > 1) {
+      const names = options.map((e) => `${e.card.name} (${e.character})`).join(", ");
+      return {
+        ...s,
+        pending: {
+          kind: "ChooseCards",
+          prompt: `Which resolves next: ${names}?`,
+          character: first.character,
+          options: options.map((e) => e.card),
+          count: 1,
+          optional: false,
+          source: null,
+          heldOrder: { moment },
+        },
+      };
+    }
+    s = fireHeld(s, moment, first, run);
+    if (s.phase === "GameOver" || s.pending) return s;
   }
-  return s;
+}
+
+function resumeHeld(state: GameState, moment: HeldMoment, run: Run): GameState {
+  if (moment === "turnStart") return finishTurnStart(state, run);
+  if (moment === "playStart") return heldLines(state, "playStart", run);
+  return cleanupHands(state, run);
+}
+
+function answerHeldOrder(
+  state: GameState,
+  moment: HeldMoment,
+  options: readonly Card[],
+  ids: readonly (CardId | RoomId)[],
+  run: Run,
+): GameState {
+  const chosen = options.find((x) => x.id === ids[0]);
+  const character = chosen && CHARACTERS.find((c) => playerOf(state, c).hand.some((x) => x.id === chosen.id));
+  if (!chosen || !character) throw new CorruptStateError("Ordered a held card that is not in hand.");
+  const s = fireHeld({ ...state, pending: null }, moment, { card: chosen, character }, run);
+  if (s.phase === "GameOver" || s.pending) return s;
+  return resumeHeld(s, moment, run);
 }
 
 /**
  * Step 5, Draw up to five: both characters draw until holding 5, all at once —
  * no opening draw, no alternating turns, no decision to make, so this never
  * pauses on its own (see `types.ts`, `Phase`: `Turn Start` covers all the steps).
- * A card can still lower a character's own target (`drawTargetFor`): the count
- * is taken once as step 5 starts and held for the whole draw. Nothing here
- * settles: effects triggered by these draws resolve after both have drawn.
+ * Nothing here settles: effects triggered by these draws resolve after both have drawn.
  */
 function drawPhase(state: GameState, run: Run): GameState {
-  let s: GameState = {
-    ...state,
-    thisTurn: {
-      ...state.thisTurn,
-      drawLowered: {
-        Red: heldModifiers(state, "Red").drawTargetDelta,
-        Gray: heldModifiers(state, "Gray").drawTargetDelta,
-      },
-    },
-  };
+  let s = state;
   for (const c of CHARACTERS) {
     s = drawToCap(s, c, run);
     if (s.phase === "GameOver") return s;
@@ -746,7 +838,7 @@ function drawToCap(state: GameState, c: Character, run: Run): GameState {
   let s = state;
   for (;;) {
     const p = playerOf(s, c);
-    if (p.hand.length >= drawTargetFor(s, c)) return s;
+    if (p.hand.length >= drawTargetFor(s)) return s;
     // With cards in hand and none left to draw, the draw stops short (rulebook, Going Down).
     if (p.hand.length > 0 && p.deck.length === 0 && p.discard.length === 0) return s;
     s = drawOne(s, c, run.events, false, true);
@@ -899,6 +991,7 @@ interface RoomOutcome {
   readonly cleared: boolean;
   readonly ascends: boolean;
   readonly effects: readonly RoomEffect[];
+  readonly waiting: readonly Threshold[];
 }
 
 /**
@@ -916,7 +1009,7 @@ function roomOutcome(state: GameState, room: Room): RoomOutcome {
   if (met.length === 0) {
     // Each Turn, Outcome: if no challenge is met, the characters Flee. Resolve the Flee line.
     // A room with no Flee line of its own Flees empty-handed, and does not Clear.
-    return { met, cleared: room.flee.clears, ascends: false, effects: room.flee.effects };
+    return { met, cleared: room.flee.clears, ascends: false, effects: room.flee.effects, waiting: [] };
   }
   // A line that says "Flee this room for free" cannot un-Clear a room another
   // met challenge Cleared: Outcome's first sentence is that any met challenge Clears it.
@@ -924,7 +1017,8 @@ function roomOutcome(state: GameState, room: Room): RoomOutcome {
     met,
     cleared: met.some((t) => t.clears),
     ascends: met.some((t) => t.ascends),
-    effects: met.flatMap((t) => t.effects),
+    effects: [],
+    waiting: met.filter((t) => t.effects.length > 0),
   };
 }
 
@@ -952,6 +1046,7 @@ function endPlay(state: GameState, run: Run): GameState {
     ...s,
     resolution: {
       effects: outcome.effects,
+      waiting: outcome.waiting,
       roomEnded: outcome.cleared ? "Cleared" : "Fled",
       room,
       ascends: outcome.ascends,
@@ -985,7 +1080,7 @@ function unstablePenalty(state: GameState, room: Room, outcome: RoomOutcome, run
 }
 
 /**
- * A played card's own end-of-Play-phase line (Riot Shield, Catch Your Breath): resolved once the
+ * A played card's own end-of-Play-phase line (Catch Your Breath): resolved once the
  * room's Clear/Flee is known, before Outcome's own effects and well before
  * Cleanup — see `onPlayEnd`.
  */
@@ -1002,6 +1097,21 @@ function playEndEffects(state: GameState, run: Run): GameState {
   return offerQueuedQuestion(s);
 }
 
+/** Moves one waiting threshold's effects into the resolving list. */
+function startOutcome(state: GameState, index: number): GameState {
+  const resolution = state.resolution;
+  const chosen = resolution?.waiting[index];
+  if (!resolution || !chosen) throw new CorruptStateError("No outcome is waiting to resolve.");
+  return {
+    ...state,
+    resolution: {
+      ...resolution,
+      effects: chosen.effects,
+      waiting: resolution.waiting.filter((_, i) => i !== index),
+    },
+  };
+}
+
 const withEffects = (state: GameState, effects: readonly RoomEffect[]): GameState =>
   state.resolution ? { ...state, resolution: { ...state.resolution, effects } } : state;
 
@@ -1013,8 +1123,8 @@ function retarget(effect: RoomEffect, who: Character): RoomEffect {
       return { type: "DealBadStuff", who, count: effect.count };
     case "TakeGoodStuff":
       return { type: "TakeGoodStuff", who, count: effect.count };
-    case "RevealReward":
-      return { type: "RevealReward", who };
+    case "LevelUp":
+      return { type: "LevelUp", who };
     case "ScrapFromHandOrDiscard":
       return { type: "ScrapFromHandOrDiscard", who };
   }
@@ -1042,8 +1152,8 @@ const promptFor = (effect: RoomEffect): string => {
       return "Who takes the Bad Stuff?";
     case "TakeGoodStuff":
       return "Who takes the Good Stuff?";
-    case "RevealReward":
-      return "Whose reward pool is revealed?";
+    case "LevelUp":
+      return "Who Levels Up?";
     case "ScrapFromHandOrDiscard":
       return "Who may Scrap a card from their hand or discard pile?";
   }
@@ -1057,8 +1167,8 @@ function applyEffect(state: GameState, effect: RoomEffect, who: Character, run: 
       return dealBadStuff(state, who, effect.count, run.events);
     case "TakeGoodStuff":
       return earnGoodStuff(state, who, effect.count, state.resolution?.room.name);
-    case "RevealReward":
-      throw new CorruptStateError("A reward reveal is a pending choice, not an effect.");
+    case "LevelUp":
+      throw new CorruptStateError("A Level Up is a pending choice, not an effect.");
     case "ScrapFromHandOrDiscard":
       throw new CorruptStateError("A Scrap offer is a pending choice, not an effect.");
   }
@@ -1081,7 +1191,20 @@ function drain(state: GameState, run: Run): GameState {
     const resolution = s.resolution;
     if (!resolution) return s;
     const head = resolution.effects[0];
-    if (!head) return finishTurn(s, run);
+    if (!head) {
+      const [next, ...others] = resolution.waiting;
+      if (!next) return finishTurn(s, run);
+      if (others.every((t) => t.outcome === next.outcome)) {
+        s = startOutcome(s, 0);
+        continue;
+      }
+      const options = resolution.waiting.map((t) => t.outcome);
+      const list = options.map((o, i) => `${String(i + 1)}) ${o}`).join(" ");
+      return {
+        ...s,
+        pending: { kind: "ChooseOutcome", prompt: `Which outcome resolves next: ${list}?`, options, source: null },
+      };
+    }
     const rest = resolution.effects.slice(1);
 
     if (head.type === "TakeGoodStuff" && head.who === "both") {
@@ -1090,6 +1213,13 @@ function drain(state: GameState, run: Run): GameState {
       for (const c of CHARACTERS) s = earnGoodStuff(s, c, head.count, resolution.room.name);
       s = withEffects(s, rest);
       continue;
+    }
+
+    if (head.type === "LevelUp" && head.who === "both") {
+      s = withEffects(s, rest);
+      const reveals = CHARACTERS.flatMap((c) => revealLevelUp(s, c, resolution.room.name, run));
+      if (reveals.length === 0) continue;
+      return askLevelUp(s, reveals, run);
     }
 
     if (head.who === "both") {
@@ -1136,7 +1266,7 @@ function drain(state: GameState, run: Run): GameState {
       // nothing: every standing character's reward pool is already empty,
       // or nobody standing holds a card to Scrap.
       const moot =
-        (head.type === "RevealReward" && options.every((c) => s.pools[c].length === 0)) ||
+        (head.type === "LevelUp" && options.every((c) => s.pools[c].length === 0)) ||
         (head.type === "ScrapFromHandOrDiscard" &&
           options.every((c) => scrapOptions(s, c).length === 0));
       if (options.length > 1 && !moot) {
@@ -1149,38 +1279,11 @@ function drain(state: GameState, run: Run): GameState {
       continue;
     }
 
-    if (head.type === "RevealReward") {
-      // Rulebook, Keywords: `Reveal a card reward` — the top 3 of that
-      // character's reward pool, face up; they stay in the pool until the
-      // choice is made.
-      const cards = s.pools[head.who].slice(0, REVEALED);
+    if (head.type === "LevelUp") {
       s = withEffects(s, rest);
-      if (cards.length === 0) {
-        run.events.push({
-          type: "REWARD_POOL_EMPTY",
-          character: head.who,
-          source: resolution.room.name,
-        });
-        continue;
-      }
-      run.events.push({
-        type: "REWARD_REVEALED",
-        character: head.who,
-        cards,
-        source: resolution.room.name,
-      });
-      s = settle(s, run);
-      if (s.phase === "GameOver") return s;
-      return {
-        ...s,
-        pending: {
-          kind: "TakeReward",
-          prompt: `${head.who}: take one of ${cards.map((x) => x.name).join(", ")} into your discard pile, or none?`,
-          character: head.who,
-          cards,
-          source: null,
-        },
-      };
+      const reveals = revealLevelUp(s, head.who as Character, resolution.room.name, run);
+      if (reveals.length === 0) continue;
+      return askLevelUp(s, reveals, run);
     }
 
     if (head.type === "ScrapFromHandOrDiscard") {
@@ -1222,6 +1325,8 @@ function drain(state: GameState, run: Run): GameState {
 function finishTurn(state: GameState, run: Run): GameState {
   let s: GameState = state;
   if (s.phase !== "Cleanup") {
+    s = outcomeEndEffects(s, run);
+    if (s.phase === "GameOver") return s;
     // The resolution stays readable through cleanup: a card that asks whether the
     // room was Cleared reads it there. It is cleared at the end of the turn.
     s = { ...s, phase: "Cleanup", pending: null };
@@ -1239,25 +1344,24 @@ function finishTurn(state: GameState, run: Run): GameState {
   return cleanupHands(s, run);
 }
 
-/**
- * A held card's own Cleanup line (Spore Cloud's discard). Read one hand at a
- * time so a question it asks can suspend here — every held Cleanup line is
- * written to stop asking once satisfied, so a resume simply starts this scan
- * over from Red's hand without repeating anything already settled.
- */
-function cleanupHands(state: GameState, run: Run): GameState {
+/** A played card's own end-of-Outcome line (Riot Shield), once every Outcome effect has resolved. */
+function outcomeEndEffects(state: GameState, run: Run): GameState {
   let s = state;
-  for (const c of CHARACTERS) {
-    for (const card of playerOf(s, c).hand) {
-      const onCleanup = behaviourOf(card.name)?.onCleanup;
-      if (!onCleanup) continue;
-      const step = onCleanup(s, { card, character: c, zone: "hand" });
-      run.events.push(...causedBy(step.events, card.name));
-      s = settle(step.state, run);
-      if (s.phase === "GameOver") return s;
-      if (s.pending) return s;
-    }
+  for (const played of s.playZone) {
+    const onOutcomeEnd = behaviourOf(played.card.name)?.onOutcomeEnd;
+    if (!onOutcomeEnd) continue;
+    const step = onOutcomeEnd(s, { card: played.card, character: played.owner, zone: "playZone" });
+    run.events.push(...causedBy(step.events, played.card.name));
+    s = settle(step.state, run);
+    if (s.phase === "GameOver") return s;
   }
+  return s;
+}
+
+/** A held card's own Cleanup line (Spore Cloud's discard, Faceful Of Slime), in the order the team chooses. */
+function cleanupHands(state: GameState, run: Run): GameState {
+  const s = heldLines(state, "cleanup", run);
+  if (s.phase === "GameOver" || s.pending) return s;
   return finishCleanup(s, run);
 }
 
@@ -1324,8 +1428,12 @@ function cleanupPiles(state: GameState, run: Run): GameState {
   const draining = s.resolution?.room.keywords.includes("Draining") ?? false;
   for (const c of CHARACTERS) {
     const played = s.playZone.filter((x) => x.owner === c).map((x) => x.card);
+    const stoppedBy = draining ? exhaustPreventedBy(s, c) : null;
+    if (stoppedBy && played.length > 0) {
+      run.events.push({ type: "EXHAUST_PREVENTED", character: c, amount: played.length, by: stoppedBy });
+    }
     for (const card of played) {
-      s = draining
+      s = draining && !stoppedBy
         ? exhaustFromPlay(s, c, card, run.events)
         : discard(s, c, card, "playZone", run.events);
     }
@@ -1361,7 +1469,12 @@ function runChoice(state: GameState, answer: ChoiceAnswer, run: Run): GameState 
     const stayed = new Set(presentSince(s, run, 0));
     s = finishPlay(s, run, { ...play, listeners: play.listeners.filter((id) => stayed.has(id)) });
   }
-  return s.pending || s.phase === "GameOver" ? s : drain(s, run);
+  if (s.pending || s.phase === "GameOver") return s;
+  if (s.phase === "Play" && !s.resolution && s.thisTurn.playStartQueue.length > 0) {
+    s = heldLines(s, "playStart", run);
+    if (s.pending || s.phase === "GameOver") return s;
+  }
+  return drain(s, run);
 }
 
 function answerCharacter(state: GameState, character: Character, run: Run): GameState {
@@ -1412,6 +1525,13 @@ function answerPile(state: GameState, pile: Pile, run: Run): GameState {
   return runChoice(state, { kind: "pile", tag: pending.source.tag, pile }, run);
 }
 
+function answerOutcome(state: GameState, index: number, run: Run): GameState {
+  if (state.pending?.kind !== "ChooseOutcome") {
+    throw new CorruptStateError("Answered an outcome choice that was not being asked.");
+  }
+  return drain(startOutcome({ ...state, pending: null }, index), run);
+}
+
 function answerStat(state: GameState, stat: Stat, run: Run): GameState {
   const pending = state.pending;
   if (pending?.kind !== "ChooseStat") {
@@ -1453,8 +1573,7 @@ function answerCards(
   if (!pending) throw new CorruptStateError("No card is waiting on that answer.");
   if (kind === "cards" && pending.kind === "ChooseGoodStuff") {
     const [only] = ids as readonly CardId[];
-    if (only === undefined) throw new CorruptStateError("Kept no Good Stuff.");
-    return answerGoodStuff(state, only, run);
+    return answerGoodStuff(state, only ?? null, run);
   }
   if (kind === "cards" && pending.kind === "ChooseBottom") {
     if (!pending.source) throw new CorruptStateError("No card is waiting on that answer.");
@@ -1463,6 +1582,23 @@ function answerCards(
       return found ? [found] : [];
     });
     return runChoice(state, { kind: "order", tag: pending.source.tag, cards }, run);
+  }
+  if (kind === "cards" && pending.kind === "ChooseCards" && pending.heldOrder) {
+    return answerHeldOrder(state, pending.heldOrder.moment, pending.options, ids, run);
+  }
+  if (kind === "cards" && pending.kind === "ChooseCards" && pending.levelUp) {
+    const chosen = ids.flatMap((id) => pending.options.filter((x) => x.id === id));
+    return answerLevelUpScrap(state, pending.levelUp, chosen, run);
+  }
+  if (kind === "order" && pending.kind === "OrderCards" && pending.goodStuff) {
+    const ordered = ids.flatMap((id) => pending.cards.filter((x) => x.id === id)) as readonly Card[];
+    const tail = pending.goodStuff;
+    const s = askGoodStuff({ ...state, pending: null }, tail.spreads, tail.picked, [...tail.bottom, ...ordered], run);
+    return s.pending || s.phase === "GameOver" ? s : drain(s, run);
+  }
+  if (kind === "order" && pending.kind === "OrderCards" && pending.levelUp) {
+    const ordered = ids.flatMap((id) => pending.cards.filter((x) => x.id === id)) as readonly Card[];
+    return finishLevelUp({ ...state, pending: null }, pending.levelUp, ordered, run);
   }
   if (kind === "cards") {
     if (!pending.source) return answerRoomCards(state, pending, ids as readonly CardId[], run);
@@ -1482,28 +1618,118 @@ function answerCards(
   return runChoice(state, { kind: "order", tag: pending.source.tag, cards }, run);
 }
 
+/** Rulebook, Leveling Up: reveal the top 3 of a reward pool; they stay in the pool until the choice is made. */
+function revealLevelUp(
+  state: GameState,
+  character: Character,
+  source: string,
+  run: Run,
+): readonly LevelUpReveal[] {
+  const cards = state.pools[character].slice(0, REVEALED);
+  if (cards.length === 0) {
+    run.events.push({ type: "REWARD_POOL_EMPTY", character, source });
+    return [];
+  }
+  run.events.push({ type: "REWARD_REVEALED", character, cards, source });
+  return [{ character, cards }];
+}
+
+function askLevelUp(state: GameState, reveals: readonly LevelUpReveal[], run: Run): GameState {
+  const s = settle(state, run);
+  if (s.phase === "GameOver") return s;
+  const [first, ...queue] = reveals;
+  if (!first) return drain(s, run);
+  return {
+    ...s,
+    pending: {
+      kind: "TakeReward",
+      prompt: `${first.character} Levels Up: take one of ${first.cards.map((x) => x.name).join(", ")}, or none?`,
+      character: first.character,
+      cards: first.cards,
+      queue,
+      source: null,
+    },
+  };
+}
+
 /**
- * Rulebook, Keywords: `Reveal a card reward` — put one of the revealed cards
- * into your discard pile, or none; the rest go to the bottom of the pool. The
- * same rule Ascending's own reward uses (`ascendOne`).
+ * Rulebook, Leveling Up: the player takes one revealed card or none. Taking one
+ * Scraps a card from their hand or discard pile first, and the taken card then
+ * goes onto the discard pile.
  */
 function answerReward(state: GameState, cardId: CardId | null, run: Run): GameState {
   const pending = state.pending;
   if (pending?.kind !== "TakeReward") {
-    throw new CorruptStateError("No reward reveal is waiting for an answer.");
+    throw new CorruptStateError("No Level Up is waiting for an answer.");
   }
-  const { character, cards } = pending;
+  const { character, cards, queue } = pending;
   const taken = cards.find((x) => x.id === cardId) ?? null;
-  const returned = cards.filter((x) => x.id !== taken?.id);
-  let s: GameState = { ...state, pending: null };
-  s = setPool(s, character, [...s.pools[character].slice(cards.length), ...returned]);
-  if (taken) {
-    run.events.push({ type: "REWARD_TAKEN", character, card: taken });
-    s = gainToDiscard(s, character, taken);
-  } else {
+  const tail: LevelUpTail = { character, revealed: cards, taken, queue };
+  const s: GameState = { ...state, pending: null };
+  if (!taken) {
     run.events.push({ type: "REWARD_DECLINED", character });
+    return orderLevelUp(s, tail, run);
   }
-  return drain(settle(s, run), run);
+  run.events.push({ type: "REWARD_TAKEN", character, card: taken });
+  const options = scrapOptions(s, character);
+  if (options.length === 0) return orderLevelUp(gainToDiscard(s, character, taken), tail, run);
+  return {
+    ...s,
+    pending: {
+      kind: "ChooseCards",
+      prompt: `${character} Levels Up: Scrap which card from hand or discard pile for ${taken.name}?`,
+      character,
+      options,
+      count: 1,
+      optional: false,
+      source: null,
+      levelUp: tail,
+    },
+  };
+}
+
+function answerLevelUpScrap(
+  state: GameState,
+  tail: LevelUpTail,
+  chosen: readonly Card[],
+  run: Run,
+): GameState {
+  let s: GameState = { ...state, pending: null };
+  s = takeFrom(s, tail.character, "hand", chosen);
+  s = takeFrom(s, tail.character, "discard", chosen);
+  for (const c of chosen) s = scrap(s, tail.character, c, run.events);
+  if (tail.taken) s = gainToDiscard(s, tail.character, tail.taken);
+  return orderLevelUp(s, tail, run);
+}
+
+/** The cards not taken go on the bottom of the reward pool in an order the player names; one card needs no asking. */
+function orderLevelUp(state: GameState, tail: LevelUpTail, run: Run): GameState {
+  const rest = tail.revealed.filter((x) => x.id !== tail.taken?.id);
+  if (rest.length < 2) return finishLevelUp(state, tail, rest, run);
+  return {
+    ...state,
+    pending: {
+      kind: "OrderCards",
+      prompt: `${tail.character} Levels Up: put ${rest.map((x) => x.name).join(", ")} on the bottom of the reward pool in what order?`,
+      pile: tail.character === "Red" ? "Red reward pool" : "Gray reward pool",
+      cards: rest,
+      source: null,
+      levelUp: tail,
+    },
+  };
+}
+
+function finishLevelUp(
+  state: GameState,
+  tail: LevelUpTail,
+  bottom: readonly Card[],
+  run: Run,
+): GameState {
+  const s = setPool(state, tail.character, [
+    ...state.pools[tail.character].slice(tail.revealed.length),
+    ...bottom,
+  ]);
+  return askLevelUp(s, tail.queue, run);
 }
 
 /* ------------------------------------------------------------ Good Stuff */
@@ -1520,7 +1746,7 @@ function offerQueuedQuestion(state: GameState): GameState {
   return { ...state, pending: next, thisTurn: { ...state.thisTurn, questions: rest } };
 }
 
-/** How many cards a spread or a card reward reveals (rulebook, Keywords). */
+/** How many cards a Good Stuff spread or a Level Up reveals (rulebook). */
 const REVEALED = 3;
 
 /**
@@ -1557,54 +1783,65 @@ function offerGoodStuff(state: GameState, run: Run): GameState {
     thisTurn: { ...state.thisTurn, goodStuffOwed: owed, goodStuffSources: sources },
   };
   if (spreads.length === 0) return offerGoodStuff(s, run);
-  return askGoodStuff(s, spreads, [], run);
+  return askGoodStuff(s, spreads, [], [], run);
 }
 
 /**
- * Ask the next spread still unanswered. A spread of one card has no choice in
- * it and is taken as it stands. Once every spread is answered, the picks go to
- * hand together, and anything they set off (Crowbar) may owe another spread.
+ * Ask the next spread still unanswered, even a spread of one: it may be
+ * declined. Once every spread is answered, the picks go to hand together, and
+ * anything they set off (Crowbar) may owe another spread.
  */
 function askGoodStuff(
   state: GameState,
   spreads: readonly GoodStuffSpread[],
-  picked: readonly Card[],
+  picked: readonly (Card | null)[],
+  bottom: readonly Card[],
   run: Run,
 ): GameState {
-  const chosen = [...picked];
-  for (;;) {
-    const next = spreads[chosen.length];
-    if (!next) break;
-    const [only, ...more] = next.cards;
-    if (only && more.length === 0) {
-      chosen.push(only);
-      continue;
-    }
-    return {
-      ...state,
-      pending: {
-        kind: "ChooseGoodStuff",
-        prompt: `${next.character}: keep which Good Stuff?`,
-        character: next.character,
-        options: next.cards,
-        spreads,
-        picked: chosen,
-        source: null,
-      },
-    };
+  const next = spreads[picked.length];
+  if (!next) {
+    const s = settle(giveGoodStuff(state, spreads, picked, bottom, run.events), run);
+    return offerGoodStuff(s, run);
   }
-  const s = settle(giveGoodStuff(state, spreads, chosen, run.events), run);
-  return offerGoodStuff(s, run);
+  return {
+    ...state,
+    pending: {
+      kind: "ChooseGoodStuff",
+      prompt: `${next.character}: keep which Good Stuff, if any?`,
+      character: next.character,
+      options: next.cards,
+      spreads,
+      picked,
+      bottom,
+      source: null,
+    },
+  };
 }
 
-function answerGoodStuff(state: GameState, cardId: CardId, run: Run): GameState {
+function answerGoodStuff(state: GameState, cardId: CardId | null, run: Run): GameState {
   const pending = state.pending;
   if (pending?.kind !== "ChooseGoodStuff") {
     throw new CorruptStateError("No Good Stuff spread is waiting for an answer.");
   }
-  const card = pending.options.find((x) => x.id === cardId);
-  if (!card) throw new CorruptStateError("Kept a card that was not revealed.");
-  const s = askGoodStuff({ ...state, pending: null }, pending.spreads, [...pending.picked, card], run);
+  const card = cardId === null ? null : (pending.options.find((x) => x.id === cardId) ?? null);
+  if (cardId !== null && !card) throw new CorruptStateError("Kept a card that was not revealed.");
+  const picked = [...pending.picked, card];
+  const rest = pending.options.filter((x) => x.id !== card?.id);
+  const cleared: GameState = { ...state, pending: null };
+  const s =
+    rest.length < 2
+      ? askGoodStuff(cleared, pending.spreads, picked, [...pending.bottom, ...rest], run)
+      : {
+          ...cleared,
+          pending: {
+            kind: "OrderCards" as const,
+            prompt: `${pending.character}: put ${rest.map((x) => x.name).join(", ")} on the bottom of the Good Stuff pool in what order?`,
+            pile: "Good Stuff pool" as const,
+            cards: rest,
+            source: null,
+            goodStuff: { spreads: pending.spreads, picked, bottom: pending.bottom },
+          },
+        };
   // Back to whatever earned it: a room's Outcome still draining, or Play.
   return s.pending || s.phase === "GameOver" ? s : drain(s, run);
 }

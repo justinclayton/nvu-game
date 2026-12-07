@@ -14,7 +14,15 @@ import type { Card, Character, GameState, Room } from "@domain/types";
 import { CardBack, CardFace, RoomFace, toneOf } from "./CardFace";
 import { inspectHandlers, isInspected, useTouchInspect, type Inspected } from "./Inspector";
 import { FLOAT_SCALE, STACK_STEP_MAX, STACK_STEP_X, STACK_STEP_Y, type Metrics } from "./metrics";
-import { LOOSE_ZONES, canChooseOffer, ZONE_SHAPE, placements, type Placement, type ZoneId } from "./placements";
+import {
+  LOOSE_ZONES,
+  canChooseOffer,
+  floatPlace,
+  ZONE_SHAPE,
+  placements,
+  type Placement,
+  type ZoneId,
+} from "./placements";
 import type { Rect, SlotRects } from "./useSlotRects";
 
 export interface Paying {
@@ -74,8 +82,8 @@ function isCostCovered(p: Placement, slot: Rect, m: Metrics): boolean {
   return covered > m.cardW * COST_COVER_LIMIT;
 }
 
-function poseOf(p: Placement, slot: Rect, m: Metrics): Pose {
-  const { cardW: CARD_W, cardH: CARD_H, slotPad: SLOT_PAD, rowGap: ROW_GAP } = m;
+function poseOf(p: Placement, slot: Rect, m: Metrics, lane = 0, lanes = 1): Pose {
+  const { slotPad: SLOT_PAD } = m;
   const shape = ZONE_SHAPE[p.zone];
   if (shape === "row") {
     const spacing = rowSpacing(p.count, slot, m);
@@ -88,15 +96,8 @@ function poseOf(p: Placement, slot: Rect, m: Metrics): Pose {
     };
   }
   if (shape === "float") {
-    // Held up off the table: larger, centred in the band, spread so they never
-    // overlap. The scale is applied about the card's centre, so the card is
-    // placed by where its centre should land.
-    const w = CARD_W * FLOAT_SCALE;
-    const gap = ROW_GAP * 2;
-    const total = p.count * w + (p.count - 1) * gap;
-    const cx = slot.x + (slot.w - total) / 2 + p.index * (w + gap) + w / 2;
-    const cy = slot.y + slot.h / 2 - 6;
-    return { x: cx - CARD_W / 2, y: cy - CARD_H / 2, z: 300 + p.index, rot: 0, scale: FLOAT_SCALE };
+    const { x, y } = floatPlace(p.index, p.count, lane, lanes, slot, m);
+    return { x, y, z: 300 + p.index, rot: 0, scale: FLOAT_SCALE };
   }
   const step = Math.min(p.index, STACK_STEP_MAX);
   return {
@@ -107,6 +108,11 @@ function poseOf(p: Placement, slot: Rect, m: Metrics): Pose {
     scale: 1,
   };
 }
+
+/** The measured band at the centre of the mat that every floating card is held up in. */
+const PICKER_SLOT = "picker";
+
+const ZONE_ORDER = (Object.keys(ZONE_SHAPE) as ZoneId[]).filter((z) => ZONE_SHAPE[z] === "float");
 
 const offerOf = (zone: ZoneId): Character | null =>
   zone === "red-offer" ? "Red" : zone === "gray-offer" ? "Gray" : null;
@@ -179,12 +185,19 @@ export function CardLayer({
     return card.id !== payingHere.cardId; // mid-payment, any other card is a way to pay
   };
 
+  /* Everything held up for a choice floats in the one measured band at the
+   * centre of the mat; each zone with cards in it is a lane there. */
+  const floating = ZONE_ORDER.filter((z) => placed.some((p) => p.zone === z));
+
   return (
     <div className={ready ? "layer" : "layer is-settling"}>
       {placed.map((p) => {
-        const slot = rects[p.zone];
+        const floats = ZONE_SHAPE[p.zone] === "float";
+        const slot = floats ? rects[PICKER_SLOT] : rects[p.zone];
         if (!slot) return null;
-        const pose = poseOf(p, slot, metrics);
+        const pose = floats
+          ? poseOf(p, slot, metrics, floating.indexOf(p.zone), floating.length)
+          : poseOf(p, slot, metrics);
         const isMoving = moving.has(p.id);
         const hand = p.kind === "card" ? handOf(p.zone) : null;
         const offer = p.kind === "card" ? offerOf(p.zone) : null;

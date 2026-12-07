@@ -257,3 +257,18 @@ describe("opening a run file", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });
+
+describe("pending card choices", () => {
+  it.each(["choose-cards", "order-cards"])(
+    "hold up the cards of %s at the centre of the mat, not in the dock",
+    (name) => {
+      cleanup();
+      const state = buildFixture(name);
+      if (!state) throw new Error(`no fixture ${name}`);
+      render(<App session={createSessionFrom(state)} onNewRun={noop} onOpenRun={() => null} />);
+      const stage = document.querySelector(".picker--stage");
+      expect(stage?.querySelectorAll(".card, .room").length).toBeGreaterThan(0);
+      expect(document.querySelector(".dock .zone")).toBeNull();
+    },
+  );
+});

@@ -51,6 +51,8 @@ export function Table({ onNewRun, onOpenRun, replay }: Props) {
    * under `execute` ever reads it — it only changes what `placements()` hands
    * back to the card layer. */
   const [debug, setDebug] = useState(false);
+  /* Where a pending choice's cards are held up, at the centre of the mat. */
+  const [stage, setStage] = useState<HTMLDivElement | null>(null);
   const [openPile, setOpenPile] = useState<ZoneId | null>(null);
   /* A file being dragged over the page, and why the last run file was refused. */
   const [dropping, setDropping] = useState(false);
@@ -261,6 +263,7 @@ export function Table({ onNewRun, onOpenRun, replay }: Props) {
           onInspect={setInspected}
           debug={debug}
           onOpenPile={setOpenPile}
+          onStage={setStage}
         />
 
         <EventLog />
@@ -292,6 +295,7 @@ export function Table({ onNewRun, onOpenRun, replay }: Props) {
               hint={payingHint}
               inspected={inspected}
               onInspect={setInspected}
+              stage={stage}
               bottomReversed={bottomReversed}
               onSwapBottom={() => {
                 setBottomReversed((reversed) => !reversed);

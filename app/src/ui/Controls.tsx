@@ -5,7 +5,8 @@
  * the phase's commands, each greyed unless `validate` says it would be legal.
  */
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import { enterableRooms } from "@domain/queries";
 import type { CardId, Command, GameState, RoomId } from "@domain/types";
@@ -24,6 +25,20 @@ interface Props {
   /** At a room choice: whether the rooms passed over go to the bottom right one first. */
   readonly bottomReversed?: boolean | undefined;
   readonly onSwapBottom?: (() => void) | undefined;
+  /** The centre of the mat, where the cards of a pending choice are held up. */
+  readonly stage?: HTMLElement | null | undefined;
+}
+
+/** The cards a choice asks about, held up at full size at the centre of the mat rather than in the dock. */
+function Held({
+  stage,
+  children,
+}: {
+  readonly stage: HTMLElement | null | undefined;
+  readonly children: ReactNode;
+}) {
+  const zone = <div className="zone">{children}</div>;
+  return stage ? createPortal(zone, stage) : zone;
 }
 
 export function Controls({
@@ -34,6 +49,7 @@ export function Controls({
   onInspect,
   bottomReversed,
   onSwapBottom,
+  stage,
 }: Props) {
   const whyId = useId();
   if (state.pending?.kind === "ChooseRoom") {
@@ -71,6 +87,7 @@ export function Controls({
         dispatch={dispatch}
         inspected={inspected}
         onInspect={onInspect}
+        stage={stage}
       />
     );
   }
@@ -123,7 +140,7 @@ export function Controls({
   );
 }
 
-function PendingChoice({ state, dispatch, inspected, onInspect }: Props) {
+function PendingChoice({ state, dispatch, inspected, onInspect, stage }: Props) {
   const pending = state.pending;
   if (!pending) return null;
 
@@ -271,7 +288,7 @@ function PendingChoice({ state, dispatch, inspected, onInspect }: Props) {
       return (
         <div className="controls controls--pending">
           <p className="controls__prompt">{pending.prompt}</p>
-          <div className="zone">
+          <Held stage={stage}>
             {pending.cards.map((card) =>
               "challenges" in card ? (
                 <RoomCardView key={card.id} room={card} inspect={{ inspected, onInspect }} />
@@ -279,7 +296,7 @@ function PendingChoice({ state, dispatch, inspected, onInspect }: Props) {
                 <CardView key={card.id} card={card} inspect={{ inspected, onInspect }} />
               ),
             )}
-          </div>
+          </Held>
           <button
             type="button"
             className="button button--primary"
@@ -294,19 +311,31 @@ function PendingChoice({ state, dispatch, inspected, onInspect }: Props) {
 
     case "ChooseBottom":
       return (
-        <ChooseBottom state={state} dispatch={dispatch} inspected={inspected} onInspect={onInspect} />
+        <ChooseBottom
+          state={state}
+          dispatch={dispatch}
+          inspected={inspected}
+          onInspect={onInspect}
+          stage={stage}
+        />
       );
 
     case "ChooseCards":
       return (
-        <ChooseCards state={state} dispatch={dispatch} inspected={inspected} onInspect={onInspect} />
+        <ChooseCards
+          state={state}
+          dispatch={dispatch}
+          inspected={inspected}
+          onInspect={onInspect}
+          stage={stage}
+        />
       );
 
     case "ChooseExhaust":
       return (
         <div className="controls controls--pending">
           <p className="controls__prompt">{pending.prompt}</p>
-          <div className="zone">
+          <Held stage={stage}>
             {pending.options.map((card) => (
               <CardView
                 key={card.id}
@@ -317,7 +346,7 @@ function PendingChoice({ state, dispatch, inspected, onInspect }: Props) {
                 }}
               />
             ))}
-          </div>
+          </Held>
           {pending.deck > 0 ? (
             <button
               type="button"
@@ -335,7 +364,7 @@ function PendingChoice({ state, dispatch, inspected, onInspect }: Props) {
 }
 
 /** Peek: toggle any of the peeked cards, none to all, to send to the bottom of the pile. */
-function ChooseBottom({ state, dispatch, inspected, onInspect }: Props) {
+function ChooseBottom({ state, dispatch, inspected, onInspect, stage }: Props) {
   const pending = state.pending;
   const [picked, setPicked] = useState<readonly (CardId | RoomId)[]>([]);
   const prompt = pending?.kind === "ChooseBottom" ? pending.prompt : "";
@@ -352,7 +381,7 @@ function ChooseBottom({ state, dispatch, inspected, onInspect }: Props) {
   return (
     <div className="controls controls--pending">
       <p className="controls__prompt">{pending.prompt}</p>
-      <div className="zone">
+      <Held stage={stage}>
         {pending.cards.map((card) =>
           "challenges" in card ? (
             <RoomCardView
@@ -376,7 +405,7 @@ function ChooseBottom({ state, dispatch, inspected, onInspect }: Props) {
             />
           ),
         )}
-      </div>
+      </Held>
       <button
         type="button"
         className="button button--primary"
@@ -393,7 +422,7 @@ function ChooseBottom({ state, dispatch, inspected, onInspect }: Props) {
   );
 }
 
-function ChooseCards({ state, dispatch, inspected, onInspect }: Props) {
+function ChooseCards({ state, dispatch, inspected, onInspect, stage }: Props) {
   const pending = state.pending;
   const [picked, setPicked] = useState<readonly CardId[]>([]);
   const prompt = pending?.kind === "ChooseCards" ? pending.prompt : "";
@@ -419,7 +448,7 @@ function ChooseCards({ state, dispatch, inspected, onInspect }: Props) {
       <p className="controls__prompt">
         {pending.prompt} — {pending.character} chooses {wanted}
       </p>
-      <div className="zone">
+      <Held stage={stage}>
         {pending.options.map((card) => (
           <CardView
             key={card.id}
@@ -431,7 +460,7 @@ function ChooseCards({ state, dispatch, inspected, onInspect }: Props) {
             }}
           />
         ))}
-      </div>
+      </Held>
       <button
         type="button"
         className="button button--primary"

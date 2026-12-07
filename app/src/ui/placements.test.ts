@@ -4,7 +4,8 @@ import { createSession } from "@application/session";
 import { CARD_CONTENT } from "@content/index";
 import type { DomainEvent } from "@domain/types";
 import { buildFixture } from "@domain/__fixtures__/scenarios";
-import { moveDelays, pileOf, placements } from "./placements";
+import { FULL, FLOAT_SCALE } from "./metrics";
+import { floatPlace, moveDelays, pileOf, placements } from "./placements";
 
 /* The card layer draws one sprite per placement, so the placements have to
  * account for every physical card exactly once, and put the top of each pile on
@@ -129,6 +130,51 @@ describe("card reward choices", () => {
       expect(placed.filter((p) => p.zone === zone).map((p) => p.id)).toEqual(
         spread.cards.map((c) => c.id),
       );
+    }
+  });
+});
+
+describe("floating card pickers", () => {
+  const slot = { x: 100, y: 200, w: 1000, h: 300 };
+  const centreOf = (pos: { x: number; y: number }) => ({
+    x: pos.x + FULL.cardW / 2,
+    y: pos.y + FULL.cardH / 2,
+  });
+
+  it("draw the cards larger than the table's cards", () => {
+    expect(FLOAT_SCALE).toBeGreaterThan(1);
+  });
+
+  it("centre one row of cards on the slot, however many there are", () => {
+    for (const count of [1, 3, 4]) {
+      const cs = Array.from({ length: count }, (_, i) =>
+        centreOf(floatPlace(i, count, 0, 1, slot, FULL)),
+      );
+      const first = cs[0];
+      const last = cs[count - 1];
+      if (!first || !last) throw new Error("no cards");
+      expect((first.x + last.x) / 2).toBeCloseTo(slot.x + slot.w / 2);
+      expect(first.y).toBeCloseTo(slot.y + slot.h / 2);
+    }
+  });
+
+  it("centre two rows on the slot together, one above the other", () => {
+    const above = centreOf(floatPlace(0, 1, 0, 2, slot, FULL));
+    const below = centreOf(floatPlace(0, 1, 1, 2, slot, FULL));
+    expect((above.y + below.y) / 2).toBeCloseTo(slot.y + slot.h / 2);
+    expect(below.y - above.y).toBeGreaterThan(FULL.cardH * FLOAT_SCALE);
+  });
+
+  it("hold every pending reward and spread in the floating zones", () => {
+    for (const name of ["card-reward", "good-stuff-spread"]) {
+      const state = buildFixture(name);
+      if (!state) throw new Error(`no fixture ${name}`);
+      const zones = new Set(
+        placements(state)
+          .filter((p) => p.faceUp && p.zone.endsWith("-offer"))
+          .map((p) => p.zone),
+      );
+      expect(zones.size).toBeGreaterThan(0);
     }
   });
 });

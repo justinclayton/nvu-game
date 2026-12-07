@@ -7,6 +7,8 @@
  * out. Nothing here knows about pixels or React.
  */
 
+import { FLOAT_SCALE, type Metrics } from "./metrics";
+import type { Rect } from "./useSlotRects";
 import type { Card, Character, DomainEvent, GameState, Room } from "@domain/types";
 
 export type ZoneId =
@@ -257,4 +259,27 @@ export function moveDelays(
   const delays = new Map<string, number>();
   for (const [id, i] of order) delays.set(id, Math.min(i, 8) * stepMs);
   return delays;
+}
+
+/**
+ * Where the top-left of a card held up for a choice sits. The cards of one lane
+ * are spread so they never overlap and centred on `slot`; each lane on offer at
+ * once (Red's Good Stuff spread, Gray's) is a row of its own, the rows centred
+ * together. The card is scaled about its centre, so it is placed by where that
+ * centre should land.
+ */
+export function floatPlace(
+  index: number,
+  count: number,
+  lane: number,
+  lanes: number,
+  slot: Rect,
+  m: Metrics,
+): { readonly x: number; readonly y: number } {
+  const w = m.cardW * FLOAT_SCALE;
+  const gap = m.rowGap * 2;
+  const total = count * w + (count - 1) * gap;
+  const cx = slot.x + (slot.w - total) / 2 + index * (w + gap) + w / 2;
+  const cy = slot.y + slot.h / 2 + (lane - (lanes - 1) / 2) * (m.cardH * FLOAT_SCALE + gap);
+  return { x: cx - m.cardW / 2, y: cy - m.cardH / 2 };
 }

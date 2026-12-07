@@ -344,28 +344,47 @@ body {
 .well--hand {
   flex: none;
 }
-/* The band the offered cards are held up in: over this character's hand,
- * under the header. Nothing in the hand can be played while a card is on
- * offer, while the play zone above holds what the room was just scored on.
- * Measured, not drawn. */
-.float {
+/* The band at the centre of the mat that every card offered for a choice is
+ * held up in: a reward, a Good Stuff spread, the revealed rooms, and the cards
+ * a Scrap, Exhaust, Peek or ordering prompt asks about. Two lanes tall, for
+ * both players' Good Stuff spreads at once. `.picker` is measured, not drawn;
+ * `.picker--stage` holds the pickers drawn as cards, at the same size the
+ * sprites float at. */
+.picker {
   position: absolute;
   left: 0;
   right: 0;
-  top: 28px;
-  height: calc(var(--ch) + 2 * var(--pad));
+  top: 50%;
+  height: calc(2 * var(--ph) + 2 * var(--pad) * 2 + 8px);
+  transform: translateY(-50%);
   pointer-events: none;
 }
+.picker--stage {
+  z-index: 400;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  align-content: center;
+  gap: calc(var(--pad) * 2);
+  padding: 0 24px;
+}
+.picker--stage > * {
+  pointer-events: auto;
+}
+.picker--stage .card {
+  --cw: var(--pw);
+  --ch: var(--ph);
+  filter: drop-shadow(0 18px 18px rgba(0, 0, 0, 0.55));
+}
+.picker--stage .zone {
+  display: contents;
+}
 
-/* The rooms revealed at Turn Start, held up over the brief to the right of the
- * floor piles while the players choose one to enter. */
+/* The rooms revealed at Turn Start are held up in the picker band at the
+ * centre of the mat while the players choose one to enter. */
 .mat-row--floor {
   position: relative;
-}
-.float--revealed {
-  top: 16px;
-  left: calc(3 * (var(--cw) + 2 * var(--pad)) + 36px);
-  height: calc(var(--ch) + 2 * var(--pad));
 }
 
 /* The room at reading size, beside the room card. */
@@ -1465,9 +1484,6 @@ body {
     height: 24px;
     padding: 0 4px;
   }
-  .float {
-    top: 24px;
-  }
   .slot__title {
     font-size: 13px;
   }
@@ -1550,7 +1566,6 @@ body {
   .log__exports {
     gap: 4px;
   }
-
 }
 
 /* ---------------------------------------------------------- phone, upright

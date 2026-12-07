@@ -162,6 +162,8 @@ export interface TurnRecord {
    * resolve, in order. Fixed as Play begins, so a card drawn later does not join.
    */
   readonly playStartQueue: readonly CardId[];
+  /** Held cards whose Cleanup line has already resolved this turn. */
+  readonly cleanupDone: readonly CardId[];
 }
 
 /** One printed Exhaust line still to be carried out. */
@@ -245,6 +247,9 @@ export interface GoodStuffTail {
   readonly bottom: readonly Card[];
 }
 
+/** The moments at which a held card's own line fires. */
+export type HeldMoment = "turnStart" | "playStart" | "cleanup";
+
 /** What a Level Up still has to do once its Scrap or its ordering is answered. */
 export interface LevelUpTail {
   readonly character: Character;
@@ -296,6 +301,8 @@ export type Pending =
       readonly optional: boolean;
       readonly source: PendingSource | null;
       readonly levelUp?: LevelUpTail;
+      /** The team ordering held effects that fire together: the card chosen resolves next. */
+      readonly heldOrder?: { readonly moment: HeldMoment };
     }
   | {
       /**

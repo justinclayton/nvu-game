@@ -25,6 +25,7 @@ import {
 } from "./queries";
 import { buildFloor, emptyTurnRecord, returnRoomsToSupply, TOP_FLOOR } from "./setup";
 import type {
+  HeldMoment,
   Card,
   CardId,
   Challenge,
@@ -612,7 +613,7 @@ function flipRoom(state: GameState, run: Run): GameState {
  * `turnStartDone` keeps the lines already resolved from firing twice.
  */
 function finishTurnStart(state: GameState, run: Run): GameState {
-  const held = turnStartHands(state, run);
+  const held = heldLines(state, "turnStart", run);
   if (held.phase === "GameOver" || held.pending) return held;
   const owed = offerExhaust(held, run);
   if (owed.phase === "GameOver" || owed.pending) return owed;
@@ -675,7 +676,7 @@ function enterRoom(
   if (drawn.phase === "GameOver") return drawn;
   run.events.push({ type: "PHASE_ENDED", phase: "Turn Start" });
   run.events.push({ type: "PHASE_STARTED", phase: "Play" });
-  return playStartHands(queuePlayStart(drawn), run);
+  return heldLines(queuePlayStart(drawn), "playStart", run);
 }
 
 function queuePlayStart(state: GameState): GameState {
@@ -685,28 +686,6 @@ function queuePlayStart(state: GameState): GameState {
       .map((x) => x.id),
   );
   return { ...state, thisTurn: { ...state.thisTurn, playStartQueue: queue } };
-}
-
-/**
- * A held card's own line for the start of Play (High-Frequency Scanner), one
- * copy at a time, each only if it is still in hand when its turn comes. Stops
- * on a question; the answer calls this again.
- */
-function playStartHands(state: GameState, run: Run): GameState {
-  let s = state;
-  for (;;) {
-    const [id, ...rest] = s.thisTurn.playStartQueue;
-    if (id === undefined) return s;
-    s = { ...s, thisTurn: { ...s.thisTurn, playStartQueue: rest } };
-    const holder = CHARACTERS.find((c) => playerOf(s, c).hand.some((x) => x.id === id));
-    const card = holder && playerOf(s, holder).hand.find((x) => x.id === id);
-    const onPlayStart = card && behaviourOf(card.name)?.onPlayStart;
-    if (!holder || !card || !onPlayStart) continue;
-    const step = onPlayStart(s, { card, character: holder, zone: "hand" });
-    run.events.push(...causedBy(step.events, card.name));
-    s = settle(step.state, run);
-    if (s.phase === "GameOver" || s.pending) return s;
-  }
 }
 
 /**
@@ -722,29 +701,112 @@ function enterToxic(state: GameState, room: Room, run: Run): GameState {
   return s;
 }
 
+const HELD_HOOK = {
+  turnStart: (name: string) => behaviourOf(name)?.onTurnStart,
+  playStart: (name: string) => behaviourOf(name)?.onPlayStart,
+  cleanup: (name: string) => behaviourOf(name)?.onCleanup,
+} as const;
+
+interface HeldEffect {
+  readonly card: Card;
+  readonly character: Character;
+}
+
+/** Held cards whose line for this moment is still to resolve, Red's hand then Gray's. */
+function heldEffects(state: GameState, moment: HeldMoment): readonly HeldEffect[] {
+  const t = state.thisTurn;
+  return CHARACTERS.flatMap((character) =>
+    playerOf(state, character)
+      .hand.filter((x) => {
+        if (!HELD_HOOK[moment](x.name)) return false;
+        if (moment === "turnStart") return !t.turnStartDone.includes(x.id);
+        if (moment === "playStart") return t.playStartQueue.includes(x.id);
+        return !t.cleanupDone.includes(x.id);
+      })
+      .map((card) => ({ card, character })),
+  );
+}
+
+function fireHeld(state: GameState, moment: HeldMoment, effect: HeldEffect, run: Run): GameState {
+  const t = state.thisTurn;
+  const id = effect.card.id;
+  const thisTurn =
+    moment === "turnStart"
+      ? { ...t, turnStartDone: [...t.turnStartDone, id] }
+      : moment === "playStart"
+        ? { ...t, playStartQueue: t.playStartQueue.filter((x) => x !== id) }
+        : { ...t, cleanupDone: [...t.cleanupDone, id] };
+  const hook = HELD_HOOK[moment](effect.card.name);
+  const marked = { ...state, thisTurn };
+  if (!hook) return marked;
+  const step = hook(marked, { card: effect.card, character: effect.character, zone: "hand" });
+  run.events.push(...causedBy(step.events, effect.card.name));
+  return settle(step.state, run);
+}
+
 /**
- * Step 1: a held card's own `At Turn Start` line (Corrosive Acid), before any
- * room is revealed. One card at a time, each only if it is still in hand when
- * its turn comes. Stops on a question.
+ * Rulebook, Each Turn: when two or more effects would resolve at the same time, the
+ * players choose the order. Fires held lines one at a time, asking the team which
+ * is next while two or more different cards are waiting, in either hand. Stops on a
+ * question; the answer calls the moment's walker again.
  */
-function turnStartHands(state: GameState, run: Run): GameState {
+function heldLines(state: GameState, moment: HeldMoment, run: Run): GameState {
   let s = state;
-  for (const c of CHARACTERS) {
-    for (;;) {
-      const done = s.thisTurn.turnStartDone;
-      const card = playerOf(s, c).hand.find(
-        (x) => !done.includes(x.id) && behaviourOf(x.name)?.onTurnStart,
-      );
-      const onTurnStart = card && behaviourOf(card.name)?.onTurnStart;
-      if (!card || !onTurnStart) break;
-      s = { ...s, thisTurn: { ...s.thisTurn, turnStartDone: [...done, card.id] } };
-      const step = onTurnStart(s, { card, character: c, zone: "hand" });
-      run.events.push(...causedBy(step.events, card.name));
-      s = settle(step.state, run);
-      if (s.phase === "GameOver" || s.pending) return s;
+  for (;;) {
+    const effects = heldEffects(s, moment);
+    const [first] = effects;
+    if (!first) {
+      if (moment === "playStart" && s.thisTurn.playStartQueue.length > 0) {
+        return { ...s, thisTurn: { ...s.thisTurn, playStartQueue: [] } };
+      }
+      return s;
     }
+    const seen = new Set<string>();
+    const options = effects.filter((e) => {
+      if (seen.has(e.card.name)) return false;
+      seen.add(e.card.name);
+      return true;
+    });
+    if (options.length > 1) {
+      const names = options.map((e) => `${e.card.name} (${e.character})`).join(", ");
+      return {
+        ...s,
+        pending: {
+          kind: "ChooseCards",
+          prompt: `Which resolves next: ${names}?`,
+          character: first.character,
+          options: options.map((e) => e.card),
+          count: 1,
+          optional: false,
+          source: null,
+          heldOrder: { moment },
+        },
+      };
+    }
+    s = fireHeld(s, moment, first, run);
+    if (s.phase === "GameOver" || s.pending) return s;
   }
-  return s;
+}
+
+function resumeHeld(state: GameState, moment: HeldMoment, run: Run): GameState {
+  if (moment === "turnStart") return finishTurnStart(state, run);
+  if (moment === "playStart") return heldLines(state, "playStart", run);
+  return cleanupHands(state, run);
+}
+
+function answerHeldOrder(
+  state: GameState,
+  moment: HeldMoment,
+  options: readonly Card[],
+  ids: readonly (CardId | RoomId)[],
+  run: Run,
+): GameState {
+  const chosen = options.find((x) => x.id === ids[0]);
+  const character = chosen && CHARACTERS.find((c) => playerOf(state, c).hand.some((x) => x.id === chosen.id));
+  if (!chosen || !character) throw new CorruptStateError("Ordered a held card that is not in hand.");
+  const s = fireHeld({ ...state, pending: null }, moment, { card: chosen, character }, run);
+  if (s.phase === "GameOver" || s.pending) return s;
+  return resumeHeld(s, moment, run);
 }
 
 /**
@@ -1239,25 +1301,10 @@ function finishTurn(state: GameState, run: Run): GameState {
   return cleanupHands(s, run);
 }
 
-/**
- * A held card's own Cleanup line (Spore Cloud's discard). Read one hand at a
- * time so a question it asks can suspend here — every held Cleanup line is
- * written to stop asking once satisfied, so a resume simply starts this scan
- * over from Red's hand without repeating anything already settled.
- */
+/** A held card's own Cleanup line (Spore Cloud's discard, Faceful Of Slime), in the order the team chooses. */
 function cleanupHands(state: GameState, run: Run): GameState {
-  let s = state;
-  for (const c of CHARACTERS) {
-    for (const card of playerOf(s, c).hand) {
-      const onCleanup = behaviourOf(card.name)?.onCleanup;
-      if (!onCleanup) continue;
-      const step = onCleanup(s, { card, character: c, zone: "hand" });
-      run.events.push(...causedBy(step.events, card.name));
-      s = settle(step.state, run);
-      if (s.phase === "GameOver") return s;
-      if (s.pending) return s;
-    }
-  }
+  const s = heldLines(state, "cleanup", run);
+  if (s.phase === "GameOver" || s.pending) return s;
   return finishCleanup(s, run);
 }
 
@@ -1363,7 +1410,7 @@ function runChoice(state: GameState, answer: ChoiceAnswer, run: Run): GameState 
   }
   if (s.pending || s.phase === "GameOver") return s;
   if (s.phase === "Play" && !s.resolution && s.thisTurn.playStartQueue.length > 0) {
-    s = playStartHands(s, run);
+    s = heldLines(s, "playStart", run);
     if (s.pending || s.phase === "GameOver") return s;
   }
   return drain(s, run);
@@ -1467,6 +1514,9 @@ function answerCards(
       return found ? [found] : [];
     });
     return runChoice(state, { kind: "order", tag: pending.source.tag, cards }, run);
+  }
+  if (kind === "cards" && pending.kind === "ChooseCards" && pending.heldOrder) {
+    return answerHeldOrder(state, pending.heldOrder.moment, pending.options, ids, run);
   }
   if (kind === "cards" && pending.kind === "ChooseCards" && pending.levelUp) {
     const chosen = ids.flatMap((id) => pending.options.filter((x) => x.id === id));

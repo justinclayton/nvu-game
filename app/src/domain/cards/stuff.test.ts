@@ -1028,34 +1028,94 @@ describe("Faceful Of Slime — 'If this is in your hand at the end of the turn, 
     expect(next.scrapyard.some((c) => c.id === slime.id)).toBe(true);
   });
 
-  it("beside a Spore Cloud listed after it, the slime leaves first and the hand is counted without it", () => {
+  const slimeAndCloud = () => {
     const slime = card("Faceful Of Slime");
-    const { state: next } = endPlay(
-      player({
-        deck: pile("Shove", 3),
-        hand: [slime, card("Spore Cloud"), card("Shove"), card("Shove")],
-      }),
+    const cloud = card("Spore Cloud");
+    const asked = endPlay(
+      player({ deck: pile("Shove", 3), hand: [slime, cloud, card("Shove"), card("Shove")] }),
     );
+    return { slime, cloud, asked };
+  };
+
+  it("held with a Spore Cloud, the team is asked which resolves first", () => {
+    const { slime, cloud, asked } = slimeAndCloud();
+    const pending = asked.state.pending;
+    if (pending?.kind !== "ChooseCards") throw new Error("expected a card choice");
+    expect(pending.options.map((c) => c.id).sort()).toEqual([slime.id, cloud.id].sort());
+    expect(pending.count).toBe(1);
+  });
+
+  it("chosen first, the slime leaves and the hand is counted without it", () => {
+    const { slime, cloud, asked } = slimeAndCloud();
+    const { state: next } = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [slime.id] });
     expect(next.pending).toBeNull();
     expect(next.Red.deck[0]?.id).toBe(slime.id);
     expect(next.Red.hand.map((c) => c.name).sort()).toEqual(["Shove", "Shove", "Spore Cloud"]);
+    expect(next.Red.hand.some((c) => c.id === cloud.id)).toBe(true);
   });
 
-  it("beside a Spore Cloud listed before it, Spore Cloud may be answered by discarding the slime", () => {
-    const slime = card("Faceful Of Slime");
-    const asked = endPlay(
-      player({
-        deck: pile("Shove", 3),
-        hand: [card("Spore Cloud"), slime, card("Shove"), card("Shove")],
-      }),
-    );
-    const pending = asked.state.pending;
+  it("chosen second, Spore Cloud may be answered by discarding the slime, which then does not fire", () => {
+    const { slime, cloud, asked } = slimeAndCloud();
+    const cloudFirst = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [cloud.id] });
+    const pending = cloudFirst.state.pending;
     if (pending?.kind !== "ChooseCards") throw new Error("expected a card choice");
     expect(pending.options.map((c) => c.id)).toContain(slime.id);
-    const { state: next } = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [slime.id] });
+    const { state: next } = must(cloudFirst.state, { type: "CHOOSE_CARDS", cardIds: [slime.id] });
     expect(next.pending).toBeNull();
     expect(next.Red.hand).toHaveLength(3);
     expect(next.Red.discard.some((c) => c.id === slime.id)).toBe(true);
+    expect(next.Red.deck.some((c) => c.id === slime.id)).toBe(false);
+  });
+
+  it("a Faceful Of Slime in each hand resolves without a question", () => {
+    const { state: next } = endPlay(
+      player({ deck: pile("Shove", 3), hand: [card("Faceful Of Slime")] }),
+      player({ deck: pile("Duck Under", 3), hand: [card("Faceful Of Slime")] }),
+    );
+    expect(next.pending).toBeNull();
+  });
+
+  it("effects in Red's and Gray's hands are ordered together by the team", () => {
+    const slime = card("Faceful Of Slime");
+    const cloud = card("Spore Cloud");
+    const asked = endPlay(
+      player({ deck: pile("Shove", 3), hand: [slime, card("Shove")] }),
+      player({ deck: pile("Duck Under", 3), hand: [cloud, ...pile("Duck Under", 3)] }),
+    );
+    const pending = asked.state.pending;
+    if (pending?.kind !== "ChooseCards" || !pending.heldOrder) throw new Error("expected an order question");
+    expect(pending.options.map((c) => c.id).sort()).toEqual([slime.id, cloud.id].sort());
+    const cloudFirst = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [cloud.id] });
+    const discard = cloudFirst.state.pending;
+    if (discard?.kind !== "ChooseCards") throw new Error("expected Spore Cloud's question");
+    expect(discard.character).toBe("Gray");
+    const { state: next } = must(cloudFirst.state, { type: "CHOOSE_CARDS", cardIds: [discard.options[0]?.id as CardId] });
+    expect(next.pending).toBeNull();
+    expect(next.Red.deck[0]?.id).toBe(slime.id);
+    expect(next.Gray.hand).toHaveLength(3);
+  });
+
+  it("Corrosive Acid and Electric Surge Suit held together are ordered at Turn Start", () => {
+    const acid = card("Corrosive Acid");
+    const suit = card("Electric Surge Suit");
+    const state = turnStart(player({ deck: pile("Shove", 6), hand: [acid, suit] }));
+    for (const [first, second] of [
+      [acid, suit],
+      [suit, acid],
+    ] as const) {
+      const asked = must(state, { type: "FLIP_ROOM" });
+      const pending = asked.state.pending;
+      if (pending?.kind !== "ChooseCards") throw new Error("expected an order question");
+      expect(pending.options.map((c) => c.id).sort()).toEqual([acid.id, suit.id].sort());
+      expect(eventTypes(asked.events)).not.toContain("ROOM_FLIPPED");
+      const chosen = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [first.id] });
+      expect(chosen.state.pending?.kind).toBe("ChooseExhaust");
+      const answered = must(chosen.state, { type: "EXHAUST_CARD", cardId: null });
+      const next = answered.state.pending;
+      if (next?.kind !== "ChooseExhaust") throw new Error("expected the second Exhaust");
+      expect(next.prompt).toContain(second.name);
+      expect((chosen.state.pending as { prompt: string }).prompt).toContain(first.name);
+    }
   });
 
   it("Corrosive Acid still Exhausts in step 1, before the reveal, beside a Faceful Of Slime", () => {

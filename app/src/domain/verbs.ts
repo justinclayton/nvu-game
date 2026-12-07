@@ -123,18 +123,29 @@ function takeTopOfDeck(
   cause: string,
   events: DomainEvent[],
 ): readonly [GameState, Card | null] {
-  let next = state;
-  let p = playerOf(next, c);
-  if (p.deck.length === 0) {
-    if (p.discard.length === 0) return [goDown(next, c, cause, events), null];
-    const [deck, seed] = shuffle(p.discard, next.seed);
-    events.push({ type: "DISCARD_RESHUFFLED", character: c, cards: deck.length });
-    next = withPlayer({ ...next, seed }, c, { ...p, deck, discard: [] });
-    p = playerOf(next, c);
-  }
+  const next = deckAtLeast(state, c, 1, events);
+  const p = playerOf(next, c);
   const card = p.deck[0];
   if (!card) return [goDown(next, c, cause, events), null];
   return [withPlayer(next, c, { ...p, deck: p.deck.slice(1) }), card];
+}
+
+/**
+ * Rulebook, Each Turn: Empty Deck. When the deck holds fewer than `n` cards the
+ * discard pile is shuffled in beneath what is left, so the top `n` are the cards
+ * a run of draws would meet.
+ */
+export function deckAtLeast(
+  state: GameState,
+  c: Character,
+  n: number,
+  events: DomainEvent[],
+): GameState {
+  const p = playerOf(state, c);
+  if (p.deck.length >= n || p.discard.length === 0) return state;
+  const [shuffled, seed] = shuffle(p.discard, state.seed);
+  events.push({ type: "DISCARD_RESHUFFLED", character: c, cards: shuffled.length });
+  return withPlayer({ ...state, seed }, c, { ...p, deck: [...p.deck, ...shuffled], discard: [] });
 }
 
 /** Rulebook, Going Down: a character with no cards in hand, deck or discard pile has run out. */
@@ -355,7 +366,7 @@ export function shuffleIntoDeck(
 export function takeFrom(
   state: GameState,
   c: Character,
-  pile: "hand" | "discard" | "exhaust",
+  pile: "hand" | "discard" | "exhaust" | "deck",
   cards: readonly Card[],
 ): GameState {
   const ids = new Set(cards.map((x) => x.id));
@@ -363,6 +374,7 @@ export function takeFrom(
   const without = (list: readonly Card[]) => list.filter((x) => !ids.has(x.id));
   if (pile === "hand") return withPlayer(state, c, { ...p, hand: without(p.hand) });
   if (pile === "discard") return withPlayer(state, c, { ...p, discard: without(p.discard) });
+  if (pile === "deck") return withPlayer(state, c, { ...p, deck: without(p.deck) });
   return withPlayer(state, c, { ...p, exhaust: without(p.exhaust) });
 }
 

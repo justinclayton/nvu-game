@@ -19,6 +19,7 @@ import {
   player,
   playing,
   resetRig,
+  room,
   standIn,
   standInPile,
   standInName,
@@ -538,88 +539,54 @@ describe("Set 'Em Up — 'Every time you play a card this turn (including this o
   });
 });
 
-describe("Brute Recycle — 'Scrap 1 starter card from your hand or discard pile. If you do, you may draw 1 card'", () => {
-  it("offers only starter cards from hand and discard", () => {
+describe("Brute Recycle — 'Reveal 2 cards from the top of your deck. Choose one to scrap and put the other into your hand'", () => {
+  const recycle = (deck: readonly Card[], discard: readonly Card[] = [], corrosive = false) => {
     const state = playing({
-      Red: player({
-        deck: pile("Shove", 3),
-        hand: [card("Brute Recycle"), card("Shove"), card("Cross Punch")],
-        discard: [card("Charge"), standIn(OOMPH_3)],
-      }),
+      Red: player({ deck, hand: [card("Brute Recycle"), card("Cross Punch")], discard }),
     });
-    const asked = cast(state, "Red", "Brute Recycle");
-    const offered = pendingCards(asked.state).options.map((c) => c.name);
-    expect(offered).toEqual(expect.arrayContaining(["Charge"]));
-    expect(offered).not.toContain("Cross Punch");
-    expect(offered).not.toContain(standInName(OOMPH_3));
-  });
+    return cast(corrosive ? { ...state, activeRoom: room("Bubbly Slime Monster") } : state, "Red", "Brute Recycle");
+  };
 
-  it("Scraps a starter from the discard pile and draws a card", () => {
-    const state = playing({
-      Red: player({
-        deck: pile("Lean In", 3),
-        hand: [card("Brute Recycle"), card("Cross Punch")],
-        discard: [card("Charge")],
-      }),
-    });
-    const asked = cast(state, "Red", "Brute Recycle");
-    const target = pendingCards(asked.state).options[0];
-    if (!target) throw new Error("no options");
-    expect(target.name).toBe("Charge");
-    const scrapped = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [target.id] });
-    expect(scrapped.state.pending?.kind).toBe("ChooseDraw");
-    const { state: next, events } = must(scrapped.state, drawing("Red", 1));
-    expect(next.scrapyard.map((c) => c.id)).toEqual([target.id]);
-    expect(next.Red.discard.some((c) => c.id === target.id)).toBe(false);
-    expect(eventTypes(events)).toContain("CARD_DRAWN");
-  });
-
-  it("Scraps a starter from hand and draws a card", () => {
-    const state = playing({
-      Red: player({
-        deck: pile("Lean In", 3),
-        hand: [card("Brute Recycle"), card("Cross Punch"), card("Shove")],
-      }),
-    });
-    const asked = cast(state, "Red", "Brute Recycle");
-    const target = pendingCards(asked.state).options[0];
-    if (!target) throw new Error("no options");
-    const scrapped = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [target.id] });
-    const { state: next } = must(scrapped.state, drawing("Red", 1));
-    expect(next.scrapyard).toHaveLength(1);
-    expect(next.Red.hand.some((c) => c.id === target.id)).toBe(false);
-    expect(next.Red.deck).toHaveLength(2);
-  });
-
-  it("keeps the Scrap when you decline the draw", () => {
-    const state = playing({
-      Red: player({
-        deck: pile("Lean In", 3),
-        hand: [card("Brute Recycle"), card("Cross Punch"), card("Shove")],
-      }),
-    });
-    const asked = cast(state, "Red", "Brute Recycle");
-    const target = pendingCards(asked.state).options[0];
-    if (!target) throw new Error("no options");
-    const scrapped = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [target.id] });
-    const { state: next, events } = must(scrapped.state, noDraw);
-    expect(next.scrapyard).toHaveLength(1);
-    expect(next.Red.deck).toHaveLength(3);
-    expect(eventTypes(events)).not.toContain("CARD_DRAWN");
-  });
-
-  it("scraps and draws nothing when there is no starter card", () => {
-    const state = playing({
-      Red: player({
-        deck: pile("Lean In", 3),
-        hand: [card("Brute Recycle"), card("Cross Punch")],
-        discard: [standIn(OOMPH_3)],
-      }),
-    });
-    const { state: next, events } = cast(state, "Red", "Brute Recycle");
+  it("reveals the top 2, Scraps the chosen one and puts the other in hand", () => {
+    const deck = [card("Charge"), card("Shove"), card("Lean In")];
+    const asked = recycle(deck);
+    expect(eventTypes(asked.events)).toContain("CARDS_PEEKED");
+    expect(pendingCards(asked.state).options.map((c) => c.id)).toEqual([deck[0]?.id, deck[1]?.id]);
+    const second = deck[1];
+    if (!second) throw new Error("no second card");
+    const { state: next } = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [second.id] });
+    expect(next.scrapyard.map((c) => c.id)).toEqual([deck[1]?.id]);
+    expect(next.Red.hand.map((c) => c.id)).toContain(deck[0]?.id);
+    expect(next.Red.deck.map((c) => c.id)).toEqual([deck[2]?.id]);
     expect(next.pending).toBeNull();
-    expect(next.scrapyard).toHaveLength(0);
-    expect(eventTypes(events)).not.toContain("CARD_DRAWN");
+  });
+
+  it("shuffles the discard pile in when the deck is short, then reveals 2", () => {
+    const deck = [card("Charge")];
+    const asked = recycle(deck, [card("Shove"), card("Lean In")]);
+    expect(eventTypes(asked.events)).toContain("DISCARD_RESHUFFLED");
+    const offered = pendingCards(asked.state).options;
+    expect(offered).toHaveLength(2);
+    expect(offered[0]?.id).toBe(deck[0]?.id);
+    expect(asked.state.Red.discard).toHaveLength(0);
+  });
+
+  it("reveals the one card there is and Scraps it, putting nothing in hand", () => {
+    const only = card("Charge");
+    const asked = recycle([only], [], true);
+    expect(eventTypes(asked.events)).not.toContain("DISCARD_RESHUFFLED");
+    expect(pendingCards(asked.state).options.map((c) => c.id)).toEqual([only.id]);
+    const { state: next } = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [only.id] });
+    expect(next.scrapyard.map((c) => c.id)).toContain(only.id);
+    expect(next.Red.hand).toHaveLength(0);
+    expect(next.Red.deck).toHaveLength(0);
+  });
+
+  it("does nothing when the deck and discard pile are both empty", () => {
+    const { state: next, events } = recycle([], [], true);
+    expect(next.pending).toBeNull();
+    expect(eventTypes(events)).not.toContain("CARDS_PEEKED");
+    expect(next.Red.hand).toHaveLength(0);
   });
 });
 

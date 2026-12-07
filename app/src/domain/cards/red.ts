@@ -5,8 +5,10 @@ import { playedBy } from "../queries";
 import {
   CHARACTERS,
   applyPoolBonus,
+  deckAtLeast,
   drawCards,
   exhaustFromHand,
+  moveToHand,
   playerOf,
   scrap,
   moveToBottomOfDeck,
@@ -166,34 +168,37 @@ export const RED: Registry = {
 
   "Brute Recycle": {
     onPlay(state, ctx) {
-      const p = playerOf(state, ctx.character);
-      const options = [...p.hand, ...p.discard].filter((c) => c.starter);
-      if (options.length === 0) return nothing(state);
-      return ask(state, {
-        kind: "ChooseCards",
-        prompt: "Scrap which starter card from your hand or discard pile?",
-        character: ctx.character,
-        options,
-        count: 1,
-        optional: false,
-        source: source(ctx, "brute-recycle"),
-      });
-    },
-    onChoice(answer, state, ctx) {
-      if (answer.kind === "draw") return drawnAs(answer, state);
-      if (answer.kind !== "cards") return nothing(state);
       const events: DomainEvent[] = [];
-      const inHand = playerOf(state, ctx.character).hand;
-      let s = state;
-      for (const card of answer.cards) {
-        const pile = inHand.some((c) => c.id === card.id) ? "hand" : "discard";
-        s = scrap(takeFrom(s, ctx.character, pile, [card]), ctx.character, card, events);
-      }
+      const s = deckAtLeast(state, ctx.character, 2, events);
+      const top = playerOf(s, ctx.character).deck.slice(0, 2);
+      if (top.length === 0) return done(s, events);
+      events.push({ type: "CARDS_PEEKED", character: ctx.character, pile: `${ctx.character} deck`, cards: top });
       return ask(
         s,
-        drawQuestion(ctx, "brute-recycle-draw", "Draw 1 card?", ctx.character),
+        {
+          kind: "ChooseCards",
+          prompt: "Scrap which of these cards? The other goes into your hand.",
+          character: ctx.character,
+          options: top,
+          count: 1,
+          optional: false,
+          source: source(ctx, "brute-recycle"),
+        },
         events,
       );
+    },
+    onChoice(answer, state, ctx) {
+      if (answer.kind !== "cards") return nothing(state);
+      const events: DomainEvent[] = [];
+      const top = playerOf(state, ctx.character).deck.slice(0, 2);
+      const chosen = new Set(answer.cards.map((c) => c.id));
+      let s = takeFrom(state, ctx.character, "deck", top);
+      for (const card of top) {
+        s = chosen.has(card.id)
+          ? scrap(s, ctx.character, card, events)
+          : moveToHand(s, ctx.character, card, events);
+      }
+      return done(s, events);
     },
   },
 

@@ -1,8 +1,9 @@
 /* A conditional stat's hand line shows its current value, not `(conditional)`. */
 
 import { beforeEach, describe, expect, it } from "vitest";
-import { cardLine, moveHint, printedFaceLine } from "./render";
-import { card, handCard, must, pile, player, playing, resetRig, rig, room } from "@domain/__fixtures__/rig";
+import { cardLine, moveHint, printedFaceLine, printedRoomLines, renderTable } from "./render";
+import { mintRoom } from "@domain/setup";
+import { SCRAMBLE_3, card, handCard, must, pile, player, playing, resetRig, rig, room, standIn } from "@domain/__fixtures__/rig";
 import { CARD_CONTENT } from "@content/index";
 
 beforeEach(resetRig);
@@ -29,14 +30,14 @@ describe("cardLine — a conditional stat", () => {
     );
   });
 
-  it("shows One Man's Junk's stats from the Bad Stuff Gray is holding", () => {
+  it("shows One Man's Junk's stats from the Bad Stuff in both hands", () => {
     const state = playing({
-      Red: player({ deck: pile("Shove", 6) }),
+      Red: player({ deck: pile("Shove", 6), hand: [card("Rust")] }),
       Gray: player({ hand: [card("One Man's Junk"), card("Torn Seal")] }),
     });
     const line = cardLine(state, "Gray", handCard(state, "Gray", "One Man's Junk"));
     expect(line).toBe(
-      "One Man's Junk [cost 1; Oomph 3 now, Scramble 3 now] — +3 Oomph and +3 Scramble for each Bad Stuff you're holding.",
+      "One Man's Junk [cost 2; Oomph 10 now, Scramble 10 now] — +5 Oomph and +5 Scramble for each Bad Stuff in players' hands.",
     );
   });
 
@@ -101,11 +102,32 @@ describe("moveHint — a room choice", () => {
   });
 });
 
+describe("challenge separators", () => {
+  const rule = "  ────";
+  const gross = CARD_CONTENT.rooms.find((r) => r.name === "Gross Thing");
+  if (!gross) throw new Error("Gross Thing is missing");
+  const [a, b] = gross.challenges;
+  if (!a || !b) throw new Error("Gross Thing needs two challenges");
+  const one = { ...gross, challenges: [{ thresholds: [...a.thresholds, ...b.thresholds] }] };
+
+  it("printedRoomLines puts a line between challenges and none within one", () => {
+    expect(printedRoomLines(gross).filter((l) => l === rule)).toHaveLength(1);
+    expect(printedRoomLines(one).filter((l) => l === rule)).toHaveLength(0);
+  });
+
+  it("the table's room view does the same", () => {
+    const two = renderTable(rig({ activeRoom: mintRoom(gross, 1) })).split("\n");
+    expect(two.filter((l) => l === rule)).toHaveLength(1);
+    const flat = renderTable(rig({ activeRoom: mintRoom(one, 2) })).split("\n");
+    expect(flat.filter((l) => l === rule)).toHaveLength(0);
+  });
+});
+
 describe("moveHint — an Exhaust", () => {
   it("names the hand, the discard pile and the deck", () => {
     const state = rig({
       phase: "Play",
-      Red: player({ deck: pile("Shove", 2), discard: [card("Charge")], hand: [card("Coil Of Cable")] }),
+      Red: player({ deck: pile("Shove", 2), discard: [card("Charge")], hand: [standIn(SCRAMBLE_3)] }),
     });
     const hand = state.Red.hand;
     const discard = state.Red.discard;
@@ -122,7 +144,36 @@ describe("moveHint — an Exhaust", () => {
       },
     });
     expect(hint).toContain(
-      "hand Coil Of Cable; discard Charge, or choose deck for the top card, unseen (2 in the deck)",
+      "hand Stand-in Good Stuff 0/0/3; discard Charge, or choose deck for the top card, unseen (2 in the deck)",
     );
+  });
+});
+
+describe("renderTable — the turn header", () => {
+  const header = (s: ReturnType<typeof rig>): string => renderTable(s).split("\n")[0] ?? "";
+
+  it("shows the next turn before the flip", () => {
+    expect(header(rig({ phase: "Turn Start", turn: 20, pending: null }))).toContain("turn 21");
+  });
+
+  it("shows the flipped turn while a Turn Start Exhaust waits", () => {
+    const state = rig({
+      phase: "Turn Start",
+      turn: 21,
+      Red: player({ deck: pile("Shove", 2), hand: [card("Charge")] }),
+    });
+    const waiting = {
+      ...state,
+      pending: {
+        kind: "ChooseExhaust",
+        prompt: "Red: Exhaust 1.",
+        character: "Red",
+        options: state.Red.hand,
+        deck: 2,
+        remaining: 1,
+        source: null,
+      },
+    } as const;
+    expect(header(waiting)).toContain("turn 21");
   });
 });

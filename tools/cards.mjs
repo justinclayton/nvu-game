@@ -353,8 +353,11 @@ const CLAUSES = [
     (m) => ({ effect: { type: "TakeGoodStuff", who: who(m[1]), count: Number(m[2] ?? 1) } }),
   ],
   [
-    /^(both players|one player|red|gray) reveals? (?:a |the )?(?:card )?reward$/i,
-    (m) => ({ effect: { type: "RevealReward", who: who(m[1]) } }),
+    /^(both players|one player|red|gray) levels? up( twice)?$/i,
+    (m) => {
+      const effect = { type: "LevelUp", who: who(m[1]) };
+      return { effects: m[2] ? [effect, effect] : [effect] };
+    },
   ],
   [
     /^(both players|one player|the other|red|gray) may scrap a card from (?:your|their) hand or discard pile$/i,
@@ -380,6 +383,7 @@ function readProse(prose) {
     if (read.ascends) out.ascends = true;
     if (read.fleeFree) out.fleeFree = true;
     if (read.effect) out.effects.push(read.effect);
+    if (read.effects) out.effects.push(...read.effects);
   }
   return out;
 }
@@ -657,6 +661,25 @@ function checkRenders(doc, cardsJs) {
    lends out its parser and structure, and leaves the generated files alone. */
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 
+/* Pairs of distinct card names that share initials, for name resolution
+   (app/src/content/names.ts). Reported on build, never an error. */
+function initialsCollisions(names) {
+  const byInitials = new Map();
+  for (const name of names) {
+    const key = name.split(/\s+/).filter((w) => w !== "").map((w) => w[0]).join("").toUpperCase();
+    if (key === "") continue;
+    byInitials.set(key, new Set([...(byInitials.get(key) ?? []), name]));
+  }
+  const pairs = [];
+  for (const set of byInitials.values()) {
+    const sorted = [...set].sort();
+    for (let i = 0; i < sorted.length; i++) {
+      for (let j = i + 1; j < sorted.length; j++) pairs.push(`${sorted[i]} / ${sorted[j]}`);
+    }
+  }
+  return pairs.sort();
+}
+
 if (isMain) {
   const doc = parseCardsYaml(readFileSync(YAML, "utf8"));
   const cmd = process.argv[2] || "build";
@@ -669,6 +692,12 @@ if (isMain) {
     console.log(
       `wrote tools/cards.js and app/src/content/cards.generated.ts — ` +
       `${content.cards.length} cards and ${content.rooms.length} rooms` + unreadNote(content),
+    );
+    const collisions = initialsCollisions(content.cards.map((c) => c.name));
+    console.log(
+      collisions.length
+        ? `cards sharing initials (${collisions.length}):\n` + collisions.map((p) => "  " + p).join("\n")
+        : "no cards share initials",
     );
   } else if (cmd === "check") {
     const problems = [];

@@ -44,6 +44,8 @@ function nextCommand(state: GameState): Command {
         return { type: "CHOOSE_CHARACTER", character: pending.options[0] ?? "Red" };
       case "ChoosePile":
         return { type: "CHOOSE_PILE", pile: pending.options[0] ?? "Red deck" };
+      case "ChooseOutcome":
+        return { type: "CHOOSE_OUTCOME", index: 0 };
       case "ChooseStat":
         return { type: "CHOOSE_STAT", stat: pending.options[0] ?? "Oomph" };
       case "ChooseCards":
@@ -55,6 +57,8 @@ function nextCommand(state: GameState): Command {
         const first = pending.options[0];
         return { type: "CHOOSE_DRAW", character: first?.character ?? null, count: first?.count ?? 0 };
       }
+      case "ChooseBottom":
+        return { type: "CHOOSE_CARDS", cardIds: [] };
       case "OrderCards":
         return { type: "ORDER_CARDS", cardIds: pending.cards.map((c) => c.id) };
       case "TakeReward":

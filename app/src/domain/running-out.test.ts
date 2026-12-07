@@ -14,6 +14,10 @@ import {
   resetRig,
   rig,
   room,
+  standIn,
+  standInName,
+  OOMPH_3,
+  SCRAMBLE_3,
 } from "./__fixtures__/rig";
 
 beforeEach(resetRig);
@@ -37,11 +41,11 @@ describe("Keywords: Empty deck", () => {
     const state = rig({
       phase: "Play",
       activeRoom: room("Comrade Black"),
-      Red: player({ deck: [], discard: pile("Shove", 5), hand: [card("Pry Bar")] }),
+      Red: player({ deck: [], discard: pile("Shove", 5), hand: [standIn(OOMPH_3)] }),
       Gray: player({ deck: pile("Duck Under", 4) }),
     });
     // Comrade Black is Heavy: "Whenever you play a card, Exhaust 1 from the top of your deck."
-    const { state: next, events } = must(state, free("Red", handCard(state, "Red", "Pry Bar").id));
+    const { state: next, events } = must(state, free("Red", handCard(state, "Red", standInName(OOMPH_3)).id));
     expect(next.pending).toBeNull();
     expect(next.Red.exhaust).toHaveLength(1);
     expect(next.Red.deck).toHaveLength(4);
@@ -53,7 +57,7 @@ describe("Keywords: Empty deck", () => {
     const state = rig({
       phase: "Play",
       activeRoom: room("Security Turnstile"),
-      Red: player({ deck: [], discard: pile("Shove", 5), hand: [card("Cross Punch"), card("Pry Bar"), card("Pry Bar")] }),
+      Red: player({ deck: [], discard: pile("Shove", 5), hand: [card("Cross Punch"), standIn(OOMPH_3), standIn(OOMPH_3)] }),
       Gray: player({ deck: pile("Duck Under", 4) }),
     });
     // Cross Punch: "Exhaust 1. ..." (cost 2, paid from hand)
@@ -61,18 +65,42 @@ describe("Keywords: Empty deck", () => {
       type: "PLAY_CARD",
       character: "Red",
       cardId: handCard(state, "Red", "Cross Punch").id,
-      payWith: state.Red.hand.filter((c) => c.name === "Pry Bar").map((c) => c.id),
+      payWith: state.Red.hand.filter((c) => c.name === standInName(OOMPH_3)).map((c) => c.id),
     });
     const pending = asked.pending;
     if (pending?.kind !== "ChooseExhaust") throw new Error("expected an Exhaust choice");
     expect(pending.deck).toBe(0);
-    expect(pending.options).toHaveLength(5);
+    // The 5 in the discard pile, plus the 2 Oomph 3 stand-ins that paid for Cross Punch.
+    expect(pending.options).toHaveLength(7);
     expect(eventTypes(events)).not.toContain("DISCARD_RESHUFFLED");
     const first = pending.options[0];
     if (!first) throw new Error("rig");
     const { state: next } = must(asked, { type: "EXHAUST_CARD", cardId: first.id });
     expect(next.Red.exhaust.map((c) => c.id)).toContain(first.id);
-    expect(next.Red.discard).toHaveLength(4);
+    expect(next.Red.discard).toHaveLength(6);
+  });
+
+  it("cards paid for a play land in the discard pile, so the reshuffle brings them back into the deck", () => {
+    const state = rig({
+      phase: "Play",
+      activeRoom: room("Comrade Black"),
+      Red: player({ deck: [], discard: [], hand: [card("Charge"), card("Shove"), card("Shove"), standIn(OOMPH_3)] }),
+      Gray: player({ deck: pile("Duck Under", 4) }),
+    });
+    const payers = state.Red.hand.filter((c) => c.name === "Shove");
+    // Comrade Black is Heavy: playing Charge Exhausts 1 from the top of an empty deck, so the discard pile
+    // (just the two paid Shoves) is shuffled into a new deck first.
+    const { state: next, events } = must(state, {
+      type: "PLAY_CARD",
+      character: "Red",
+      cardId: handCard(state, "Red", "Charge").id,
+      payWith: payers.map((c) => c.id),
+    });
+    expect(eventTypes(events)).toContain("DISCARD_RESHUFFLED");
+    expect(next.Red.discard).toEqual([]);
+    expect(next.Red.deck).toHaveLength(1);
+    expect(next.Red.exhaust).toHaveLength(1);
+    expect([...next.Red.deck, ...next.Red.exhaust].map((c) => c.id).sort()).toEqual(payers.map((c) => c.id).sort());
   });
 
   it("'if your discard pile is also empty, you go Down' — on a draw", () => {
@@ -138,7 +166,7 @@ describe("Keywords: Empty deck", () => {
 
 describe("Going Down", () => {
   it("'you go Down and the game is lost' — one character is enough", () => {
-    const state = goingDown([card("Pry Bar")]);
+    const state = goingDown([standIn(OOMPH_3)]);
     // Ticking Time Bomb's Flee line: Both players Exhaust 3.
     const { state: next, events } = play(state, [{ type: "END_PLAY" }]);
     expect(next.phase).toBe("GameOver");
@@ -148,11 +176,11 @@ describe("Going Down", () => {
   });
 
   it("'If one player has no cards in their hand, deck, or discard pile, you go Down' — an Exhaust takes the hand first", () => {
-    const state = goingDown([card("Pry Bar"), card("Shove")]);
+    const state = goingDown([standIn(OOMPH_3), card("Shove")]);
     // Ticking Time Bomb's Flee line, Both players Exhaust 3: both cards in hand go, then Red is out.
     const { state: next, events } = play(state, [{ type: "END_PLAY" }]);
     expect(next.Red.hand).toEqual([]);
-    expect(next.Red.exhaust.map((c) => c.name).sort()).toEqual(["Pry Bar", "Shove"]);
+    expect(next.Red.exhaust.map((c) => c.name).sort()).toEqual(["Shove", standInName(OOMPH_3)]);
     expect(eventTypes(events)).toContain("WENT_DOWN");
     expect(next.phase).toBe("GameOver");
   });
@@ -201,15 +229,15 @@ describe("Keywords: `Exhaust X` — the player picks each card", () => {
     });
 
   it("asks for a card from the hand or discard pile, or the top of the deck, one character at a time", () => {
-    const state = fleeing({ deck: pile("Shove", 3), discard: [card("Charge")], hand: [card("Coil Of Cable")] });
+    const state = fleeing({ deck: pile("Shove", 3), discard: [card("Charge")], hand: [standIn(SCRAMBLE_3)] });
     const asked = must(state, { type: "END_PLAY" }).state;
     const pending = asked.pending;
     if (pending?.kind !== "ChooseExhaust") throw new Error("expected an Exhaust choice");
     expect(pending.character).toBe("Red");
     expect(pending.remaining).toBe(1);
     expect(pending.deck).toBe(3);
-    expect(pending.options.map((c) => c.name)).toEqual(["Coil Of Cable", "Charge"]);
-    const coil = handCard(asked, "Red", "Coil Of Cable");
+    expect(pending.options.map((c) => c.name)).toEqual([standInName(SCRAMBLE_3), "Charge"]);
+    const coil = handCard(asked, "Red", standInName(SCRAMBLE_3));
     const next = must(asked, { type: "EXHAUST_CARD", cardId: coil.id }).state;
     expect(next.Red.exhaust.map((c) => c.id)).toEqual([coil.id]);
     expect(next.Red.deck).toHaveLength(3);
@@ -219,12 +247,12 @@ describe("Keywords: `Exhaust X` — the player picks each card", () => {
   });
 
   it("the top of the deck is an answer while the deck holds a card", () => {
-    const state = fleeing({ deck: pile("Shove", 3), hand: [card("Coil Of Cable")] });
+    const state = fleeing({ deck: pile("Shove", 3), hand: [standIn(SCRAMBLE_3)] });
     const asked = must(state, { type: "END_PLAY" }).state;
     const top = asked.Red.deck[0];
     const next = must(asked, { type: "EXHAUST_CARD", cardId: null }).state;
     expect(next.Red.exhaust.map((c) => c.id)).toEqual([top?.id]);
-    expect(next.Red.hand.map((c) => c.name)).toContain("Coil Of Cable");
+    expect(next.Red.hand.map((c) => c.name)).toContain(standInName(SCRAMBLE_3));
   });
 
   it("asks nothing when the deck alone holds cards", () => {
@@ -238,15 +266,15 @@ describe("Keywords: `Exhaust X` — the player picks each card", () => {
     const state = rig({
       phase: "Play",
       activeRoom: room("Comrade Black"),
-      Red: player({ deck: [], discard: [], hand: [card("Pry Bar"), card("Shove"), card("Coil Of Cable")] }),
+      Red: player({ deck: [], discard: [], hand: [standIn(OOMPH_3), card("Shove"), standIn(SCRAMBLE_3)] }),
       Gray: player({ deck: pile("Duck Under", 4) }),
     });
     // Comrade Black is Heavy: "Whenever you play a card, Exhaust 1 from the top of your deck."
-    const asked = must(state, free("Red", handCard(state, "Red", "Pry Bar").id)).state;
+    const asked = must(state, free("Red", handCard(state, "Red", standInName(OOMPH_3)).id)).state;
     const pending = asked.pending;
     if (pending?.kind !== "ChooseExhaust") throw new Error("expected an Exhaust choice");
     expect(pending.deck).toBe(0);
-    expect(pending.options.map((c) => c.name)).toEqual(["Shove", "Coil Of Cable"]);
+    expect(pending.options.map((c) => c.name)).toEqual(["Shove", standInName(SCRAMBLE_3)]);
     expect(asked.Red.down).toBe(false);
   });
 });

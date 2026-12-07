@@ -23,13 +23,17 @@ import {
   rig,
   room,
   goodStuffTurnstile,
+  standIn,
+  standInName,
+  OOMPH_3,
+  SCRAMBLE_3,
 } from "./__fixtures__/rig";
 import type { CardId, Character, Command, DomainEvent, GameState } from "./types";
 import type { Ran } from "./__fixtures__/rig";
 
 /* A vanilla card given a listener that only writes down what it heard. */
 const probe = vi.hoisted(() => ({
-  name: "Pry Bar",
+  name: "Stand-in Good Stuff 0/3/0",
   heard: [] as { event: DomainEvent; id: CardId; red: number; gray: number }[],
 }));
 
@@ -114,14 +118,14 @@ describe("a reaction resolves where its event happens", () => {
       activeRoom: goodStuffTurnstile(),
       Red: player({
         deck: pile("Shove", 4),
-        hand: [card("Crowbar"), card("Shove"), card("Shove"), card("Pry Bar")],
+        hand: [card("Crowbar"), card("Shove"), card("Shove"), standIn(OOMPH_3)],
       }),
       Gray: player({ deck: pile("Duck Under", 4) }),
     });
     const crowbar = handCard(state, "Red", "Crowbar").id;
     const [shove, payment] = state.Red.hand.filter((c) => c.name === "Shove").map((c) => c.id);
     if (!shove || !payment) throw new Error("Red is not holding two Shoves");
-    const pryBar = handCard(state, "Red", "Pry Bar").id;
+    const oomphCard = handCard(state, "Red", standInName(OOMPH_3)).id;
     const { events } = keepFirstGoodStuff(play(state, [
       { type: "PLAY_CARD", character: "Red", cardId: crowbar, payWith: [] },
       {
@@ -130,7 +134,7 @@ describe("a reaction resolves where its event happens", () => {
         cardId: shove,
         payWith: [payment],
       },
-      { type: "PLAY_CARD", character: "Red", cardId: pryBar, payWith: [] },
+      { type: "PLAY_CARD", character: "Red", cardId: oomphCard, payWith: [] },
       { type: "END_PLAY" },
     ]));
     const types = eventTypes(events);
@@ -145,12 +149,12 @@ describe("a reaction resolves where its event happens", () => {
       playZone: [coveringFire()],
       Red: player({
         deck: pile("Shove", 3),
-        hand: [card("My Head Is Quantum Spinning"), card("Coil Of Cable")],
+        hand: [card("My Head Is Quantum Spinning"), standIn(SCRAMBLE_3)],
       }),
       Gray: player({ deck: pile("Duck Under", 3) }),
     });
     const { state: next, events } = takingEveryDraw(
-      must(state, free("Red", handCard(state, "Red", "Coil Of Cable").id)),
+      must(state, free("Red", handCard(state, "Red", standInName(SCRAMBLE_3)).id)),
     );
     const types = eventTypes(events);
     expect(drawsAndLosses(events)).toEqual(["Gray: draw", "Red: exhaust"]);
@@ -167,12 +171,12 @@ describe("a reaction's consequences resolve before the next listener hears the e
       playZone: [coveringFire(), coveringFire()],
       Red: player({
         deck: [card("Shove")],
-        hand: [card("My Head Is Quantum Spinning"), card("Coil Of Cable")],
+        hand: [card("My Head Is Quantum Spinning"), standIn(SCRAMBLE_3)],
       }),
       Gray: player({ deck: pile("Duck Under", 3) }),
     });
     const { state: next, events } = takingEveryDraw(
-      must(state, free("Red", handCard(state, "Red", "Coil Of Cable").id)),
+      must(state, free("Red", handCard(state, "Red", standInName(SCRAMBLE_3)).id)),
     );
     // The first Exhaust takes Red's last deck card; the second takes the last card in hand,
     // and with nothing left Red goes Down (rulebook, Going Down).
@@ -191,11 +195,11 @@ describe("a reaction's consequences resolve before the next listener hears the e
       phase: "Play",
       activeRoom: room("Security Turnstile"),
       playZone: [coveringFire(), coveringFire()],
-      Red: player({ hand: [card("My Head Is Quantum Spinning"), card("Coil Of Cable")] }),
+      Red: player({ hand: [card("My Head Is Quantum Spinning"), standIn(SCRAMBLE_3)] }),
       Gray: player({ deck: pile("Duck Under", 3) }),
     });
     const { state: next, events } = takingEveryDraw(
-      must(state, free("Red", handCard(state, "Red", "Coil Of Cable").id)),
+      must(state, free("Red", handCard(state, "Red", standInName(SCRAMBLE_3)).id)),
     );
     expect(drawsAndLosses(events)).toEqual(["Gray: draw", "Red: exhaust", "Red: down"]);
     expect(next.Gray.hand).toHaveLength(1);
@@ -208,7 +212,7 @@ describe("Turn Start: 'Resolve effects triggered by these draws after both playe
     const state = rig({
       phase: "Turn Start",
       floorDeck: [room("Security Turnstile")],
-      Red: player({ deck: pile("Shove", 6), hand: [card(probe.name)] }),
+      Red: player({ deck: pile("Shove", 6), hand: [standIn(OOMPH_3)] }),
       Gray: player({ deck: pile("Duck Under", 6) }),
     });
     must(state, { type: "FLIP_ROOM" });
@@ -237,15 +241,15 @@ describe("playing a card is heard after the card's own effect", () => {
     const state = rig({
       phase: "Play",
       activeRoom: room("Security Turnstile"),
-      Red: player({ deck: pile("Shove", 3), hand: [card(probe.name)] }),
+      Red: player({ deck: pile("Shove", 3), hand: [standIn(OOMPH_3)] }),
       Gray: player({
         deck: pile("Duck Under", 3),
-        hand: [card("Grav Harness"), ...pile("Duck Under", 2)],
+        hand: [card("Synergy Link"), card("Duck Under")],
       }),
     });
     const played = must(
       state,
-      playPaying(state, "Gray", "Grav Harness", ["Duck Under", "Duck Under"]),
+      playPaying(state, "Gray", "Synergy Link", ["Duck Under"]),
     );
     expect(playedHeard()).toEqual([]);
     must(played.state, drawing("Gray", 1));
@@ -256,15 +260,15 @@ describe("playing a card is heard after the card's own effect", () => {
     const state = rig({
       phase: "Play",
       activeRoom: room("Security Turnstile"),
-      Red: player({ deck: pile("Shove", 3), hand: [card(probe.name)] }),
+      Red: player({ deck: pile("Shove", 3), hand: [standIn(OOMPH_3)] }),
       Gray: player({
         deck: pile("Duck Under", 3),
         hand: [card("Pack Mule"), card("Duck Under")],
       }),
     });
     const asking = must(state, playPaying(state, "Gray", "Pack Mule", ["Duck Under"])).state;
-    const pryBar = handCard(asking, "Red", probe.name);
-    const { state: next } = must(asking, { type: "CHOOSE_CARDS", cardIds: [pryBar.id] });
+    const oomphCard = handCard(asking, "Red", probe.name);
+    const { state: next } = must(asking, { type: "CHOOSE_CARDS", cardIds: [oomphCard.id] });
     expect(names(next.Gray.hand)).toEqual([probe.name]);
     expect(playedHeard()).toEqual([]);
   });
@@ -275,13 +279,13 @@ describe("playing a card is heard after the card's own effect", () => {
       activeRoom: room("Security Turnstile"),
       Red: player({ deck: pile("Shove", 3) }),
       Gray: player({
-        deck: [card(probe.name)],
-        hand: [card("Grav Harness"), ...pile("Duck Under", 2)],
+        deck: [standIn(OOMPH_3)],
+        hand: [card("Synergy Link"), card("Duck Under")],
       }),
     });
     const played = must(
       state,
-      playPaying(state, "Gray", "Grav Harness", ["Duck Under", "Duck Under"]),
+      playPaying(state, "Gray", "Synergy Link", ["Duck Under"]),
     );
     const { state: next } = must(played.state, drawing("Gray", 1));
     expect(names(next.Gray.hand)).toEqual([probe.name]);

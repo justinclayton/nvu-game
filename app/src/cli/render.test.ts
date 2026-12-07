@@ -148,3 +148,32 @@ describe("moveHint — an Exhaust", () => {
     );
   });
 });
+
+describe("renderTable — the turn header", () => {
+  const header = (s: ReturnType<typeof rig>): string => renderTable(s).split("\n")[0] ?? "";
+
+  it("shows the next turn before the flip", () => {
+    expect(header(rig({ phase: "Turn Start", turn: 20, pending: null }))).toContain("turn 21");
+  });
+
+  it("shows the flipped turn while a Turn Start Exhaust waits", () => {
+    const state = rig({
+      phase: "Turn Start",
+      turn: 21,
+      Red: player({ deck: pile("Shove", 2), hand: [card("Charge")] }),
+    });
+    const waiting = {
+      ...state,
+      pending: {
+        kind: "ChooseExhaust",
+        prompt: "Red: Exhaust 1.",
+        character: "Red",
+        options: state.Red.hand,
+        deck: 2,
+        remaining: 1,
+        source: null,
+      },
+    } as const;
+    expect(header(waiting)).toContain("turn 21");
+  });
+});

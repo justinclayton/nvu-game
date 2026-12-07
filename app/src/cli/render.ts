@@ -154,9 +154,9 @@ export function renderTable(state: GameState): string {
   const lines: string[] = [];
   // Turn Start sits between turns with the just-ended turn's number still on
   // the state (the engine bumps it at the next flip, not here) — show the
-  // turn it is about to start instead. Once the flip has revealed the rooms,
-  // the number is already the new turn's.
-  const beforeFlip = state.phase === "Turn Start" && state.pending?.kind !== "ChooseRoom";
+  // turn it is about to start instead. Once the flip has started, anything it
+  // waits on (a Turn Start Exhaust, the room choice) is under the new number.
+  const beforeFlip = state.phase === "Turn Start" && state.pending === null;
   const turn = beforeFlip ? state.turn + 1 : state.turn;
   lines.push(
     `${floorName(state.floor)} · turn ${String(turn)} · ${state.phase}` +

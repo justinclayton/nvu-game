@@ -196,6 +196,11 @@ export function moveHint(state: GameState): string {
       case "ChoosePile":
         lines.push(`choose <Pile> — one of: ${pending.options.join(", ")}`);
         break;
+      case "ChooseOutcome":
+        lines.push(
+          `choose <n> — one of: ${pending.options.map((o, i) => `${String(i + 1)}) ${o}`).join(" ")}`,
+        );
+        break;
       case "ChooseStat":
         lines.push(`choose <Stat> — one of: ${pending.options.join(", ")}`);
         break;

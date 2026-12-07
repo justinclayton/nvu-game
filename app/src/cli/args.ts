@@ -82,6 +82,7 @@ export const USAGE = `North vs Up — the CLI. The same rules engine as the web 
   bin/nvu play choose Turret [Shaft Drone]             CHOOSE_ROOM: enter one, the rest to the bottom in this order
   bin/nvu play choose Red                              CHOOSE_CHARACTER
   bin/nvu play choose Floor deck                       CHOOSE_PILE
+  bin/nvu play choose 2                                CHOOSE_OUTCOME: which met challenge resolves next
   bin/nvu play choose Rope Flare | play choose none     CHOOSE_CARDS
   bin/nvu play choose 2 | play choose Red 1 | play choose none   CHOOSE_DRAW: a "you may draw" (none declines)
   bin/nvu play choose deck | play choose discard Shove   EXHAUST_CARD: one card for an Exhaust

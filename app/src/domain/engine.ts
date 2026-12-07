@@ -112,6 +112,7 @@ export function validate(state: GameState, command: Command): Rejection | null {
     case "CHOOSE_CHARACTER":
     case "CHOOSE_PILE":
     case "CHOOSE_STAT":
+    case "CHOOSE_OUTCOME":
     case "CHOOSE_CARDS":
     case "CHOOSE_DRAW":
     case "ORDER_CARDS":
@@ -191,6 +192,12 @@ function validateAnswer(pending: Pending, command: Command): Rejection | null {
       return pending.options.includes(command.pile)
         ? null
         : reject("NotAnOption", `${command.pile} is not one of the options.`);
+
+    case "CHOOSE_OUTCOME":
+      if (pending.kind !== "ChooseOutcome") return waiting;
+      return Number.isInteger(command.index) && command.index >= 0 && command.index < pending.options.length
+        ? null
+        : reject("NotAnOption", `${String(command.index + 1)} is not one of the outcomes.`);
 
     case "CHOOSE_STAT":
       if (pending.kind !== "ChooseStat") return waiting;
@@ -366,6 +373,8 @@ function apply(state: GameState, command: Command, run: Run): GameState {
       return answerPile(state, command.pile, run);
     case "CHOOSE_STAT":
       return answerStat(state, command.stat, run);
+    case "CHOOSE_OUTCOME":
+      return answerOutcome(state, command.index, run);
     case "CHOOSE_CARDS":
       return answerCards(state, command.cardIds, "cards", run);
     case "CHOOSE_DRAW":
@@ -982,6 +991,7 @@ interface RoomOutcome {
   readonly cleared: boolean;
   readonly ascends: boolean;
   readonly effects: readonly RoomEffect[];
+  readonly waiting: readonly Threshold[];
 }
 
 /**
@@ -999,7 +1009,7 @@ function roomOutcome(state: GameState, room: Room): RoomOutcome {
   if (met.length === 0) {
     // Each Turn, Outcome: if no challenge is met, the characters Flee. Resolve the Flee line.
     // A room with no Flee line of its own Flees empty-handed, and does not Clear.
-    return { met, cleared: room.flee.clears, ascends: false, effects: room.flee.effects };
+    return { met, cleared: room.flee.clears, ascends: false, effects: room.flee.effects, waiting: [] };
   }
   // A line that says "Flee this room for free" cannot un-Clear a room another
   // met challenge Cleared: Outcome's first sentence is that any met challenge Clears it.
@@ -1007,7 +1017,8 @@ function roomOutcome(state: GameState, room: Room): RoomOutcome {
     met,
     cleared: met.some((t) => t.clears),
     ascends: met.some((t) => t.ascends),
-    effects: met.flatMap((t) => t.effects),
+    effects: [],
+    waiting: met.filter((t) => t.effects.length > 0),
   };
 }
 
@@ -1035,6 +1046,7 @@ function endPlay(state: GameState, run: Run): GameState {
     ...s,
     resolution: {
       effects: outcome.effects,
+      waiting: outcome.waiting,
       roomEnded: outcome.cleared ? "Cleared" : "Fled",
       room,
       ascends: outcome.ascends,
@@ -1083,6 +1095,21 @@ function playEndEffects(state: GameState, run: Run): GameState {
     if (s.phase === "GameOver") return s;
   }
   return offerQueuedQuestion(s);
+}
+
+/** Moves one waiting threshold's effects into the resolving list. */
+function startOutcome(state: GameState, index: number): GameState {
+  const resolution = state.resolution;
+  const chosen = resolution?.waiting[index];
+  if (!resolution || !chosen) throw new CorruptStateError("No outcome is waiting to resolve.");
+  return {
+    ...state,
+    resolution: {
+      ...resolution,
+      effects: chosen.effects,
+      waiting: resolution.waiting.filter((_, i) => i !== index),
+    },
+  };
 }
 
 const withEffects = (state: GameState, effects: readonly RoomEffect[]): GameState =>
@@ -1164,7 +1191,20 @@ function drain(state: GameState, run: Run): GameState {
     const resolution = s.resolution;
     if (!resolution) return s;
     const head = resolution.effects[0];
-    if (!head) return finishTurn(s, run);
+    if (!head) {
+      const [next, ...others] = resolution.waiting;
+      if (!next) return finishTurn(s, run);
+      if (others.every((t) => t.outcome === next.outcome)) {
+        s = startOutcome(s, 0);
+        continue;
+      }
+      const options = resolution.waiting.map((t) => t.outcome);
+      const list = options.map((o, i) => `${String(i + 1)}) ${o}`).join(" ");
+      return {
+        ...s,
+        pending: { kind: "ChooseOutcome", prompt: `Which outcome resolves next: ${list}?`, options, source: null },
+      };
+    }
     const rest = resolution.effects.slice(1);
 
     if (head.type === "TakeGoodStuff" && head.who === "both") {
@@ -1483,6 +1523,13 @@ function answerPile(state: GameState, pile: Pile, run: Run): GameState {
   }
   if (!pending.source) throw new CorruptStateError("No card is waiting on a pile answer.");
   return runChoice(state, { kind: "pile", tag: pending.source.tag, pile }, run);
+}
+
+function answerOutcome(state: GameState, index: number, run: Run): GameState {
+  if (state.pending?.kind !== "ChooseOutcome") {
+    throw new CorruptStateError("Answered an outcome choice that was not being asked.");
+  }
+  return drain(startOutcome({ ...state, pending: null }, index), run);
 }
 
 function answerStat(state: GameState, stat: Stat, run: Run): GameState {

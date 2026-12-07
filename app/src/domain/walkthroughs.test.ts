@@ -13,6 +13,7 @@ import {
   free,
   goingDown,
   levelUpThrough,
+  outcomesInOrder,
   must,
   pile,
   play,
@@ -166,7 +167,7 @@ describe("walkthrough 6 — a Room's Challenge reads the shared pool, not either
     ]);
     expect(statPool(played.state)).toEqual({ oomph: 9, scramble: 9 });
 
-    const { state: cleared, events } = play(played.state, [{ type: "END_PLAY" }]);
+    const { state: cleared, events } = outcomesInOrder(play(played.state, [{ type: "END_PLAY" }]));
     expect(eventTypes(events).filter((t) => t === "THRESHOLD_MET")).toHaveLength(2);
     expect(eventTypes(events)).toContain("ROOM_CLEARED");
     expect(eventTypes(events)).not.toContain("ROOM_FLED");

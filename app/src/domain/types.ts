@@ -285,6 +285,14 @@ export type Pending =
       readonly source: PendingSource | null;
     }
   | {
+      /** More than one met challenge has an outcome to resolve: the team picks which goes next. */
+      readonly kind: "ChooseOutcome";
+      readonly prompt: string;
+      /** The printed outcome text of each waiting challenge, in printed order. */
+      readonly options: readonly string[];
+      readonly source: null;
+    }
+  | {
       readonly kind: "ChooseStat";
       readonly prompt: string;
       readonly character: Character;
@@ -400,6 +408,8 @@ export type Pending =
  */
 export interface Resolution {
   readonly effects: readonly RoomEffect[];
+  /** Met thresholds whose effects have not started resolving; the team picks the order. */
+  readonly waiting: readonly Threshold[];
   /** How the room ended. */
   readonly roomEnded: "Cleared" | "Fled";
   /** The room that ended, so Cleanup can put a Fled one on the bottom of the Floor deck. */
@@ -469,6 +479,8 @@ export type Command =
   | { readonly type: "CHOOSE_CHARACTER"; readonly character: Character }
   | { readonly type: "CHOOSE_PILE"; readonly pile: Pile }
   | { readonly type: "CHOOSE_STAT"; readonly stat: Stat }
+  /** Answers a `ChooseOutcome`: the 0-based index of the outcome that resolves next. */
+  | { readonly type: "CHOOSE_OUTCOME"; readonly index: number }
   | { readonly type: "CHOOSE_CARDS"; readonly cardIds: readonly (CardId | RoomId)[] }
   | {
       /** One of the draws on offer, or `{ character: null, count: 0 }` to draw nothing. */

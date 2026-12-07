@@ -226,6 +226,20 @@ function buildChoose(state: GameState, action: Extract<PlayAction, { kind: "choo
     return { type: "CHOOSE_PILE", pile: only };
   }
 
+  if (pending.kind === "ChooseOutcome") {
+    const typed = action.names.join(" ").trim();
+    const listed = pending.options.map((o, i) => `${String(i + 1)}) ${o}`).join(" ");
+    const refuse = () => new MoveRefused(`Choose one of: ${listed}`);
+    if (/^\d+$/.test(typed)) {
+      const index = Number(typed) - 1;
+      if (index < 0 || index >= pending.options.length) throw refuse();
+      return { type: "CHOOSE_OUTCOME", index };
+    }
+    const index = pending.options.findIndex((o) => o.toLowerCase() === typed.toLowerCase());
+    if (index < 0) throw refuse();
+    return { type: "CHOOSE_OUTCOME", index };
+  }
+
   if (pending.kind === "ChooseStat") {
     const [only, ...extra] = action.names;
     if (only === undefined || extra.length > 0) {

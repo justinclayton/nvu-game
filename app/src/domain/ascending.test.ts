@@ -7,6 +7,7 @@ import {
   card,
   eventTypes,
   levelUpThrough,
+  outcomesInOrder,
   must,
   pile,
   play,
@@ -126,7 +127,7 @@ describe("Ascending, the reward comes from the outcome", () => {
       ...state.Gray.hand.map((c) => ({ type: "PLAY_CARD" as const, character: "Gray" as const, cardId: c.id, payWith: [] })),
       { type: "END_PLAY" },
     ]);
-    const rewarded = levelUpThrough(played, false);
+    const rewarded = levelUpThrough(outcomesInOrder(played), false);
     expect(eventTypes(rewarded.events).filter((t) => t === "REWARD_REVEALED")).toHaveLength(2);
 
     const redOffer = rewarded.state.pending;

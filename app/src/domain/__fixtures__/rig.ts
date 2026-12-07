@@ -273,6 +273,18 @@ export function levelUpThrough(ran: Ran, take: boolean | null): Ran {
   }
 }
 
+/** Answer every "which outcome resolves next" question with the first one listed, so printed order. */
+export function outcomesInOrder(ran: Ran): Ran {
+  let s = ran.state;
+  const events = [...ran.events];
+  while (s.pending?.kind === "ChooseOutcome") {
+    const next = must(s, { type: "CHOOSE_OUTCOME", index: 0 });
+    s = next.state;
+    events.push(...next.events);
+  }
+  return { state: s, events };
+}
+
 /**
  * Answer every Exhaust the run is waiting on with the top of the deck, or
  * with the first card offered once the deck is empty, for a test about

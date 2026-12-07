@@ -12,7 +12,9 @@ import {
   handCard,
   ids,
   keepFirstGoodStuff,
+  exhaustFromDeck,
   levelUpThrough,
+  outcomesInOrder,
   must,
   pile,
   play,
@@ -28,6 +30,7 @@ import {
   standInName,
   OOMPH_3,
   SCRAMBLE_3,
+  type Ran,
   type StandInSpec,
 } from "./__fixtures__/rig";
 import type { CardId, Challenge, Command, GameState, PlayerState, Room, Threshold } from "./types";
@@ -1040,7 +1043,7 @@ describe("Room kinds: Room and Stairwell", () => {
     const grayPool = state.pools.Gray;
     const r = ids(state, "Red");
     const g = ids(state, "Gray");
-    const { state: afterPlay, events } = play(state, [
+    const { state: afterPlay, events } = outcomesInOrder(play(state, [
       {
         type: "PLAY_CARD",
         character: "Red",
@@ -1056,7 +1059,7 @@ describe("Room kinds: Room and Stairwell", () => {
       },
       playFree("Gray", g[3] as CardId),
       { type: "END_PLAY" },
-    ]);
+    ]));
     expect(events.filter((e) => e.type === "THRESHOLD_MET")).toHaveLength(2);
     // Each challenge names its own character directly, so no ChooseCharacter
     // is asked — Red's reveal comes first, in printed order.
@@ -1720,5 +1723,88 @@ describe("Rules 0.2.5: Good Stuff and card rewards come as a spread of 3", () =>
       expect(next.pending).toBeNull();
       expect(next.pools.Red.map((c) => c.id)).toEqual([second.id]);
     });
+  });
+});
+
+describe("Outcome: the team orders the challenges it met", () => {
+  const line = (
+    scramble: number,
+    outcome: string,
+    effects: Threshold["effects"],
+  ): Challenge => ({
+    thresholds: [
+      {
+        requires: { oomph: 0, scramble },
+        outcome,
+        clears: true,
+        fleeFree: false,
+        ascends: false,
+        effects,
+      },
+    ],
+  });
+  const exhaust = line(1, "Both players Exhaust 1.", [{ type: "ExhaustFromDeck", who: "both", amount: 1 }]);
+  const levelUp = line(2, "Red Levels Up.", [{ type: "LevelUp", who: "Red" }]);
+
+  const endedWith = (challenges: readonly Challenge[]): Ran => {
+    const state = rig({
+      phase: "Play",
+      activeRoom: fixtureRoom(challenges),
+      Red: player({ deck: pile("Shove", 5) }),
+      Gray: player({
+        deck: pile("Duck Under", 5),
+        hand: [standIn(SCRAMBLE_3)],
+      }),
+    });
+    return play(
+      { ...state, thisTurn: state.thisTurn },
+      [playFree("Gray", ids(state, "Gray")[0] as CardId), { type: "END_PLAY" }],
+    );
+  };
+
+  it("asks which resolves next when two challenges with different outcomes are met", () => {
+    const { state } = endedWith([exhaust, levelUp]);
+    expect(state.pending?.kind).toBe("ChooseOutcome");
+    if (state.pending?.kind !== "ChooseOutcome") return;
+    expect(state.pending.options).toEqual(["Both players Exhaust 1.", "Red Levels Up."]);
+    expect(state.pending.prompt).toBe(
+      "Which outcome resolves next: 1) Both players Exhaust 1. 2) Red Levels Up.?",
+    );
+  });
+
+  it("resolves the chosen outcome first, then the other without asking", () => {
+    const asked = endedWith([exhaust, levelUp]).state;
+    const second = must(asked, { type: "CHOOSE_OUTCOME", index: 1 });
+    expect(second.state.pending?.kind).toBe("TakeReward");
+    expect(eventTypes(second.events)).not.toContain("CARD_EXHAUSTED");
+
+    const done = outcomesInOrder(exhaustFromDeck(levelUpThrough(second, false)));
+    const types = eventTypes([...second.events, ...done.events.slice(second.events.length)]);
+    expect(types.indexOf("REWARD_REVEALED")).toBeLessThan(types.indexOf("CARD_EXHAUSTED"));
+    expect(done.state.phase).toBe("Turn Start");
+  });
+
+  it("resolves in printed order when the first is chosen", () => {
+    const asked = endedWith([exhaust, levelUp]).state;
+    const first = exhaustFromDeck(must(asked, { type: "CHOOSE_OUTCOME", index: 0 }));
+    expect(eventTypes(first.events)).toContain("CARD_EXHAUSTED");
+    expect(first.state.pending?.kind).toBe("TakeReward");
+  });
+
+  it("does not ask when only one challenge is met", () => {
+    const { state } = endedWith([exhaust, line(9, "Red Levels Up.", [{ type: "LevelUp", who: "Red" }])]);
+    expect(state.pending?.kind).not.toBe("ChooseOutcome");
+  });
+
+  it("does not ask when the met outcomes read the same", () => {
+    const twin = line(2, "Both players Exhaust 1.", [{ type: "ExhaustFromDeck", who: "both", amount: 1 }]);
+    const { state } = endedWith([exhaust, twin]);
+    expect(state.pending?.kind).not.toBe("ChooseOutcome");
+  });
+
+  it("leaves a met challenge with no effects out of the choice", () => {
+    const empty = line(2, "Nothing happens.", []);
+    const { state } = endedWith([exhaust, empty]);
+    expect(state.pending?.kind).not.toBe("ChooseOutcome");
   });
 });

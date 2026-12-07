@@ -71,6 +71,8 @@ function answers(pending: Pending): readonly Command[] {
       return pending.options.map((character) => ({ type: "CHOOSE_CHARACTER", character }));
     case "ChoosePile":
       return pending.options.map((pile) => ({ type: "CHOOSE_PILE", pile }));
+    case "ChooseOutcome":
+      return pending.options.map((_, index) => ({ type: "CHOOSE_OUTCOME", index }));
     case "ChooseStat":
       return pending.options.map((stat) => ({ type: "CHOOSE_STAT", stat }));
     case "ChooseCards": {

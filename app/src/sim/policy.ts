@@ -415,6 +415,11 @@ function choosePending(state: GameState, legal: readonly Command[]): Command {
     if (found) return found;
   }
 
+  if (pending.kind === "ChooseOutcome") {
+    const first = legal.find((c) => c.type === "CHOOSE_OUTCOME" && c.index === 0);
+    if (first) return first;
+  }
+
   if (pending.kind === "ChoosePile") {
     const wanted = pending.options.includes("Floor deck") ? "Floor deck" : pending.options[0];
     const found = legal.find((c) => c.type === "CHOOSE_PILE" && c.pile === wanted);

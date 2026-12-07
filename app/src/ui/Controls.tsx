@@ -166,6 +166,25 @@ function PendingChoice({ state, dispatch, inspected, onInspect }: Props) {
         </div>
       );
 
+    case "ChooseOutcome":
+      return (
+        <div className="controls controls--pending">
+          <p className="controls__prompt">{pending.prompt}</p>
+          {pending.options.map((text, index) => (
+            <button
+              key={`${String(index)}:${text}`}
+              type="button"
+              className="button button--primary"
+              onClick={() => {
+                dispatch({ type: "CHOOSE_OUTCOME", index });
+              }}
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+      );
+
     case "ChooseStat":
       return (
         <div className="controls controls--pending">

@@ -12,7 +12,7 @@
  */
 var NVU_CARDS = {
   meta: {"version":"C68","updated":"2026-10-03"},
-  rulesVersion: "R42",
+  rulesVersion: "R43",
   cardsVersion: "C68",
   cardListId: "ded4e14a68f5",
   cards: [

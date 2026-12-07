@@ -1,6 +1,6 @@
 # *North vs Up*: Rulebook
 
-Rules version: R42
+Rules version: R43
 
 ---
 
@@ -64,6 +64,8 @@ In the middle of the table:
 
 ---
 ## Each Turn
+
+If two or more effects would resolve at the same time, choose the order they resolve in.
 
 ### 1. Start of Turn
 

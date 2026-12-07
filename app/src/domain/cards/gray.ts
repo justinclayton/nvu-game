@@ -228,9 +228,9 @@ export const GRAY: Registry = {
 
   "Quick Vault": {
     onPlay(state, ctx) {
-      return ask(state, drawQuestion(ctx, "quick-vault", "Draw up to 2 cards?", ctx.character, 2));
+      const events: DomainEvent[] = [];
+      return done(drawCards(state, ctx.character, 2, events), events);
     },
-    onChoice: (answer, state) => drawnAs(answer, state),
   },
 
   "Hack the Doors": peek(3),

@@ -126,13 +126,13 @@ describe("a 'you may draw' question", () => {
   const labels = () => screen.getAllByRole("button").map((b) => b.textContent);
 
   it("offers the draw and a way to decline", () => {
-    ask("stim-pack-draw");
+    ask("synergy-link-draw");
     expect(labels()).toEqual(expect.arrayContaining(["Draw 1", "Don't draw"]));
     expect(labels()).not.toContain("Draw 2");
   });
 
   it("offers 0, 1 or 2 for 'up to 2'", () => {
-    ask("momentum-shift-draw");
+    ask("synergy-link-draw-two");
     expect(labels()).toEqual(expect.arrayContaining(["Draw 1", "Draw 2", "Don't draw"]));
   });
 
@@ -142,7 +142,7 @@ describe("a 'you may draw' question", () => {
   });
 
   it("declining leaves the hand as it was and clears the question", () => {
-    const state = buildFixture("stim-pack-draw");
+    const state = buildFixture("synergy-link-draw");
     if (!state) throw new Error("no fixture");
     const own = createSessionFrom(state);
     act(() => {
@@ -150,7 +150,7 @@ describe("a 'you may draw' question", () => {
     });
     fireEvent.click(screen.getAllByRole("button", { name: "Don't draw" })[0] as HTMLElement);
     expect(own.getState().state.pending).toBeNull();
-    expect(own.getState().state.Red.hand).toHaveLength(3);
+    expect(own.getState().state.Gray.hand).toHaveLength(0);
   });
 });
 

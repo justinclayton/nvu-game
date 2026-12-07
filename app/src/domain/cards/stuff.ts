@@ -27,7 +27,6 @@ import {
   ask,
   done,
   drawnAs,
-  drawQuestion,
   nothing,
   source,
   type BehaviourContext,
@@ -49,14 +48,10 @@ function healCardsAsk(state: GameState, ctx: BehaviourContext, target: Character
   };
 }
 
-/** Emergency Breaker's second question: the partner takes or leaves the draw. */
-function partnerDraw(ctx: BehaviourContext): Pending {
-  return drawQuestion(
-    ctx,
-    "emergency-breaker-draw",
-    `${other(ctx.character)}: draw 1 card?`,
-    other(ctx.character),
-  );
+function partnerDraw(state: GameState, ctx: BehaviourContext, events: DomainEvent[]): GameState {
+  return playerOf(state, other(ctx.character)).down
+    ? state
+    : drawCards(state, other(ctx.character), 1, events);
 }
 
 export const STUFF: Registry = {
@@ -142,16 +137,17 @@ export const STUFF: Registry = {
 
   /* The next card either character plays, and gone when the Play phase ends. */
   "Overcharged Battery": {
-    onPlay(state) {
-      return done(grantFreePlay(state));
+    onPlay(state, ctx) {
+      const events: DomainEvent[] = [];
+      return done(grantFreePlay(drawCards(state, ctx.character, 1, events)), events);
     },
   },
 
   "Stim Pack": {
     onPlay(state, ctx) {
-      return ask(state, drawQuestion(ctx, "stim-pack", "Draw 1 card?", ctx.character));
+      const events: DomainEvent[] = [];
+      return done(drawCards(state, ctx.character, 3, events), events);
     },
-    onChoice: (answer, state) => drawnAs(answer, state),
   },
 
   "High-Frequency Scanner": {
@@ -202,9 +198,7 @@ export const STUFF: Registry = {
     },
   },
 
-  /* The bonus does not depend on the draw, so it is banked before the question.
-   *
-   * Pocket Dynamo counts as the card "you" played, so this fires off the
+  /* Pocket Dynamo counts as the card "you" played, so this fires off the
    * partner's play whether it landed before this card or lands afterwards —
    * the same look-back-then-listen shape as Crowbar, above. */
   "Pocket Dynamo": {
@@ -219,9 +213,9 @@ export const STUFF: Registry = {
           1,
         );
       }
-      return ask(s, drawQuestion(ctx, "pocket-dynamo", "Draw 1 card?", ctx.character));
+      const events: DomainEvent[] = [];
+      return done(drawCards(s, ctx.character, 1, events), events);
     },
-    onChoice: (answer, state) => drawnAs(answer, state),
     onEvent(event, state, ctx) {
       if (ctx.zone !== "playZone") return nothing(state);
       if (event.type !== "CARD_PLAYED" || event.character !== other(ctx.character)) {
@@ -239,37 +233,27 @@ export const STUFF: Registry = {
     },
   },
 
-  /* Only the draw is optional: the card goes back on top whether or not any was drawn. */
   "Salvaged Blueprint": {
     onPlay(state, ctx) {
+      const events: DomainEvent[] = [];
+      const s = drawCards(state, ctx.character, 2, events);
+      const hand = playerOf(s, ctx.character).hand;
+      if (s.phase === "GameOver" || hand.length === 0) return done(s, events);
       return ask(
-        state,
-        drawQuestion(ctx, "salvaged-blueprint-draw", "Draw up to 2 cards?", ctx.character, 2),
+        s,
+        {
+          kind: "ChooseCards",
+          prompt: "Place which card from your hand on top of your deck?",
+          character: ctx.character,
+          options: hand,
+          count: 1,
+          optional: false,
+          source: source(ctx, "salvaged-blueprint"),
+        },
+        events,
       );
     },
     onChoice(answer, state, ctx) {
-      if (answer.kind === "draw") {
-        const events: DomainEvent[] = [];
-        const s =
-          answer.character === null
-            ? state
-            : drawCards(state, answer.character, answer.count, events);
-        const hand = playerOf(s, ctx.character).hand;
-        if (s.phase === "GameOver" || hand.length === 0) return done(s, events);
-        return ask(
-          s,
-          {
-            kind: "ChooseCards",
-            prompt: "Place which card from your hand on top of your deck?",
-            character: ctx.character,
-            options: hand,
-            count: 1,
-            optional: false,
-            source: source(ctx, "salvaged-blueprint"),
-          },
-          events,
-        );
-      }
       if (answer.kind !== "cards") return nothing(state);
       const chosen = answer.cards[0];
       if (!chosen) return nothing(state);
@@ -281,15 +265,12 @@ export const STUFF: Registry = {
     },
   },
 
-  /* The Scrap is required whenever the hand isn't empty; the partner's draw is the
-   * partner's to take or leave, either way. */
   "Emergency Breaker": {
     onPlay(state, ctx) {
       const hand = playerOf(state, ctx.character).hand;
       if (hand.length === 0) {
-        return playerOf(state, other(ctx.character)).down
-          ? nothing(state)
-          : ask(state, partnerDraw(ctx));
+        const events: DomainEvent[] = [];
+        return done(partnerDraw(state, ctx, events), events);
       }
       return ask(state, {
         kind: "ChooseCards",
@@ -302,7 +283,6 @@ export const STUFF: Registry = {
       });
     },
     onChoice(answer, state, ctx) {
-      if (answer.kind === "draw") return drawnAs(answer, state);
       if (answer.kind !== "cards") return nothing(state);
       const chosen = answer.cards[0];
       const events: DomainEvent[] = [];
@@ -311,8 +291,7 @@ export const STUFF: Registry = {
         const lifted = takeFrom(s, ctx.character, "hand", [chosen]);
         s = scrap(lifted, ctx.character, chosen, events);
       }
-      if (playerOf(s, other(ctx.character)).down) return done(s, events);
-      return ask(s, partnerDraw(ctx), events);
+      return done(partnerDraw(s, ctx, events), events);
     },
   },
 

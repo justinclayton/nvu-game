@@ -73,35 +73,21 @@ function sharingIsCaring(): GameState {
   return must(state, { type: "PLAY_CARD", character: "Gray", cardId: sharing.id, payWith: [] }).state;
 }
 
-/** A pending `ChooseDraw` for one: Stim Pack's "you may draw 1 card". */
-function stimPackDraw(): GameState {
+/** A pending `ChooseDraw`: Synergy Link's "you may draw 1 card", plus 1 more once Red has played. */
+function synergyLinkDraw(redPlayed: boolean): GameState {
   const state = rig({
     phase: "Play",
     activeRoom: room(CLEARED_ROOM),
-    Red: player({ deck: pile("Shove", 4), hand: [card("Stim Pack"), ...pile("Shove", 4)] }),
-    Gray: player({ deck: pile("Duck Under", 6), hand: pile("Duck Under", 3) }),
+    Red: player({ deck: pile("Shove", 4), hand: redPlayed ? [standIn(SCRAMBLE_3)] : [] }),
+    Gray: player({ deck: pile("Duck Under", 6), hand: [card("Synergy Link"), card("Duck Under")] }),
   });
-  const [stim, payment] = state.Red.hand;
-  if (!stim || !payment) throw new Error("rig");
-  return must(state, { type: "PLAY_CARD", character: "Red", cardId: stim.id, payWith: [payment.id] }).state;
-}
-
-/** A pending `ChooseDraw` for up to two: Momentum Shift's "you may draw up to 2 cards". */
-function momentumShiftDraw(): GameState {
-  const state = rig({
-    phase: "Play",
-    activeRoom: room(CLEARED_ROOM),
-    Red: player({ deck: pile("Shove", 4), hand: [card("Momentum Shift"), ...pile("Shove", 3)] }),
-    Gray: player({ deck: pile("Duck Under", 6), hand: pile("Duck Under", 3) }),
-  });
-  const shift = state.Red.hand[0];
-  if (!shift) throw new Error("rig");
-  return must(state, {
-    type: "PLAY_CARD",
-    character: "Red",
-    cardId: shift.id,
-    payWith: state.Red.hand.slice(1, 2).map((c) => c.id),
-  }).state;
+  const [red] = state.Red.hand;
+  const ready = red
+    ? must(state, { type: "PLAY_CARD", character: "Red", cardId: red.id, payWith: [] }).state
+    : state;
+  const [link, payment] = ready.Gray.hand;
+  if (!link || !payment) throw new Error("rig");
+  return must(ready, { type: "PLAY_CARD", character: "Gray", cardId: link.id, payWith: [payment.id] }).state;
 }
 
 /** A pending `ChooseCards`: Automated Defense Turret asks Gray whether to Scrap a card. */
@@ -374,14 +360,14 @@ export const FIXTURES: readonly Fixture[] = [
     build: stable(sharingIsCaring),
   },
   {
-    name: "stim-pack-draw",
-    description: "Stim Pack's 'you may draw 1 card' pending a ChooseDraw answer.",
-    build: stable(stimPackDraw),
+    name: "synergy-link-draw",
+    description: "Synergy Link's 'you may draw 1 card' pending a ChooseDraw answer.",
+    build: stable(() => synergyLinkDraw(false)),
   },
   {
-    name: "momentum-shift-draw",
-    description: "Momentum Shift's 'you may draw up to 2 cards' pending a ChooseDraw answer.",
-    build: stable(momentumShiftDraw),
+    name: "synergy-link-draw-two",
+    description: "Synergy Link after Red has played: 'you may draw up to 2 cards' pending a ChooseDraw answer.",
+    build: stable(() => synergyLinkDraw(true)),
   },
   {
     name: "choose-cards",

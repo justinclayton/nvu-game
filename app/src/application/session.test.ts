@@ -119,37 +119,37 @@ describe("undo", () => {
 });
 
 describe("a \"you may draw\" question", () => {
-  const stimPack = () => {
+  const synergyLink = () => {
     const state = rig({
       phase: "Play",
       activeRoom: room("Security Turnstile"),
-      Red: player({ deck: pile("Shove", 3), hand: [card("Stim Pack"), card("Shove")] }),
-      Gray: player({ deck: pile("Duck Under", 4) }),
+      Red: player({ deck: pile("Shove", 3) }),
+      Gray: player({ deck: pile("Duck Under", 4), hand: [card("Synergy Link"), card("Duck Under")] }),
     });
     const session = createSessionFrom(state);
-    const [stim, payment] = state.Red.hand;
-    if (!stim || !payment) throw new Error("rig");
-    session.getState().dispatch({ type: "PLAY_CARD", character: "Red", cardId: stim.id, payWith: [payment.id] });
+    const [link, payment] = state.Gray.hand;
+    if (!link || !payment) throw new Error("rig");
+    session.getState().dispatch({ type: "PLAY_CARD", character: "Gray", cardId: link.id, payWith: [payment.id] });
     return session;
   };
 
   it("can be declined, and the decline can be taken back", () => {
-    const session = stimPack();
+    const session = synergyLink();
     const asked = session.getState().state;
     expect(asked.pending?.kind).toBe("ChooseDraw");
 
     session.getState().dispatch({ type: "CHOOSE_DRAW", character: null, count: 0 });
     expect(session.getState().state.pending).toBeNull();
-    expect(session.getState().state.Red.hand).toHaveLength(0);
+    expect(session.getState().state.Gray.hand).toHaveLength(0);
 
     expect(session.getState().undo()).toBe(true);
     expect(session.getState().state).toEqual(asked);
   });
 
   it("cannot be taken back once the card is drawn", () => {
-    const session = stimPack();
-    session.getState().dispatch({ type: "CHOOSE_DRAW", character: "Red", count: 1 });
-    expect(session.getState().state.Red.hand).toHaveLength(1);
+    const session = synergyLink();
+    session.getState().dispatch({ type: "CHOOSE_DRAW", character: "Gray", count: 1 });
+    expect(session.getState().state.Gray.hand).toHaveLength(1);
     expect(session.getState().undo()).toBe(false);
   });
 });

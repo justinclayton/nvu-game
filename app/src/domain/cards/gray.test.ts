@@ -109,11 +109,12 @@ describe("Catch Your Breath — 'At the end of the Play phase, if this was the o
   });
 });
 
-describe("Quick Vault — 'You may draw 2 cards'", () => {
-  it("draws up to 2", () => {
+describe("Quick Vault — 'Draw 2 cards'", () => {
+  it("draws 2 with no question", () => {
     const state = playing({ Gray: player({ deck: pile("Duck Under", 4), hand: [card("Quick Vault")] }) });
-    const asked = must(state, free("Gray", handCard(state, "Gray", "Quick Vault").id));
-    const { state: next } = must(asked.state, drawing("Gray", 2));
+    const { state: next, events } = must(state, free("Gray", handCard(state, "Gray", "Quick Vault").id));
+    expect(events.filter((e) => e.type === "CARD_DRAWN")).toHaveLength(2);
+    expect(next.pending).toBeNull();
     expect(next.Gray.deck).toHaveLength(2);
     expect(next.Gray.hand).toHaveLength(2);
   });

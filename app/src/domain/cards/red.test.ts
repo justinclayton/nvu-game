@@ -166,7 +166,7 @@ describe("Cross Punch — 'Exhaust 1. If a Scramble card was already played this
   });
 });
 
-describe("Tag Team — 'If Gray played a card this turn, both players may draw 1 card'", () => {
+describe("Tag Team — 'If Gray played a card this turn, both players draw 1 card'", () => {
   it("draws nothing while Gray has played nothing", () => {
     const state = playing({
       Red: player({ deck: pile("Shove", 4), hand: [card("Tag Team"), card("Shove")] }),
@@ -183,46 +183,28 @@ describe("Tag Team — 'If Gray played a card this turn, both players may draw 1
     expect(next.Red.deck).toHaveLength(4);
   });
 
-  it("draws a card once Gray has played, if you take it", () => {
+  it("has both players draw 1 once Gray has played, with no question", () => {
     const state = playing({
       Red: player({ deck: pile("Shove", 4), hand: [card("Tag Team"), card("Shove")] }),
       Gray: player({ deck: pile("Duck Under", 4), hand: [standIn(SCRAMBLE_3)] }),
     });
     const played = play(state, [free("Gray", ids(state, "Gray")[0] as CardId)]);
-    const hand = ids(played.state, "Red");
-    const asked = must(played.state, {
-      type: "PLAY_CARD",
-      character: "Red",
-      cardId: hand[0] as CardId,
-      payWith: [hand[1] as CardId],
-    });
-    expect(asked.state.pending?.kind).toBe("ChooseDraw");
-    expect(eventTypes(asked.events)).not.toContain("CARD_DRAWN");
-    const { state: next, events } = must(asked.state, drawing("Red", 1));
-    expect(eventTypes(events)).toContain("CARD_DRAWN");
+    const { state: next, events } = cast(played.state, "Red", "Tag Team");
+    expect(events.filter((e) => e.type === "CARD_DRAWN")).toHaveLength(2);
+    expect(next.pending).toBeNull();
     expect(next.Red.deck).toHaveLength(3);
-    // Gray is asked next.
-    const pending = next.pending;
-    expect(pending?.kind).toBe("ChooseDraw");
-    if (pending?.kind !== "ChooseDraw") throw new Error("expected a draw question");
-    expect(pending.options[0]?.character).toBe("Gray");
-    const { state: done } = must(next, drawing("Gray", 1));
-    expect(done.Gray.deck).toHaveLength(3);
-    expect(done.pending).toBeNull();
+    expect(next.Gray.deck).toHaveLength(3);
   });
 
-  it("draws nothing if you decline", () => {
+  it("skips a Down player", () => {
     const state = playing({
       Red: player({ deck: pile("Shove", 4), hand: [card("Tag Team"), card("Shove")] }),
       Gray: player({ deck: pile("Duck Under", 4), hand: [standIn(SCRAMBLE_3)] }),
     });
     const played = play(state, [free("Gray", ids(state, "Gray")[0] as CardId)]);
-    const asked = cast(played.state, "Red", "Tag Team");
-    const { state: grayAsked } = must(asked.state, noDraw);
-    const { state: next, events } = must(grayAsked, noDraw);
-    expect(eventTypes(events)).not.toContain("CARD_DRAWN");
-    expect(next.pending).toBeNull();
-    expect(next.Red.deck).toHaveLength(4);
+    const downed = { ...played.state, Gray: { ...played.state.Gray, down: true } };
+    const { state: next } = cast(downed, "Red", "Tag Team");
+    expect(next.Red.deck).toHaveLength(3);
     expect(next.Gray.deck).toHaveLength(4);
   });
 });
@@ -675,7 +657,7 @@ describe("Rhythm & Bruise — 'Oomph equal to 2 times the number of cards Gray h
   });
 });
 
-describe("Momentum Shift — 'You may draw up to 2 cards, then Exhaust 1 card from your hand'", () => {
+describe("Momentum Shift — 'Draw 2 cards, then Exhaust 1 card from your hand'", () => {
   const shift = () =>
     playing({
       Red: player({
@@ -684,13 +666,12 @@ describe("Momentum Shift — 'You may draw up to 2 cards, then Exhaust 1 card fr
       }),
     });
 
-  it("draws 2, then asks which card in hand to Exhaust", () => {
+  it("draws 2 with no question, then asks which card in hand to Exhaust", () => {
     const state = shift();
     const paid = handCard(state, "Red", "Shove");
-    const asked = cast(state, "Red", "Momentum Shift");
-    expect(asked.state.pending?.kind).toBe("ChooseDraw");
-    const drawn = must(asked.state, drawing("Red", 2));
+    const drawn = cast(state, "Red", "Momentum Shift");
     expect(drawn.events.filter((e) => e.type === "CARD_DRAWN")).toHaveLength(2);
+    expect(drawn.state.pending?.kind).toBe("ChooseCards");
     const pending = pendingCards(drawn.state);
     expect(pending.options).toHaveLength(2);
     const target = pending.options.find((c) => c.name === "Lean In");
@@ -701,43 +682,6 @@ describe("Momentum Shift — 'You may draw up to 2 cards, then Exhaust 1 card fr
     expect(next.Red.discard.map((c) => c.id)).toContain(paid.id);
     expect(next.Red.hand.some((c) => c.id === target.id)).toBe(false);
     expect(eventTypes(events)).toContain("CARD_EXHAUSTED");
-  });
-
-  it("offers 1 or 2, and accepts 0, 1 or 2", () => {
-    const asked = cast(shift(), "Red", "Momentum Shift");
-    expect(asked.state.pending).toMatchObject({
-      kind: "ChooseDraw",
-      options: [
-        { character: "Red", count: 1 },
-        { character: "Red", count: 2 },
-      ],
-    });
-    expect(execute(asked.state, drawing("Red", 3)).ok).toBe(false);
-    for (const [command, drawn] of [
-      [noDraw, 0],
-      [drawing("Red", 1), 1],
-      [drawing("Red", 2), 2],
-    ] as const) {
-      const next = must(asked.state, command);
-      expect(next.events.filter((e) => e.type === "CARD_DRAWN")).toHaveLength(drawn);
-      expect(next.state.Red.hand).toHaveLength(drawn);
-    }
-  });
-
-  it("still Exhausts 1 from hand when you draw nothing", () => {
-    const state = playing({
-      Red: player({
-        deck: pile("Lean In", 4),
-        hand: [card("Momentum Shift"), card("Shove"), standIn(OOMPH_3)],
-      }),
-    });
-    const asked = cast(state, "Red", "Momentum Shift");
-    const declined = must(asked.state, noDraw);
-    expect(declined.state.Red.deck).toHaveLength(4);
-    const pending = pendingCards(declined.state);
-    expect(pending.options.map((c) => c.name)).toEqual([standInName(OOMPH_3)]);
-    const { state: next } = must(declined.state, { type: "CHOOSE_CARDS", cardIds: [pending.options[0]?.id as CardId] });
-    expect(next.Red.hand).toHaveLength(0);
   });
 });
 

@@ -54,16 +54,15 @@ export const RED: Registry = {
   },
 
   "Tag Team": {
-    onPlay(state, ctx) {
+    onPlay(state) {
       if (playedBy(state, "Gray") === 0) return nothing(state);
-      const drawers = CHARACTERS.filter((c) => !playerOf(state, c).down);
-      const [first, ...rest] = drawers.map((c) =>
-        drawQuestion(ctx, `tag-team:${c}`, `Tag Team: ${c} draws 1 card?`, c),
+      const events: DomainEvent[] = [];
+      const drawn = CHARACTERS.filter((c) => !playerOf(state, c).down).reduce(
+        (s, c) => drawCards(s, c, 1, events),
+        state,
       );
-      if (!first) return nothing(state);
-      return ask(rest.reduce(askLater, state), first);
+      return done(drawn, events);
     },
-    onChoice: (answer, state) => drawnAs(answer, state),
   },
 
   "Second Wind": {
@@ -203,37 +202,27 @@ export const RED: Registry = {
     },
   },
 
-  /* Only the draw is optional: the Exhaust happens whether or not any card was drawn. */
   "Momentum Shift": {
     onPlay(state, ctx) {
+      const events: DomainEvent[] = [];
+      const s = drawCards(state, ctx.character, 2, events);
+      const options = playerOf(s, ctx.character).hand;
+      if (s.phase === "GameOver" || options.length === 0) return done(s, events);
       return ask(
-        state,
-        drawQuestion(ctx, "momentum-shift-draw", "Draw up to 2 cards?", ctx.character, 2),
+        s,
+        {
+          kind: "ChooseCards",
+          prompt: "Exhaust which card from your hand?",
+          character: ctx.character,
+          options,
+          count: 1,
+          optional: false,
+          source: source(ctx, "momentum-shift"),
+        },
+        events,
       );
     },
     onChoice(answer, state, ctx) {
-      if (answer.kind === "draw") {
-        const events: DomainEvent[] = [];
-        const s =
-          answer.character === null
-            ? state
-            : drawCards(state, answer.character, answer.count, events);
-        const options = playerOf(s, ctx.character).hand;
-        if (s.phase === "GameOver" || options.length === 0) return done(s, events);
-        return ask(
-          s,
-          {
-            kind: "ChooseCards",
-            prompt: "Exhaust which card from your hand?",
-            character: ctx.character,
-            options,
-            count: 1,
-            optional: false,
-            source: source(ctx, "momentum-shift"),
-          },
-          events,
-        );
-      }
       if (answer.kind !== "cards") return nothing(state);
       const events: DomainEvent[] = [];
       return done(exhaustFromHand(state, ctx.character, answer.cards, events), events);

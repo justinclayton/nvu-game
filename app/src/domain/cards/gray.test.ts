@@ -485,7 +485,7 @@ describe("Pack Mule — 'Move any number of cards from Red's hand to yours'", ()
   });
 });
 
-describe("Hit 'n Run — 'Shuffle a card from your Exhaust pile into your deck'", () => {
+describe("Hit 'n Run — 'Move a card from your Exhaust pile onto the bottom of your deck'", () => {
   it("offers every card in the Exhaust pile, Stuff too", () => {
     const state = playing({
       Gray: player({
@@ -503,6 +503,30 @@ describe("Hit 'n Run — 'Shuffle a card from your Exhaust pile into your deck'"
     const pending = asked.state.pending;
     if (pending?.kind !== "ChooseCards") throw new Error("expected a card choice");
     expect(pending.options.map((c) => c.name)).toContain(standInName(SCRAMBLE_3));
+  });
+
+  it("puts the chosen card on the bottom of the deck without shuffling", () => {
+    const state = playing({
+      Gray: player({
+        deck: pile("Duck Under", 3),
+        hand: [card("Hit 'n Run"), card("Duck Under")],
+        exhaust: [card("Pick The Lock"), standIn(SCRAMBLE_3)],
+      }),
+    });
+    const asked = must(state, {
+      type: "PLAY_CARD",
+      character: "Gray",
+      cardId: handCard(state, "Gray", "Hit 'n Run").id,
+      payWith: [handCard(state, "Gray", "Duck Under").id],
+    });
+    const pending = asked.state.pending;
+    if (pending?.kind !== "ChooseCards") throw new Error("expected a card choice");
+    const chosen = pending.options.find((c) => c.name === "Pick The Lock");
+    if (!chosen) throw new Error("Pick The Lock not offered");
+    const deckBefore = asked.state.Gray.deck.map((c) => c.id);
+    const { state: next } = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [chosen.id] });
+    expect(next.Gray.deck.map((c) => c.id)).toEqual([...deckBefore, chosen.id]);
+    expect(next.Gray.exhaust.map((c) => c.name)).toEqual([standInName(SCRAMBLE_3)]);
   });
 });
 

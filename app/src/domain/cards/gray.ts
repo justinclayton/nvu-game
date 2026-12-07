@@ -268,7 +268,7 @@ export const GRAY: Registry = {
       if (options.length === 0) return nothing(state);
       return ask(state, {
         kind: "ChooseCards",
-        prompt: "Shuffle which card from your Exhaust pile into your deck?",
+        prompt: "Move which card from your Exhaust pile to the bottom of your deck?",
         character: ctx.character,
         options,
         count: 1,
@@ -280,7 +280,7 @@ export const GRAY: Registry = {
       if (answer.kind !== "cards") return nothing(state);
       const events: DomainEvent[] = [];
       const lifted = takeFrom(state, ctx.character, "exhaust", answer.cards);
-      return done(shuffleIntoDeck(lifted, ctx.character, answer.cards, events), events);
+      return done(moveToBottomOfDeck(lifted, ctx.character, answer.cards, events), events);
     },
   },
 

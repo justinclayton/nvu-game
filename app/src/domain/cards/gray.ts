@@ -8,6 +8,7 @@ import {
   type Pile,
 } from "../types";
 import {
+  CHARACTERS,
   drawCards,
   grantPlayDiscount,
   moveToBottomOfDeck,
@@ -236,9 +237,12 @@ export const GRAY: Registry = {
   },
 
   "One Man's Junk": {
-    stats(state, owner) {
-      const held = playerOf(state, owner).hand.filter((c) => c.kind === "bad_stuff").length;
-      return { oomph: 3 * held, scramble: 3 * held };
+    stats(state) {
+      const held = CHARACTERS.reduce(
+        (n, c) => n + playerOf(state, c).hand.filter((x) => x.kind === "bad_stuff").length,
+        0,
+      );
+      return { oomph: 5 * held, scramble: 5 * held };
     },
   },
 

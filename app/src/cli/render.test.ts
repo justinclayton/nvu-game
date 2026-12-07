@@ -30,14 +30,14 @@ describe("cardLine — a conditional stat", () => {
     );
   });
 
-  it("shows One Man's Junk's stats from the Bad Stuff Gray is holding", () => {
+  it("shows One Man's Junk's stats from the Bad Stuff in both hands", () => {
     const state = playing({
-      Red: player({ deck: pile("Shove", 6) }),
+      Red: player({ deck: pile("Shove", 6), hand: [card("Rust")] }),
       Gray: player({ hand: [card("One Man's Junk"), card("Torn Seal")] }),
     });
     const line = cardLine(state, "Gray", handCard(state, "Gray", "One Man's Junk"));
     expect(line).toBe(
-      "One Man's Junk [cost 2; Oomph 3 now, Scramble 3 now] — +3 Oomph and +3 Scramble for each Bad Stuff you're holding.",
+      "One Man's Junk [cost 2; Oomph 10 now, Scramble 10 now] — +5 Oomph and +5 Scramble for each Bad Stuff in players' hands.",
     );
   });
 

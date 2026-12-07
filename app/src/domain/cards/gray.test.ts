@@ -388,7 +388,7 @@ describe("In Step — 'Scramble equal to 2 times the number of cards Red has pla
   });
 });
 
-describe("One Man's Junk — '+3 Oomph and +3 Scramble for each Bad Stuff you're holding'", () => {
+describe("One Man's Junk — '+5 Oomph and +5 Scramble for each Bad Stuff in players' hands'", () => {
   const playJunk = (gray: ReturnType<typeof card>[], red: ReturnType<typeof card>[] = []) => {
     const state = playing({
       Red: player({ deck: pile("Shove", 4), hand: red }),
@@ -403,13 +403,17 @@ describe("One Man's Junk — '+3 Oomph and +3 Scramble for each Bad Stuff you're
     expect(statPool(playJunk([]))).toEqual({ oomph: 0, scramble: 0 });
   });
 
-  it("adds 3 and 3 for each Bad Stuff in Gray's hand", () => {
-    expect(statPool(playJunk([card("Torn Seal")]))).toEqual({ oomph: 3, scramble: 3 });
-    expect(statPool(playJunk([card("Torn Seal"), card("Rust")]))).toEqual({ oomph: 6, scramble: 6 });
+  it("adds 5 and 5 for each Bad Stuff in Gray's hand", () => {
+    expect(statPool(playJunk([card("Torn Seal")]))).toEqual({ oomph: 5, scramble: 5 });
+    expect(statPool(playJunk([card("Torn Seal"), card("Rust")]))).toEqual({ oomph: 10, scramble: 10 });
   });
 
-  it("does not count Bad Stuff in Red's hand", () => {
-    expect(statPool(playJunk([], [card("Torn Seal"), card("Rust")]))).toEqual({ oomph: 0, scramble: 0 });
+  it("adds 5 and 5 for each Bad Stuff in Red's hand", () => {
+    expect(statPool(playJunk([], [card("Torn Seal"), card("Rust")]))).toEqual({ oomph: 10, scramble: 10 });
+  });
+
+  it("counts both hands together", () => {
+    expect(statPool(playJunk([card("Torn Seal")], [card("Rust")]))).toEqual({ oomph: 10, scramble: 10 });
   });
 });
 

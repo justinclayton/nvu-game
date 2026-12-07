@@ -1352,7 +1352,7 @@ describe("My Head Is Quantum Spinning — 'Holding: whenever your partner draws 
   });
 });
 
-describe("Corrosive Acid — 'Holding: At Turn Start, Exhaust 1. Play: Scrap 1 Good Stuff card from your hand.'", () => {
+describe("Corrosive Acid — 'Holding: At Turn Start, Exhaust 1. Play: Exhaust 1 card from the top of your deck. Scrap this card.'", () => {
   it("Exhausts 1 at Turn Start, step 1, before the last room is entered", () => {
     const state = rig({
       phase: "Turn Start",
@@ -1451,7 +1451,7 @@ describe("Corrosive Acid — 'Holding: At Turn Start, Exhaust 1. Play: Scrap 1 G
     expect(next.Red.exhaust).toHaveLength(0);
   });
 
-  it("Scraps a chosen Good Stuff card from hand when played", () => {
+  it("Exhausts the top card of its player's deck when played, and Scraps only itself", () => {
     const state = playing({
       Red: player({
         deck: pile("Shove", 4),
@@ -1459,38 +1459,38 @@ describe("Corrosive Acid — 'Holding: At Turn Start, Exhaust 1. Play: Scrap 1 G
       }),
     });
     const r = ids(state, "Red");
-    const asked = must(state, {
+    const top = state.Red.deck[0];
+    const { state: next, events } = must(state, {
       type: "PLAY_CARD",
       character: "Red",
       cardId: r[0] as CardId,
       payWith: [r[2] as CardId],
     });
-    const pending = asked.state.pending;
-    if (pending?.kind !== "ChooseCards") throw new Error("expected a card choice");
-    expect(pending.options.map((c) => c.name)).toEqual([standInName(OOMPH_3)]);
-    const oomphCard = pending.options[0];
-    if (!oomphCard) throw new Error("rig");
-    const { state: next, events } = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [oomphCard.id] });
-    expect(eventTypes(events)).toContain("CARD_SCRAPPED");
-    expect(next.Red.hand.some((c) => c.name === standInName(OOMPH_3))).toBe(false);
-    expect(next.scrapyard.some((c) => c.name === standInName(OOMPH_3))).toBe(true);
+    expect(next.pending).toBeNull();
+    expect(next.Red.deck).toHaveLength(3);
+    expect(next.Red.exhaust.map((c) => c.id)).toEqual([top?.id]);
+    expect(next.Red.hand.some((c) => c.name === standInName(OOMPH_3))).toBe(true);
+    const scrapped = events.filter((e) => e.type === "CARD_SCRAPPED");
+    expect(next.scrapyard.map((c) => c.name)).toContain("Corrosive Acid");
+    expect(next.scrapyard.some((c) => c.name === standInName(OOMPH_3))).toBe(false);
+    expect(scrapped.length).toBeGreaterThanOrEqual(1);
   });
 
-  it("does nothing when played with no Good Stuff in hand", () => {
+  it("is stopped by Zen Mode when played, Scrapping itself all the same", () => {
     const state = playing({
-      Red: player({
-        deck: pile("Shove", 4),
-        hand: [card("Corrosive Acid"), card("Shove")],
-      }),
+      playZone: [{ owner: "Red", card: card("Zen Mode") }],
+      Red: player({ deck: pile("Shove", 4), hand: [card("Corrosive Acid"), card("Shove")] }),
     });
     const r = ids(state, "Red");
-    const { state: next } = must(state, {
+    const { state: next, events } = must(state, {
       type: "PLAY_CARD",
       character: "Red",
       cardId: r[0] as CardId,
       payWith: [r[1] as CardId],
     });
-    expect(next.pending).toBeNull();
+    expect(eventTypes(events)).toContain("EXHAUST_PREVENTED");
+    expect(next.Red.exhaust).toHaveLength(0);
+    expect(next.scrapyard.map((c) => c.name)).toContain("Corrosive Acid");
   });
 });
 
@@ -1607,22 +1607,15 @@ describe("Bad Stuff — 'Play: Scrap this card.'", () => {
     expect(next.playZone).toEqual([]);
   });
 
-  it("Corrosive Acid asks first, then Scraps the chosen Good Stuff and itself", () => {
-    const { bad, state: asked } = playIt("Corrosive Acid", [standIn(OOMPH_3)]);
-    const pending = asked.pending;
-    if (pending?.kind !== "ChooseCards") throw new Error("expected a card choice");
-    expect(asked.scrapyard).toHaveLength(0);
-    expect(asked.playZone).toEqual([]);
-    const oomphCard = pending.options[0];
-    if (!oomphCard) throw new Error("rig");
-    const { state: next } = must(asked, { type: "CHOOSE_CARDS", cardIds: [oomphCard.id] });
-    expect(next.scrapyard.map((c) => c.name).sort()).toEqual(["Corrosive Acid", standInName(OOMPH_3)]);
-    expect(next.Red.hand.map((c) => c.id)).not.toContain(bad.id);
+  it("Corrosive Acid Exhausts 1 from the deck, then is Scrapped alone", () => {
+    const { before, bad, state: next } = playIt("Corrosive Acid", [standIn(OOMPH_3)]);
+    expect(next.Red.deck).toHaveLength(before.Red.deck.length - 1);
+    expect(next.scrapyard.map((c) => c.id)).toEqual([bad.id]);
     expect(next.pending).toBeNull();
     expect(next.playZone).toEqual([]);
   });
 
-  it("Corrosive Acid with no Good Stuff in hand asks nothing and is Scrapped", () => {
+  it("Corrosive Acid with nothing else in hand is Scrapped", () => {
     const { bad, state: next } = playIt("Corrosive Acid");
     expect(next.pending).toBeNull();
     expect(next.scrapyard.map((c) => c.id)).toEqual([bad.id]);

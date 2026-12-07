@@ -403,27 +403,8 @@ export const STUFF: Registry = {
       }
       return done(oweExhaust(state, ctx.character, 1, ctx.card.name, false), events);
     },
-    onPlay(state, ctx) {
-      const options = playerOf(state, ctx.character).hand.filter((c) => c.kind === "good_stuff");
-      if (options.length === 0) return nothing(state);
-      return ask(state, {
-        kind: "ChooseCards",
-        prompt: "Scrap which Good Stuff card from your hand?",
-        character: ctx.character,
-        options,
-        count: 1,
-        optional: false,
-        source: source(ctx, "corrosive-acid"),
-      });
-    },
-    onChoice(answer, state, ctx) {
-      if (answer.kind !== "cards") return nothing(state);
-      const events: DomainEvent[] = [];
-      const lifted = takeFrom(state, ctx.character, "hand", answer.cards);
-      let s = lifted;
-      for (const chosen of answer.cards) s = scrap(s, ctx.character, chosen, events);
-      return done(s, events);
-    },
+    exhaustX: 1,
+    exhaustFromDeck: true,
   },
 
   "System Feedback": {

@@ -11,7 +11,7 @@
  */
 
 import type { DomainEvent, GameState } from "../types";
-import { card, goodStuffShaft, must, pile, play, player, resetRig, rig, room, type Ran } from "./rig";
+import { card, goodStuffShaft, must, pile, play, player, resetRig, rig, room, type Ran, standIn, standInPile, OOMPH_3, SCRAMBLE_3 } from "./rig";
 
 export interface Fixture {
   readonly name: string;
@@ -78,12 +78,12 @@ function stimPackDraw(): GameState {
   const state = rig({
     phase: "Play",
     activeRoom: room(CLEARED_ROOM),
-    Red: player({ deck: pile("Shove", 4), hand: [card("Stim Pack"), ...pile("Shove", 3)] }),
+    Red: player({ deck: pile("Shove", 4), hand: [card("Stim Pack"), ...pile("Shove", 4)] }),
     Gray: player({ deck: pile("Duck Under", 6), hand: pile("Duck Under", 3) }),
   });
-  const stim = state.Red.hand[0];
-  if (!stim) throw new Error("rig");
-  return must(state, { type: "PLAY_CARD", character: "Red", cardId: stim.id, payWith: [] }).state;
+  const [stim, payment] = state.Red.hand;
+  if (!stim || !payment) throw new Error("rig");
+  return must(state, { type: "PLAY_CARD", character: "Red", cardId: stim.id, payWith: [payment.id] }).state;
 }
 
 /** A pending `ChooseDraw` for up to two: Momentum Shift's "you may draw up to 2 cards". */
@@ -111,7 +111,7 @@ function choosingCards(): GameState {
     activeRoom: room("Automated Defense Turret"),
     Red: player({
       deck: pile("Shove", 4),
-      hand: [card("Charge"), card("Charge"), card("Pry Bar"), ...pile("Shove", 4)],
+      hand: [card("Charge"), card("Charge"), standIn(OOMPH_3), ...pile("Shove", 4)],
     }),
     Gray: player({ deck: pile("Duck Under", 4), hand: [card("Rust")] }),
   });
@@ -144,7 +144,7 @@ function goodStuffSpread(): GameState {
   const state = rig({
     phase: "Play",
     activeRoom: goodStuffShaft(),
-    Red: player({ deck: pile("Shove", 5), hand: [card("Pry Bar"), ...pile("Coil Of Cable", 2)] }),
+    Red: player({ deck: pile("Shove", 5), hand: [standIn(OOMPH_3), ...standInPile(SCRAMBLE_3, 2)] }),
     Gray: player({ deck: pile("Duck Under", 5) }),
   });
   const [pry, coil, coil2] = state.Red.hand;
@@ -165,7 +165,7 @@ function cardReward(): GameState {
     activeRoom: room("Maintenance"),
     Red: player({
       deck: pile("Shove", 5),
-      hand: [card("Charge"), card("Shove"), card("Shove"), card("Pry Bar")],
+      hand: [card("Charge"), card("Shove"), card("Shove"), standIn(OOMPH_3)],
     }),
     Gray: player({ deck: pile("Duck Under", 5) }),
   });
@@ -186,7 +186,7 @@ function stairwellReward(): GameState {
     activeRoom: room("The Sentry Drone"),
     Red: player({
       deck: pile("Shove", 5),
-      hand: [card("Charge"), card("Shove"), card("Shove"), card("Pry Bar"), card("Pry Bar")],
+      hand: [card("Charge"), card("Shove"), card("Shove"), standIn(OOMPH_3), standIn(OOMPH_3)],
     }),
     Gray: player({ deck: pile("Duck Under", 5) }),
   });
@@ -206,10 +206,10 @@ function outcomeChoice(): GameState {
     phase: "Play",
     floor: 1,
     activeRoom: room("Gears & Glitch"),
-    Red: player({ deck: pile("Shove", 5), hand: pile("Pry Bar", 3) }),
+    Red: player({ deck: pile("Shove", 5), hand: standInPile(OOMPH_3, 3) }),
     Gray: player({
       deck: pile("Duck Under", 5),
-      hand: pile("Coil Of Cable", 3),
+      hand: standInPile(SCRAMBLE_3, 3),
     }),
   });
   const plays = [...state.Red.hand.map((c) => ["Red", c.id] as const), ...state.Gray.hand.map((c) => ["Gray", c.id] as const)];
@@ -244,7 +244,7 @@ function fastFollowFree(): GameState {
       deck: pile("Shove", 4),
       hand: [card("Fast Follow"), card("Sluggish"), ...pile("Shove", 3)],
     }),
-    Gray: player({ deck: pile("Duck Under", 4), hand: [card("Coil Of Cable")] }),
+    Gray: player({ deck: pile("Duck Under", 4), hand: [standIn(SCRAMBLE_3)] }),
   });
   const grayCard = state.Gray.hand[0];
   if (!grayCard) throw new Error("rig");
@@ -321,16 +321,16 @@ function emptyGoodStuffPool(): Ran {
     activeRoom: room(SORTING_ROOM),
     Red: player({
       deck: pile("Shove", 5),
-      hand: [card("Charge"), card("Shove"), card("Shove"), card("Pry Bar")],
+      hand: [card("Charge"), card("Shove"), card("Shove"), standIn(OOMPH_3)],
     }),
     Gray: player({ deck: pile("Duck Under", 5) }),
   });
   const dry = { ...state, pools: { ...state.pools, goodStuff: [] } };
-  const [chargeIn, payA, payB, pryBar] = dry.Red.hand;
-  if (!chargeIn || !payA || !payB || !pryBar) throw new Error("rig");
+  const [chargeIn, payA, payB, oomphCard] = dry.Red.hand;
+  if (!chargeIn || !payA || !payB || !oomphCard) throw new Error("rig");
   return play(dry, [
     { type: "PLAY_CARD", character: "Red", cardId: chargeIn.id, payWith: [payA.id, payB.id] },
-    { type: "PLAY_CARD", character: "Red", cardId: pryBar.id, payWith: [] },
+    { type: "PLAY_CARD", character: "Red", cardId: oomphCard.id, payWith: [] },
     { type: "END_PLAY" },
   ]);
 }

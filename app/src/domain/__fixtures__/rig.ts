@@ -1,7 +1,8 @@
 /* Rigging a state by hand, for the rules tests.
  *
- * Test scaffolding, not content: every card here comes from cards.yaml
- * through the generated module. Nothing invents a card.
+ * Test scaffolding, not content: a printed card comes from cards.yaml through
+ * the generated module. A test that needs only a card's kind, cost or stats
+ * mints a stand-in instead, which no printed card shares a name with.
  */
 
 import { CARD_CONTENT } from "../../content";
@@ -17,7 +18,7 @@ import type {
   PlayerState,
   Room,
 } from "../types";
-import type { CardContent } from "../printed";
+import type { CardContent, CardFace, CardKind } from "../printed";
 
 export const CONTENT = CARD_CONTENT;
 
@@ -46,6 +47,50 @@ export function card(name: string): Card {
   counter += 1;
   return mintCard(face, counter);
 }
+
+export interface StandInSpec {
+  readonly kind?: CardKind;
+  readonly cost: number;
+  readonly oomph: number;
+  readonly scramble: number;
+}
+
+export const OOMPH_3: StandInSpec = { cost: 0, oomph: 3, scramble: 0 };
+export const SCRAMBLE_3: StandInSpec = { cost: 0, oomph: 0, scramble: 3 };
+
+const KIND_LABEL: Record<CardKind, string> = {
+  player: "Player",
+  good_stuff: "Good Stuff",
+  bad_stuff: "Bad Stuff",
+};
+
+/** The name a stand-in carries: kind, then cost/oomph/scramble. */
+export const standInName = (spec: StandInSpec): string =>
+  `Stand-in ${KIND_LABEL[spec.kind ?? "good_stuff"]} ${spec.cost}/${spec.oomph}/${spec.scramble}`;
+
+/** A test-only card with the given kind (Good Stuff by default), cost and stats, no behaviour and no printed text. */
+export function standIn(spec: StandInSpec): Card {
+  const face: CardFace = {
+    name: standInName(spec),
+    set: "proposed",
+    kind: spec.kind ?? "good_stuff",
+    owner: null,
+    rarity: null,
+    starter: false,
+    count: 1,
+    cost: spec.cost,
+    oomph: spec.oomph,
+    scramble: spec.scramble,
+    conditionalStat: false,
+    text: "",
+    flavor: "",
+  };
+  counter += 1;
+  return mintCard(face, counter);
+}
+
+export const standInPile = (spec: StandInSpec, n: number): Card[] =>
+  Array.from({ length: n }, () => standIn(spec));
 
 export const pile = (name: string, n: number): Card[] =>
   Array.from({ length: n }, () => card(name));

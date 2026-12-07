@@ -23,9 +23,13 @@ import {
   room,
   goodStuffTurnstile,
   plainTurnstile,
+  standIn,
+  standInName,
+  OOMPH_3,
+  SCRAMBLE_3,
 } from "../__fixtures__/rig";
 import { dealBadStuff } from "../verbs";
-import type { CardId } from "../types";
+import type { CardId, Character, Command } from "../types";
 
 beforeEach(resetRig);
 
@@ -67,7 +71,7 @@ describe("Crowbar — 'Play: if you get any Good Stuff this turn, get an additio
       activeRoom: goodStuffTurnstile(),
       Red: player({
         deck: pile("Shove", 4),
-        hand: [card("Crowbar"), card("Shove"), card("Shove"), card("Pry Bar")],
+        hand: [card("Crowbar"), card("Shove"), card("Shove"), standIn(OOMPH_3)],
       }),
     });
     const crowbar = handCard(state, "Red", "Crowbar");
@@ -76,11 +80,11 @@ describe("Crowbar — 'Play: if you get any Good Stuff this turn, get an additio
     const { state: next, events } = keepFirstGoodStuff(play(state, [
       free("Red", crowbar.id), // Crowbar, cost 0, nothing to look back at yet
       { type: "PLAY_CARD", character: "Red", cardId: toPlay.id, payWith: [toPay.id] }, // Shove, Oomph 2
-      free("Red", handCard(state, "Red", "Pry Bar").id), // Pry Bar, Oomph 3
+      free("Red", handCard(state, "Red", standInName(OOMPH_3)).id), // an Oomph 3 stand-in, Oomph 3
       { type: "END_PLAY" },
     ]));
     // Security Turnstile's Oomph-5 line meets on Crowbar's own Oomph 1 plus
-    // Shove's 2 plus Pry Bar's 3, and pays Red one piece at Outcome; the
+    // Shove's 2 plus an Oomph 3 stand-in's 3, and pays Red one piece at Outcome; the
     // played Crowbar catches that payout as it lands and pays a second.
     expect(eventTypes(events).filter((t) => t === "STUFF_TAKEN")).toHaveLength(2);
     expect(next.Red.hand.filter((c) => c.kind === "good_stuff")).toHaveLength(2);
@@ -93,7 +97,7 @@ describe("Crowbar — 'Play: if you get any Good Stuff this turn, get an additio
       activeRoom: goodStuffTurnstile(),
       Red: player({
         deck: pile("Shove", 4),
-        hand: [card("Crowbar"), card("Shove"), card("Shove"), card("Pry Bar")],
+        hand: [card("Crowbar"), card("Shove"), card("Shove"), standIn(OOMPH_3)],
       }),
     });
     const state = {
@@ -107,7 +111,7 @@ describe("Crowbar — 'Play: if you get any Good Stuff this turn, get an additio
     const { state: bonus } = keepFirstGoodStuff(play(state, [free("Red", crowbar.id)]));
     const { state: next } = keepFirstGoodStuff(play(bonus, [
       { type: "PLAY_CARD", character: "Red", cardId: toPlay.id, payWith: [toPay.id] }, // Shove, Oomph 2
-      free("Red", handCard(state, "Red", "Pry Bar").id), // Pry Bar, Oomph 3
+      free("Red", handCard(state, "Red", standInName(OOMPH_3)).id), // an Oomph 3 stand-in, Oomph 3
       { type: "END_PLAY" }, // pays Red another piece at Outcome — Crowbar stays quiet
     ]));
     // One from the look-back bonus, one from the room's own Outcome payout —
@@ -121,7 +125,7 @@ describe("Crowbar — 'Play: if you get any Good Stuff this turn, get an additio
       activeRoom: goodStuffTurnstile(),
       Red: player({
         deck: pile("Shove", 4),
-        hand: [card("Crowbar"), card("Crowbar"), card("Shove"), card("Shove"), card("Pry Bar")],
+        hand: [card("Crowbar"), card("Crowbar"), card("Shove"), card("Shove"), standIn(OOMPH_3)],
       }),
     });
     const [firstCrowbar, secondCrowbar] = state.Red.hand.filter((c) => c.name === "Crowbar");
@@ -133,7 +137,7 @@ describe("Crowbar — 'Play: if you get any Good Stuff this turn, get an additio
       free("Red", firstCrowbar.id),
       free("Red", secondCrowbar.id),
       { type: "PLAY_CARD", character: "Red", cardId: toPlay.id, payWith: [toPay.id] }, // Shove, Oomph 2
-      free("Red", handCard(state, "Red", "Pry Bar").id), // Pry Bar, Oomph 3
+      free("Red", handCard(state, "Red", standInName(OOMPH_3)).id), // an Oomph 3 stand-in, Oomph 3
       { type: "END_PLAY" },
     ]));
     // The room's own piece, plus one bonus per Crowbar.
@@ -148,7 +152,7 @@ describe("Crowbar — 'Play: if you get any Good Stuff this turn, get an additio
       activeRoom: goodStuffTurnstile(),
       Red: player({
         deck: pile("Shove", 4),
-        hand: [card("Crowbar"), card("Shove"), card("Shove"), card("Pry Bar")],
+        hand: [card("Crowbar"), card("Shove"), card("Shove"), standIn(OOMPH_3)],
       }),
     });
     const state = {
@@ -161,7 +165,7 @@ describe("Crowbar — 'Play: if you get any Good Stuff this turn, get an additio
     const { state: next, events } = keepFirstGoodStuff(play(state, [
       free("Red", crowbar.id),
       { type: "PLAY_CARD", character: "Red", cardId: toPlay.id, payWith: [toPay.id] },
-      free("Red", handCard(state, "Red", "Pry Bar").id), // Pry Bar, Oomph 3
+      free("Red", handCard(state, "Red", standInName(OOMPH_3)).id), // an Oomph 3 stand-in, Oomph 3
       { type: "END_PLAY" },
     ]));
     expect(eventTypes(events).filter((t) => t === "STUFF_TAKEN")).toHaveLength(1);
@@ -177,7 +181,7 @@ describe("Crowbar — 'Play: if you get any Good Stuff this turn, get an additio
       activeRoom: goodStuffTurnstile(),
       Red: player({
         deck: pile("Shove", 4),
-        hand: [card("Charge"), card("Shove"), card("Shove"), card("Pry Bar")],
+        hand: [card("Charge"), card("Shove"), card("Shove"), standIn(OOMPH_3)],
       }),
     });
     const state = { ...rigged, pools: { ...rigged.pools, goodStuff: [card("Crowbar")] } };
@@ -190,7 +194,7 @@ describe("Crowbar — 'Play: if you get any Good Stuff this turn, get an additio
         cardId: chargeIn.id,
         payWith,
       },
-      free("Red", handCard(state, "Red", "Pry Bar").id),
+      free("Red", handCard(state, "Red", standInName(OOMPH_3)).id),
       { type: "END_PLAY" },
     ]));
     const stuff = next.Red.hand.filter((c) => c.kind === "good_stuff");
@@ -204,7 +208,7 @@ describe("A Pair Of Stitch-Em-Ups — 'Choose a character, move 2 cards from the
     const state = playing({
       Red: player({
         deck: pile("Shove", 2),
-        hand: [card("A Pair Of Stitch-Em-Ups"), card("Shove")],
+        hand: [card("A Pair Of Stitch-Em-Ups")],
         exhaust: pile("Charge", 3),
       }),
     });
@@ -212,7 +216,7 @@ describe("A Pair Of Stitch-Em-Ups — 'Choose a character, move 2 cards from the
       type: "PLAY_CARD",
       character: "Red",
       cardId: handCard(state, "Red", "A Pair Of Stitch-Em-Ups").id,
-      payWith: [handCard(state, "Red", "Shove").id],
+      payWith: [],
     });
     const pending = asked.state.pending;
     if (pending?.kind !== "ChooseCards")
@@ -224,9 +228,8 @@ describe("A Pair Of Stitch-Em-Ups — 'Choose a character, move 2 cards from the
     const { state: next, events } = must(asked.state, { type: "CHOOSE_CARDS", cardIds: chosen });
     expect(next.Red.deck.slice(-2).map((c) => c.id)).toEqual(chosen);
     expect(next.Red.deck).toHaveLength(4);
-    // Two moved out of the Exhaust pile; the Shove that paid for the card went to the discard pile.
     expect(next.Red.exhaust).toHaveLength(1);
-    expect(next.Red.discard).toHaveLength(1);
+    expect(next.Red.discard).toHaveLength(0);
     expect(eventTypes(events)).toContain("CARD_MOVED");
   });
 
@@ -234,7 +237,7 @@ describe("A Pair Of Stitch-Em-Ups — 'Choose a character, move 2 cards from the
     const state = playing({
       Red: player({
         deck: pile("Shove", 2),
-        hand: [card("A Pair Of Stitch-Em-Ups"), card("Shove")],
+        hand: [card("A Pair Of Stitch-Em-Ups")],
         exhaust: pile("Charge", 3),
       }),
       Gray: player({
@@ -246,7 +249,7 @@ describe("A Pair Of Stitch-Em-Ups — 'Choose a character, move 2 cards from the
       type: "PLAY_CARD",
       character: "Red",
       cardId: handCard(state, "Red", "A Pair Of Stitch-Em-Ups").id,
-      payWith: [handCard(state, "Red", "Shove").id],
+      payWith: [],
     });
     expect(asked.state.pending?.kind).toBe("ChooseCharacter");
 
@@ -271,7 +274,7 @@ describe("A Pair Of Stitch-Em-Ups — 'Choose a character, move 2 cards from the
     const state = playing({
       Red: player({
         deck: pile("Shove", 2),
-        hand: [card("A Pair Of Stitch-Em-Ups"), card("Shove")],
+        hand: [card("A Pair Of Stitch-Em-Ups")],
         exhaust: [card("Charge")], // The whole Exhaust pile is one card.
       }),
     });
@@ -279,7 +282,7 @@ describe("A Pair Of Stitch-Em-Ups — 'Choose a character, move 2 cards from the
       type: "PLAY_CARD",
       character: "Red",
       cardId: handCard(state, "Red", "A Pair Of Stitch-Em-Ups").id,
-      payWith: [handCard(state, "Red", "Shove").id],
+      payWith: [],
     });
     const pending = asked.state.pending;
     if (pending?.kind !== "ChooseCards") throw new Error("expected a card choice");
@@ -490,7 +493,7 @@ describe("Overcharged Battery — 'The next card played this turn is played for 
     const state = playing({
       Red: player({
         deck: pile("Shove", 3),
-        hand: [card("Overcharged Battery"), card("Shove"), card("Pry Bar"), card("Charge")],
+        hand: [card("Overcharged Battery"), card("Shove"), standIn(OOMPH_3), card("Charge")],
       }),
     });
     const charged = must(state, {
@@ -499,9 +502,9 @@ describe("Overcharged Battery — 'The next card played this turn is played for 
       cardId: handCard(state, "Red", "Overcharged Battery").id,
       payWith: [handCard(state, "Red", "Shove").id],
     });
-    // Pry Bar is Cost 0 on its own, so it saves nothing and leaves the discount
+    // an Oomph 3 stand-in is Cost 0 on its own, so it saves nothing and leaves the discount
     // standing for Charge.
-    const played = must(charged.state, free("Red", handCard(charged.state, "Red", "Pry Bar").id));
+    const played = must(charged.state, free("Red", handCard(charged.state, "Red", standInName(OOMPH_3)).id));
     expect(played.state.thisTurn.freePlays).toBe(1);
     expect(costOf(played.state, "Red", handCard(played.state, "Red", "Charge"))).toBe(0);
   });
@@ -526,13 +529,20 @@ describe("Overcharged Battery — 'The next card played this turn is played for 
   });
 });
 
+const pay = (c: Character, cardId: CardId, payment: CardId): Command => ({
+  type: "PLAY_CARD",
+  character: c,
+  cardId,
+  payWith: [payment],
+});
+
 describe("Stim Pack — 'Play: You may draw 1 card'", () => {
   it("draws the player who played it a card, if they take it", () => {
     const state = playing({
-      Red: player({ deck: pile("Shove", 3), hand: [card("Stim Pack")] }),
+      Red: player({ deck: pile("Shove", 3), hand: [card("Stim Pack"), card("Shove")] }),
     });
     const r = ids(state, "Red");
-    const asked = must(state, free("Red", r[0] as CardId));
+    const asked = must(state, pay("Red", r[0] as CardId, r[1] as CardId));
     expect(asked.state.pending).toMatchObject({
       kind: "ChooseDraw",
       options: [{ character: "Red", count: 1 }],
@@ -545,9 +555,9 @@ describe("Stim Pack — 'Play: You may draw 1 card'", () => {
 
   it("draws nothing if they decline", () => {
     const state = playing({
-      Red: player({ deck: pile("Shove", 3), hand: [card("Stim Pack")] }),
+      Red: player({ deck: pile("Shove", 3), hand: [card("Stim Pack"), card("Shove")] }),
     });
-    const asked = must(state, free("Red", ids(state, "Red")[0] as CardId));
+    const asked = must(state, pay("Red", ids(state, "Red")[0] as CardId, ids(state, "Red")[1] as CardId));
     const { state: next, events } = must(asked.state, noDraw);
     expect(eventTypes(events)).not.toContain("CARD_DRAWN");
     expect(next.pending).toBeNull();
@@ -557,9 +567,9 @@ describe("Stim Pack — 'Play: You may draw 1 card'", () => {
 
   it("lets a character with an empty deck and discard pile decline, and stay up", () => {
     const state = playing({
-      Red: player({ deck: [], discard: [], hand: [card("Stim Pack")] }),
+      Red: player({ deck: [], discard: [], hand: [card("Stim Pack"), card("Shove")] }),
     });
-    const asked = must(state, free("Red", handCard(state, "Red", "Stim Pack").id));
+    const asked = must(state, pay("Red", handCard(state, "Red", "Stim Pack").id, handCard(state, "Red", "Shove").id));
     // The draw is on offer, and so is passing on it.
     expect(asked.state.pending?.kind).toBe("ChooseDraw");
     const { state: next, events } = must(asked.state, noDraw);
@@ -572,9 +582,9 @@ describe("Stim Pack — 'Play: You may draw 1 card'", () => {
 
   it("puts a character with an empty deck and discard pile Down only if they take the draw", () => {
     const state = playing({
-      Red: player({ deck: [], discard: [], hand: [card("Stim Pack")] }),
+      Red: player({ deck: [], discard: [], hand: [card("Stim Pack"), card("Shove")] }),
     });
-    const asked = must(state, free("Red", handCard(state, "Red", "Stim Pack").id));
+    const asked = must(state, pay("Red", handCard(state, "Red", "Stim Pack").id, handCard(state, "Red", "Shove").id));
     const { state: next, events } = must(asked.state, drawing("Red", 1));
     expect(eventTypes(events)).toContain("WENT_DOWN");
     expect(next.Red.down).toBe(true);
@@ -587,14 +597,14 @@ describe("High-Frequency Scanner — 'Play: Look at the top 3 cards of the Floor
     const second = room("Puzzle Room");
     const state = playing({
       floorDeck: [first, second],
-      Red: player({ deck: pile("Shove", 3), hand: [card("High-Frequency Scanner"), card("Shove")] }),
+      Red: player({ deck: pile("Shove", 3), hand: [card("High-Frequency Scanner")] }),
     });
     const r = ids(state, "Red");
     const { state: next, events } = must(state, {
       type: "PLAY_CARD",
       character: "Red",
       cardId: r[0] as CardId,
-      payWith: [r[1] as CardId],
+      payWith: [],
     });
     const peeked = events.find((e) => e.type === "CARDS_PEEKED");
     if (peeked?.type !== "CARDS_PEEKED") throw new Error("expected a peek");
@@ -608,14 +618,14 @@ describe("High-Frequency Scanner — 'Play: Look at the top 3 cards of the Floor
     const only = room("Security Turnstile");
     const state = playing({
       floorDeck: [only],
-      Red: player({ deck: pile("Shove", 3), hand: [card("High-Frequency Scanner"), card("Shove")] }),
+      Red: player({ deck: pile("Shove", 3), hand: [card("High-Frequency Scanner")] }),
     });
     const r = ids(state, "Red");
     const { events } = must(state, {
       type: "PLAY_CARD",
       character: "Red",
       cardId: r[0] as CardId,
-      payWith: [r[1] as CardId],
+      payWith: [],
     });
     const peeked = events.find((e) => e.type === "CARDS_PEEKED");
     if (peeked?.type !== "CARDS_PEEKED") throw new Error("expected a peek");
@@ -773,13 +783,13 @@ describe("Pocket Dynamo — 'Play: You may draw 1 card. If both you and your par
 describe("Salvaged Blueprint — 'Play: You may draw up to 2 cards, then place 1 card from your hand on top of your deck.'", () => {
   const blueprint = () => {
     const state = playing({
-      Red: player({ deck: pile("Shove", 5), hand: [card("Salvaged Blueprint"), card("Pry Bar")] }),
+      Red: player({ deck: pile("Shove", 5), hand: [card("Salvaged Blueprint")] }),
     });
     return must(state, {
       type: "PLAY_CARD",
       character: "Red",
       cardId: handCard(state, "Red", "Salvaged Blueprint").id,
-      payWith: [handCard(state, "Red", "Pry Bar").id],
+      payWith: [],
     });
   };
 
@@ -826,14 +836,14 @@ describe("Salvaged Blueprint — 'Play: You may draw up to 2 cards, then place 1
     const state = playing({
       Red: player({
         deck: pile("Shove", 5),
-        hand: [card("Salvaged Blueprint"), card("Pry Bar"), card("Rust")],
+        hand: [card("Salvaged Blueprint"), card("Rust")],
       }),
     });
     const asked = must(state, {
       type: "PLAY_CARD",
       character: "Red",
       cardId: handCard(state, "Red", "Salvaged Blueprint").id,
-      payWith: [handCard(state, "Red", "Pry Bar").id],
+      payWith: [],
     });
     const declined = must(asked.state, noDraw);
     const pending = declined.state.pending;
@@ -847,7 +857,7 @@ describe("Emergency Breaker — 'Play: Scrap 1 card from your hand. Your partner
     const state = playing({
       Red: player({
         deck: pile("Shove", 3),
-        hand: [card("Emergency Breaker"), card("Pry Bar"), card("Rust")],
+        hand: [card("Emergency Breaker"), standIn(OOMPH_3), card("Rust")],
       }),
       Gray: player({ deck: pile("Duck Under", 3) }),
     });
@@ -855,7 +865,7 @@ describe("Emergency Breaker — 'Play: Scrap 1 card from your hand. Your partner
       type: "PLAY_CARD",
       character: "Red",
       cardId: handCard(state, "Red", "Emergency Breaker").id,
-      payWith: [handCard(state, "Red", "Pry Bar").id],
+      payWith: [handCard(state, "Red", standInName(OOMPH_3)).id],
     });
     const pending = asked.state.pending;
     if (pending?.kind !== "ChooseCards") throw new Error("expected a card choice");
@@ -883,7 +893,7 @@ describe("Emergency Breaker — 'Play: Scrap 1 card from your hand. Your partner
     const state = playing({
       Red: player({
         deck: pile("Shove", 3),
-        hand: [card("Emergency Breaker"), card("Pry Bar"), card("Rust")],
+        hand: [card("Emergency Breaker"), standIn(OOMPH_3), card("Rust")],
       }),
       Gray: player({ deck: pile("Duck Under", 3) }),
     });
@@ -891,7 +901,7 @@ describe("Emergency Breaker — 'Play: Scrap 1 card from your hand. Your partner
       type: "PLAY_CARD",
       character: "Red",
       cardId: handCard(state, "Red", "Emergency Breaker").id,
-      payWith: [handCard(state, "Red", "Pry Bar").id],
+      payWith: [handCard(state, "Red", standInName(OOMPH_3)).id],
     });
     const rust = handCard(asked.state, "Red", "Rust");
     const scrapped = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [rust.id] });
@@ -905,14 +915,14 @@ describe("Emergency Breaker — 'Play: Scrap 1 card from your hand. Your partner
 
   it("still asks whether the partner draws when the hand is already empty", () => {
     const state = playing({
-      Red: player({ deck: pile("Shove", 3), hand: [card("Emergency Breaker"), card("Pry Bar")] }),
+      Red: player({ deck: pile("Shove", 3), hand: [card("Emergency Breaker"), standIn(OOMPH_3)] }),
       Gray: player({ deck: pile("Duck Under", 3) }),
     });
     const asked = must(state, {
       type: "PLAY_CARD",
       character: "Red",
       cardId: handCard(state, "Red", "Emergency Breaker").id,
-      payWith: [handCard(state, "Red", "Pry Bar").id],
+      payWith: [handCard(state, "Red", standInName(OOMPH_3)).id],
     });
     expect(asked.state.pending?.kind).toBe("ChooseDraw");
     expect(eventTypes(asked.events)).not.toContain("CARD_SCRAPPED");
@@ -965,18 +975,6 @@ describe("Automated Salvage Kit — 'Play: Scrap 1 Bad Stuff card from your hand
     });
     expect(next.pending).toBeNull();
     expect(next.scrapyard).toEqual([]);
-  });
-});
-
-describe("Emergency Power Core — 'Exhaust 2'", () => {
-  it("takes two off the top of your own deck, into the Exhaust pile", () => {
-    const state = playing({
-      Red: player({ deck: pile("Shove", 4), hand: [card("Emergency Power Core")] }),
-    });
-    const r = ids(state, "Red");
-    const { state: next } = must(state, free("Red", r[0] as CardId));
-    expect(next.Red.deck).toHaveLength(2);
-    expect(next.Red.exhaust).toHaveLength(2);
   });
 });
 
@@ -1130,12 +1128,12 @@ describe("Rust — 'Holding: Stuff cards you play have -1 Oomph and -1 Scramble'
     const state = playing({
       Red: player({
         deck: pile("Shove", 3),
-        hand: [card("Rust"), card("Coil Of Cable"), card("Shove"), card("Shove")],
+        hand: [card("Rust"), standIn(SCRAMBLE_3), card("Shove"), card("Shove")],
       }),
     });
     const r = ids(state, "Red");
     const withStuff = must(state, free("Red", r[1] as CardId));
-    // Coil Of Cable is Scramble 3, less 1 while the Rust is held.
+    // a Scramble 3 stand-in is Scramble 3, less 1 while the Rust is held.
     expect(statPool(withStuff.state)).toEqual({ oomph: 0, scramble: 2 });
 
     const [toPlay, toPay] = withStuff.state.Red.hand.filter((c) => c.name === "Shove");
@@ -1154,11 +1152,11 @@ describe("Rust — 'Holding: Stuff cards you play have -1 Oomph and -1 Scramble'
     const state = playing({
       Red: player({
         deck: pile("Shove", 3),
-        hand: [card("Rust"), card("Pry Bar"), card("Coil Of Cable")],
+        hand: [card("Rust"), standIn(OOMPH_3), standIn(SCRAMBLE_3)],
       }),
     });
     const r = ids(state, "Red");
-    // Pry Bar (Oomph 3, Scramble 0) and Coil Of Cable (Oomph 0, Scramble 3)
+    // an Oomph 3 stand-in (Oomph 3, Scramble 0) and a Scramble 3 stand-in (Oomph 0, Scramble 3)
     // each have one stat Rust's -1 would drive negative if not floored.
     const withPryBar = must(state, free("Red", r[1] as CardId));
     expect(statPool(withPryBar.state)).toEqual({ oomph: 2, scramble: 0 });
@@ -1514,7 +1512,7 @@ describe("Corrosive Acid — 'Holding: At Turn Start, Exhaust 1. Play: Scrap 1 G
     const state = playing({
       Red: player({
         deck: pile("Shove", 4),
-        hand: [card("Corrosive Acid"), card("Pry Bar"), card("Shove"), card("Shove")],
+        hand: [card("Corrosive Acid"), standIn(OOMPH_3), card("Shove")],
       }),
     });
     const r = ids(state, "Red");
@@ -1522,24 +1520,24 @@ describe("Corrosive Acid — 'Holding: At Turn Start, Exhaust 1. Play: Scrap 1 G
       type: "PLAY_CARD",
       character: "Red",
       cardId: r[0] as CardId,
-      payWith: [r[2] as CardId, r[3] as CardId],
+      payWith: [r[2] as CardId],
     });
     const pending = asked.state.pending;
     if (pending?.kind !== "ChooseCards") throw new Error("expected a card choice");
-    expect(pending.options.map((c) => c.name)).toEqual(["Pry Bar"]);
-    const pryBar = pending.options[0];
-    if (!pryBar) throw new Error("rig");
-    const { state: next, events } = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [pryBar.id] });
+    expect(pending.options.map((c) => c.name)).toEqual([standInName(OOMPH_3)]);
+    const oomphCard = pending.options[0];
+    if (!oomphCard) throw new Error("rig");
+    const { state: next, events } = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [oomphCard.id] });
     expect(eventTypes(events)).toContain("CARD_SCRAPPED");
-    expect(next.Red.hand.some((c) => c.name === "Pry Bar")).toBe(false);
-    expect(next.scrapyard.some((c) => c.name === "Pry Bar")).toBe(true);
+    expect(next.Red.hand.some((c) => c.name === standInName(OOMPH_3))).toBe(false);
+    expect(next.scrapyard.some((c) => c.name === standInName(OOMPH_3))).toBe(true);
   });
 
   it("does nothing when played with no Good Stuff in hand", () => {
     const state = playing({
       Red: player({
         deck: pile("Shove", 4),
-        hand: [card("Corrosive Acid"), card("Shove"), card("Shove")],
+        hand: [card("Corrosive Acid"), card("Shove")],
       }),
     });
     const r = ids(state, "Red");
@@ -1547,7 +1545,7 @@ describe("Corrosive Acid — 'Holding: At Turn Start, Exhaust 1. Play: Scrap 1 G
       type: "PLAY_CARD",
       character: "Red",
       cardId: r[0] as CardId,
-      payWith: [r[1] as CardId, r[2] as CardId],
+      payWith: [r[1] as CardId],
     });
     expect(next.pending).toBeNull();
   });
@@ -1558,11 +1556,11 @@ describe("System Feedback — 'Holding: Whenever you play a card with Cost 0, lo
     const state = playing({
       Red: player({
         deck: pile("Shove", 4),
-        hand: [card("System Feedback"), card("Pry Bar"), card("Coil Of Cable")],
+        hand: [card("System Feedback"), standIn(OOMPH_3), standIn(SCRAMBLE_3)],
       }),
     });
     const r = ids(state, "Red");
-    // Pry Bar and Coil Of Cable are both Cost 0.
+    // an Oomph 3 stand-in and a Scramble 3 stand-in are both Cost 0.
     const one = must(state, free("Red", r[1] as CardId));
     expect(statPool(one.state)).toEqual({ oomph: 2, scramble: 0 });
 
@@ -1572,11 +1570,11 @@ describe("System Feedback — 'Holding: Whenever you play a card with Cost 0, lo
 
   it("floors the shared pool at zero rather than going negative", () => {
     const state = playing({
-      Red: player({ deck: pile("Shove", 4), hand: [card("System Feedback"), card("Coil Of Cable")] }),
+      Red: player({ deck: pile("Shove", 4), hand: [card("System Feedback"), standIn(SCRAMBLE_3)] }),
     });
     const r = ids(state, "Red");
     const next = must(state, free("Red", r[1] as CardId));
-    // Coil Of Cable's own Scramble 3, less System Feedback's 1, is still
+    // a Scramble 3 stand-in's own Scramble 3, less System Feedback's 1, is still
     // positive; Oomph has nothing to lose and stays at zero.
     expect(statPool(next.state)).toEqual({ oomph: 0, scramble: 2 });
   });
@@ -1667,15 +1665,15 @@ describe("Bad Stuff — 'Play: Scrap this card.'", () => {
   });
 
   it("Corrosive Acid asks first, then Scraps the chosen Good Stuff and itself", () => {
-    const { bad, state: asked } = playIt("Corrosive Acid", [card("Pry Bar")]);
+    const { bad, state: asked } = playIt("Corrosive Acid", [standIn(OOMPH_3)]);
     const pending = asked.pending;
     if (pending?.kind !== "ChooseCards") throw new Error("expected a card choice");
     expect(asked.scrapyard).toHaveLength(0);
     expect(asked.playZone).toEqual([]);
-    const pryBar = pending.options[0];
-    if (!pryBar) throw new Error("rig");
-    const { state: next } = must(asked, { type: "CHOOSE_CARDS", cardIds: [pryBar.id] });
-    expect(next.scrapyard.map((c) => c.name).sort()).toEqual(["Corrosive Acid", "Pry Bar"]);
+    const oomphCard = pending.options[0];
+    if (!oomphCard) throw new Error("rig");
+    const { state: next } = must(asked, { type: "CHOOSE_CARDS", cardIds: [oomphCard.id] });
+    expect(next.scrapyard.map((c) => c.name).sort()).toEqual(["Corrosive Acid", standInName(OOMPH_3)]);
     expect(next.Red.hand.map((c) => c.id)).not.toContain(bad.id);
     expect(next.pending).toBeNull();
     expect(next.playZone).toEqual([]);
@@ -1779,18 +1777,18 @@ describe("Bad Stuff — 'Play: Scrap this card.'", () => {
   });
 
   it("Cleanup discards the whole play zone to the discard pile", () => {
-    const state = playing({ Red: player({ deck: pile("Shove", 4), hand: [card("Pry Bar")] }) });
-    const pryBar = handCard(state, "Red", "Pry Bar");
-    const { state: next } = play(state, [free("Red", pryBar.id), { type: "END_PLAY" }]);
-    expect(next.Red.discard.map((c) => c.id)).toContain(pryBar.id);
+    const state = playing({ Red: player({ deck: pile("Shove", 4), hand: [standIn(OOMPH_3)] }) });
+    const oomphCard = handCard(state, "Red", standInName(OOMPH_3));
+    const { state: next } = play(state, [free("Red", oomphCard.id), { type: "END_PLAY" }]);
+    expect(next.Red.discard.map((c) => c.id)).toContain(oomphCard.id);
     expect(next.playZone).toEqual([]);
   });
 
   it("Good Stuff played at Cleanup still goes to the discard pile", () => {
-    const state = playing({ Red: player({ deck: pile("Shove", 4), hand: [card("Pry Bar")] }) });
-    const pryBar = handCard(state, "Red", "Pry Bar");
-    const { state: next } = play(state, [free("Red", pryBar.id), { type: "END_PLAY" }]);
-    expect(next.Red.discard.map((c) => c.id)).toContain(pryBar.id);
+    const state = playing({ Red: player({ deck: pile("Shove", 4), hand: [standIn(OOMPH_3)] }) });
+    const oomphCard = handCard(state, "Red", standInName(OOMPH_3));
+    const { state: next } = play(state, [free("Red", oomphCard.id), { type: "END_PLAY" }]);
+    expect(next.Red.discard.map((c) => c.id)).toContain(oomphCard.id);
     expect(next.scrapyard).toHaveLength(0);
   });
 });

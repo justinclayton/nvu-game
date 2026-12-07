@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   FULL_CONTENT as CARD_CONTENT,
+  OOMPH_3,
   card,
   pile,
   player,
   rig,
+  standIn,
   room,
 } from "@domain/__fixtures__/rig";
 import { enterInShownOrder } from "@domain/queries";
@@ -121,13 +123,13 @@ describe("a \"you may draw\" question", () => {
     const state = rig({
       phase: "Play",
       activeRoom: room("Security Turnstile"),
-      Red: player({ deck: pile("Shove", 3), hand: [card("Stim Pack")] }),
+      Red: player({ deck: pile("Shove", 3), hand: [card("Stim Pack"), card("Shove")] }),
       Gray: player({ deck: pile("Duck Under", 4) }),
     });
     const session = createSessionFrom(state);
-    const stim = state.Red.hand[0];
-    if (!stim) throw new Error("rig");
-    session.getState().dispatch({ type: "PLAY_CARD", character: "Red", cardId: stim.id, payWith: [] });
+    const [stim, payment] = state.Red.hand;
+    if (!stim || !payment) throw new Error("rig");
+    session.getState().dispatch({ type: "PLAY_CARD", character: "Red", cardId: stim.id, payWith: [payment.id] });
     return session;
   };
 
@@ -224,16 +226,16 @@ describe("notes", () => {
       rig({
         phase: "Play",
         activeRoom: room("Security Turnstile"),
-        Red: player({ deck: pile("Shove", 4), hand: [card("Pry Bar")] }),
+        Red: player({ deck: pile("Shove", 4), hand: [standIn(OOMPH_3)] }),
         Gray: player({ deck: pile("Duck Under", 4) }),
       }),
     );
-    const pryBar = session.getState().state.Red.hand[0];
-    if (!pryBar) throw new Error("rig");
+    const oomphCard = session.getState().state.Red.hand[0];
+    if (!oomphCard) throw new Error("rig");
     session.getState().dispatch({
       type: "PLAY_CARD",
       character: "Red",
-      cardId: pryBar.id,
+      cardId: oomphCard.id,
       payWith: [],
     });
     session.getState().note("that play should be easy to take back");

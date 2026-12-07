@@ -5,9 +5,8 @@
  * unambiguous prefix, case-insensitively. Several eligible copies of the same
  * card are never ambiguous — any copy answers.
  *
- * Lives in content, not cli, so the initials-collision report can be a
- * content test read against cards.yaml (app/src/content/initials.test.ts)
- * without cli importing content importing cli back.
+ * Lives in content, not cli, so cli does not import content importing cli
+ * back. The generator (tools/cards.mjs) reports initials collisions on build.
  */
 
 export interface Named {

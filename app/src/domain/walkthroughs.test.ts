@@ -20,6 +20,10 @@ import {
   plainRoom,
   rig,
   room,
+  standIn,
+  standInPile,
+  OOMPH_3,
+  SCRAMBLE_3,
 } from "./__fixtures__/rig";
 import type { CardId, GameState } from "./types";
 
@@ -111,17 +115,17 @@ describe("walkthrough 5 — Cleanup runs before Ascending", () => {
       roomSupply: [room("Gears & Glitch")],
       Red: player({
         deck: pile("Shove", 5),
-        hand: [card("Charge"), card("Shove"), card("Shove"), card("Pry Bar"), card("Pry Bar")],
+        hand: [card("Charge"), card("Shove"), card("Shove"), standIn(OOMPH_3), standIn(OOMPH_3)],
       }),
       Gray: player({ deck: pile("Duck Under", 5) }),
     });
     const h = hand(state, "Red");
-    const [chargeIn, payA, payB, pryBar, pryBar2] = h;
-    if (!chargeIn || !payA || !payB || !pryBar || !pryBar2) throw new Error("rig");
+    const [chargeIn, payA, payB, oomphCard, oomphCard2] = h;
+    if (!chargeIn || !payA || !payB || !oomphCard || !oomphCard2) throw new Error("rig");
     const { state: next, events } = play(state, [
       { type: "PLAY_CARD", character: "Red", cardId: chargeIn, payWith: [payA, payB] },
-      { type: "PLAY_CARD", character: "Red", cardId: pryBar, payWith: [] },
-      { type: "PLAY_CARD", character: "Red", cardId: pryBar2, payWith: [] },
+      { type: "PLAY_CARD", character: "Red", cardId: oomphCard, payWith: [] },
+      { type: "PLAY_CARD", character: "Red", cardId: oomphCard2, payWith: [] },
       { type: "END_PLAY" },
       { type: "TAKE_REWARD", cardId: null },
       { type: "TAKE_REWARD", cardId: null },
@@ -149,8 +153,8 @@ describe("walkthrough 6 — a Room's Challenge reads the shared pool, not either
     const state = rig({
       phase: "Play",
       activeRoom: plainRoom("Maintenance"),
-      Red: player({ deck: pile("Shove", 5), hand: pile("Coil Of Cable", 3) }),
-      Gray: player({ deck: pile("Duck Under", 5), hand: pile("Pry Bar", 3) }),
+      Red: player({ deck: pile("Shove", 5), hand: standInPile(SCRAMBLE_3, 3) }),
+      Gray: player({ deck: pile("Duck Under", 5), hand: standInPile(OOMPH_3, 3) }),
     });
     const r = hand(state, "Red");
     const g = hand(state, "Gray");
@@ -222,18 +226,18 @@ describe("walkthrough 8 — ascending end to end: the printed reward, then shuff
       ],
       Red: player({
         deck: pile("Shove", 5),
-        hand: [card("Charge"), card("Shove"), card("Shove"), card("Pry Bar"), card("Pry Bar")],
+        hand: [card("Charge"), card("Shove"), card("Shove"), standIn(OOMPH_3), standIn(OOMPH_3)],
         discard: pile("Charge", 3),
       }),
       Gray: player({ deck: pile("Duck Under", 5) }),
     });
     const h = hand(state, "Red");
-    const [chargeIn, payA, payB, pryBar, pryBar2] = h;
-    if (!chargeIn || !payA || !payB || !pryBar || !pryBar2) throw new Error("rig");
+    const [chargeIn, payA, payB, oomphCard, oomphCard2] = h;
+    if (!chargeIn || !payA || !payB || !oomphCard || !oomphCard2) throw new Error("rig");
     const asked = play(state, [
       { type: "PLAY_CARD", character: "Red", cardId: chargeIn, payWith: [payA, payB] },
-      { type: "PLAY_CARD", character: "Red", cardId: pryBar, payWith: [] },
-      { type: "PLAY_CARD", character: "Red", cardId: pryBar2, payWith: [] },
+      { type: "PLAY_CARD", character: "Red", cardId: oomphCard, payWith: [] },
+      { type: "PLAY_CARD", character: "Red", cardId: oomphCard2, payWith: [] },
       { type: "END_PLAY" },
     ]);
     const pending = asked.state.pending;

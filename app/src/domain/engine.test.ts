@@ -22,6 +22,12 @@ import {
   plainRoom,
   goodStuffShaft,
   goodStuffTurnstile,
+  standIn,
+  standInPile,
+  standInName,
+  OOMPH_3,
+  SCRAMBLE_3,
+  type StandInSpec,
 } from "./__fixtures__/rig";
 import type { CardId, Challenge, Command, GameState, PlayerState, Room, Threshold } from "./types";
 
@@ -510,8 +516,8 @@ describe("Cleanup", () => {
       const state = rig({
         phase: "Play",
         activeRoom: room(name),
-        Red: player({ deck: pile("Shove", 5), hand: [card("Pry Bar")] }),
-        Gray: player({ deck: pile("Duck Under", 5), hand: [card("Coil Of Cable")] }),
+        Red: player({ deck: pile("Shove", 5), hand: [standIn(OOMPH_3)] }),
+        Gray: player({ deck: pile("Duck Under", 5), hand: [standIn(SCRAMBLE_3)] }),
       });
       const { state: next } = play(state, [
         playFree("Red", ids(state, "Red")[0] as CardId),
@@ -520,12 +526,12 @@ describe("Cleanup", () => {
       ]);
       expect(next.playZone).toEqual([]);
       if (draining) {
-        expect(next.Red.exhaust.map((c) => c.name)).toContain("Pry Bar");
-        expect(next.Gray.exhaust.map((c) => c.name)).toContain("Coil Of Cable");
-        expect(next.Red.discard.map((c) => c.name)).not.toContain("Pry Bar");
+        expect(next.Red.exhaust.map((c) => c.name)).toContain(standInName(OOMPH_3));
+        expect(next.Gray.exhaust.map((c) => c.name)).toContain(standInName(SCRAMBLE_3));
+        expect(next.Red.discard.map((c) => c.name)).not.toContain(standInName(OOMPH_3));
       } else {
-        expect(next.Red.discard.map((c) => c.name)).toContain("Pry Bar");
-        expect(next.Gray.discard.map((c) => c.name)).toContain("Coil Of Cable");
+        expect(next.Red.discard.map((c) => c.name)).toContain(standInName(OOMPH_3));
+        expect(next.Gray.discard.map((c) => c.name)).toContain(standInName(SCRAMBLE_3));
       }
     }
   });
@@ -535,8 +541,8 @@ describe("Cleanup", () => {
       const state = rig({
         phase: "Play",
         activeRoom: room(name),
-        Red: player({ deck: pile("Shove", 5), hand: [card("Pry Bar")] }),
-        Gray: player({ deck: pile("Duck Under", 5), hand: [card("Coil Of Cable")] }),
+        Red: player({ deck: pile("Shove", 5), hand: [standIn(OOMPH_3)] }),
+        Gray: player({ deck: pile("Duck Under", 5), hand: [standIn(SCRAMBLE_3)] }),
       });
       const { state: next } = play(state, [
         playFree("Red", ids(state, "Red")[0] as CardId),
@@ -552,8 +558,8 @@ describe("Cleanup", () => {
     rig({
       phase: "Play",
       activeRoom: room(name),
-      Red: player({ deck: pile("Shove", 5), hand: pile("Pry Bar", 3) }),
-      Gray: player({ deck: pile("Duck Under", 5), hand: [card("Coil Of Cable"), card("Coil Of Cable")] }),
+      Red: player({ deck: pile("Shove", 5), hand: standInPile(OOMPH_3, 3) }),
+      Gray: player({ deck: pile("Duck Under", 5), hand: [standIn(SCRAMBLE_3), standIn(SCRAMBLE_3)] }),
     });
 
   it("Lockstep: after Red plays and Gray passes, Red still cannot play; passing stays legal", () => {
@@ -594,8 +600,8 @@ describe("Cleanup", () => {
     const state = rig({
       phase: "Play",
       activeRoom: room("Maintenance"),
-      Red: player({ deck: pile("Shove", 5), hand: pile("Pry Bar", 3) }),
-      Gray: player({ deck: pile("Duck Under", 5), hand: [card("Coil Of Cable"), card("Coil Of Cable")] }),
+      Red: player({ deck: pile("Shove", 5), hand: standInPile(OOMPH_3, 3) }),
+      Gray: player({ deck: pile("Duck Under", 5), hand: [standIn(SCRAMBLE_3), standIn(SCRAMBLE_3)] }),
     });
     const red = ids(state, "Red");
     const gray = ids(state, "Gray");
@@ -638,12 +644,12 @@ describe("Cleanup", () => {
   });
 
   describe("Unstable: 'if you didn't meet the Scramble challenge, Exhaust 2' — both players, Clear or Flee", () => {
-    const armory = (red: string[], gray: string[]) =>
+    const armory = (red: StandInSpec[], gray: StandInSpec[]) =>
       rig({
         phase: "Play",
         activeRoom: room("Crumbling Armory"),
-        Red: player({ deck: pile("Shove", 10), hand: red.map((n) => card(n)) }),
-        Gray: player({ deck: pile("Duck Under", 10), hand: gray.map((n) => card(n)) }),
+        Red: player({ deck: pile("Shove", 10), hand: red.map(standIn) }),
+        Gray: player({ deck: pile("Duck Under", 10), hand: gray.map(standIn) }),
       });
     const playAll = (state: GameState) =>
       play(state, [
@@ -653,7 +659,7 @@ describe("Cleanup", () => {
       ]);
 
     it("a Clear through the Oomph challenge, with Scramble under 8, Exhausts 2 each, logged against the room", () => {
-      const { state: next, events } = playAll(armory(["Pry Bar", "Pry Bar", "Pry Bar", "Pry Bar"], []));
+      const { state: next, events } = playAll(armory([OOMPH_3, OOMPH_3, OOMPH_3, OOMPH_3], []));
       expect(eventTypes(events)).toContain("ROOM_CLEARED");
       expect(next.Red.exhaust.map((c) => c.name)).toEqual(["Shove", "Shove"]);
       expect(next.Gray.exhaust.map((c) => c.name)).toEqual(["Duck Under", "Duck Under"]);
@@ -668,7 +674,7 @@ describe("Cleanup", () => {
     });
 
     it("meeting Scramble 8 Exhausts nothing extra", () => {
-      const { state: next } = playAll(armory([], ["Coil Of Cable", "Coil Of Cable", "Coil Of Cable"]));
+      const { state: next } = playAll(armory([], [SCRAMBLE_3, SCRAMBLE_3, SCRAMBLE_3]));
       expect(next.Red.exhaust).toEqual([]);
       expect(next.Gray.exhaust).toEqual([]);
     });
@@ -678,7 +684,7 @@ describe("Cleanup", () => {
     const state = rig({
       phase: "Play",
       activeRoom: room("Gravity...Room"),
-      Red: player({ deck: [], discard: pile("Shove", 3), hand: [card("Pry Bar")] }),
+      Red: player({ deck: [], discard: pile("Shove", 3), hand: [standIn(OOMPH_3)] }),
       Gray: player({ deck: pile("Duck Under", 5), hand: [] }),
     });
     const { state: next } = play(state, [playFree("Red", ids(state, "Red")[0] as CardId)]);
@@ -687,7 +693,7 @@ describe("Cleanup", () => {
     const empty = rig({
       phase: "Play",
       activeRoom: room("Gravity...Room"),
-      Red: player({ deck: [], discard: [], hand: [card("Pry Bar")] }),
+      Red: player({ deck: [], discard: [], hand: [standIn(OOMPH_3)] }),
       Gray: player({ deck: pile("Duck Under", 5), hand: [] }),
     });
     const { state: over } = play(empty, [playFree("Red", ids(empty, "Red")[0] as CardId)]);
@@ -698,16 +704,16 @@ describe("Cleanup", () => {
     const state = rig({
       phase: "Play",
       activeRoom: room("The Sentry Drone"),
-      Red: player({ deck: pile("Shove", 5), hand: [card("Pry Bar"), card("Shove")] }),
-      Gray: player({ deck: pile("Duck Under", 5), hand: pile("Coil Of Cable", 3) }),
+      Red: player({ deck: pile("Shove", 5), hand: [standIn(OOMPH_3), card("Shove")] }),
+      Gray: player({ deck: pile("Duck Under", 5), hand: standInPile(SCRAMBLE_3, 3) }),
     });
-    // Three free Coil Of Cables meet the Sentry Drone's Scramble 6 line.
+    // Three free Scramble 3 stand-ins meet the Sentry Drone's Scramble 6 line.
     const g = ids(state, "Gray");
     const { state: next } = play(state, [
       ...g.map((id): Command => playFree("Gray", id as CardId)),
       { type: "END_PLAY" },
     ]);
-    expect(next.Red.hand.map((c) => c.name)).toEqual(["Pry Bar", "Shove"]);
+    expect(next.Red.hand.map((c) => c.name)).toEqual([standInName(OOMPH_3), "Shove"]);
   });
 
   it("Outcome: 'put the room card on the bottom of the Floor deck' — the same turn it Flees", () => {
@@ -777,8 +783,8 @@ describe("Cleanup", () => {
     const state = rig({
       phase: "Play",
       activeRoom: black,
-      Red: player({ deck: pile("Shove", 5), hand: [card("Pry Bar")] }),
-      Gray: player({ deck: pile("Duck Under", 5), hand: [card("Coil Of Cable")] }),
+      Red: player({ deck: pile("Shove", 5), hand: [standIn(OOMPH_3)] }),
+      Gray: player({ deck: pile("Duck Under", 5), hand: [standIn(SCRAMBLE_3)] }),
     });
     const { state: next } = play(state, [
       playFree("Red", ids(state, "Red")[0] as CardId),
@@ -794,24 +800,24 @@ describe("Cleanup", () => {
 describe("Room kinds: Room and Stairwell", () => {
   it("a Stairwell ends the floor when it is Cleared", () => {
     // The Sentry Drone wants Oomph 8: Charge (Oomph 4, Cost 2) plus two
-    // free Pry Bars (Oomph 3 each) gets there with two Shoves as the payment.
+    // free Oomph 3 stand-ins (Oomph 3 each) gets there with two Shoves as the payment.
     const state = rig({
       phase: "Play",
       activeRoom: room("The Sentry Drone"),
       roomSupply: [room("Gears & Glitch")],
       Red: player({
         deck: pile("Shove", 5),
-        hand: [card("Charge"), card("Shove"), card("Shove"), card("Pry Bar"), card("Pry Bar")],
+        hand: [card("Charge"), card("Shove"), card("Shove"), standIn(OOMPH_3), standIn(OOMPH_3)],
       }),
       Gray: player({ deck: pile("Duck Under", 5) }),
     });
     const chargeIn = handCard(state, "Red", "Charge");
-    const pryBar = handCard(state, "Red", "Pry Bar");
+    const oomphCard = handCard(state, "Red", standInName(OOMPH_3));
     const shoves = state.Red.hand.filter((c) => c.name === "Shove").map((c) => c.id);
     const { state: next, events } = play(state, [
       { type: "PLAY_CARD", character: "Red", cardId: chargeIn.id, payWith: shoves },
-      free("Red", pryBar.id),
-      free("Red", state.Red.hand.filter((c) => c.name === "Pry Bar")[1]?.id as CardId),
+      free("Red", oomphCard.id),
+      free("Red", state.Red.hand.filter((c) => c.name === standInName(OOMPH_3))[1]?.id as CardId),
       { type: "END_PLAY" },
       { type: "TAKE_REWARD", cardId: null },
       { type: "TAKE_REWARD", cardId: null },
@@ -851,7 +857,7 @@ describe("Room kinds: Room and Stairwell", () => {
       Red: player({ deck: pile("Shove", 5) }),
       Gray: player({
         deck: pile("Duck Under", 5),
-        hand: [card("Coil Of Cable"), card("Coil Of Cable")],
+        hand: [standIn(SCRAMBLE_3), standIn(SCRAMBLE_3)],
       }),
     });
     const g = ids(state, "Gray");
@@ -899,13 +905,13 @@ describe("Room kinds: Room and Stairwell", () => {
     const state = rig({
       phase: "Play",
       activeRoom: fixtureRoom([ascendChallenge, fleeFreeChallenge]),
-      Red: player({ deck: pile("Shove", 5), hand: pile("Pry Bar", 3) }),
-      Gray: player({ deck: pile("Duck Under", 5), hand: pile("Coil Of Cable", 3) }),
+      Red: player({ deck: pile("Shove", 5), hand: standInPile(OOMPH_3, 3) }),
+      Gray: player({ deck: pile("Duck Under", 5), hand: standInPile(SCRAMBLE_3, 3) }),
     });
     const r = ids(state, "Red");
     const g = ids(state, "Gray");
     const { state: next } = play(state, [
-      // Three free Pry Bars is Oomph 9, three free Coils is Scramble 9, so both
+      // Three free Oomph 3 stand-ins is Oomph 9, three free Coils is Scramble 9, so both
       // challenges are met at once.
       ...r.map((id) => playFree("Red", id as CardId)),
       ...g.map((id) => playFree("Gray", id as CardId)),
@@ -917,7 +923,7 @@ describe("Room kinds: Room and Stairwell", () => {
   it("'one of you reveals a card reward' asks who, then offers it — taken or skipped", () => {
     // Scrap Pile's Oomph-15 challenge, reworded to "one of you reveals a card
     // reward" (no printed room says it): two Charges (Oomph 4 each) plus
-    // three free Pry Bars (Oomph 3 each) clears it.
+    // three free Oomph 3 stand-ins (Oomph 3 each) clears it.
     const printed = room("Scrap Pile");
     const oneReveals: Room = {
       ...printed,
@@ -937,9 +943,9 @@ describe("Room kinds: Room and Stairwell", () => {
         hand: [
           card("Charge"),
           card("Charge"),
-          card("Pry Bar"),
-          card("Pry Bar"),
-          card("Pry Bar"),
+          standIn(OOMPH_3),
+          standIn(OOMPH_3),
+          standIn(OOMPH_3),
           ...pile("Shove", 4),
         ],
       }),
@@ -999,14 +1005,14 @@ describe("Room kinds: Room and Stairwell", () => {
   it("each challenge on a card resolves on its own, and meeting both fires both — Maintenance", () => {
     // Maintenance's Oomph and Scramble challenges are
     // independent, each its own named reveal: Oomph 7 (Charge, cost 2,
-    // plus a free Pry Bar) pays Red; Scramble 7 (Pick The Lock, cost 2, plus
-    // a free Coil Of Cable) pays Gray. Four plays, so Maintenance's Cap is left off.
+    // plus a free an Oomph 3 stand-in) pays Red; Scramble 7 (Pick The Lock, cost 2, plus
+    // a free a Scramble 3 stand-in) pays Gray. Four plays, so Maintenance's Cap is left off.
     const state = rig({
       phase: "Play",
       activeRoom: plainRoom("Maintenance"),
       Red: player({
         deck: pile("Shove", 5),
-        hand: [card("Charge"), card("Shove"), card("Shove"), card("Pry Bar")],
+        hand: [card("Charge"), card("Shove"), card("Shove"), standIn(OOMPH_3)],
       }),
       Gray: player({
         deck: pile("Duck Under", 5),
@@ -1014,7 +1020,7 @@ describe("Room kinds: Room and Stairwell", () => {
           card("Pick The Lock"),
           card("Duck Under"),
           card("Duck Under"),
-          card("Coil Of Cable"),
+          standIn(SCRAMBLE_3),
         ],
       }),
     });
@@ -1066,7 +1072,7 @@ describe("Room kinds: Room and Stairwell", () => {
     const state = rig({
       phase: "Play",
       activeRoom: plainRoom("Puzzle Room"),
-      Red: player({ deck: pile("Shove", 5), hand: [...pile("Coil Of Cable", 2), card("Pry Bar")] }),
+      Red: player({ deck: pile("Shove", 5), hand: [...standInPile(SCRAMBLE_3, 2), standIn(OOMPH_3)] }),
       Gray: player({ deck: pile("Duck Under", 5) }),
     });
     const r = ids(state, "Red");
@@ -1105,13 +1111,13 @@ describe("Room kinds: Room and Stairwell", () => {
 
   it("a Room's Challenge reads the shared pool, not just the named character's own cards", () => {
     // Security Turnstile's Oomph 5 line pays Red — met by Charge's own 4
-    // plus a Pry Bar Gray played, proving the pool is shared rather than read
+    // plus a an Oomph 3 stand-in Gray played, proving the pool is shared rather than read
     // from Red's own cards alone.
     const state = rig({
       phase: "Play",
       activeRoom: goodStuffTurnstile(),
       Red: player({ deck: pile("Shove", 5), hand: [card("Charge"), card("Shove"), card("Shove")] }),
-      Gray: player({ deck: pile("Duck Under", 5), hand: [card("Pry Bar")] }),
+      Gray: player({ deck: pile("Duck Under", 5), hand: [standIn(OOMPH_3)] }),
     });
     const r = ids(state, "Red");
     const g = ids(state, "Gray");
@@ -1130,7 +1136,7 @@ describe("Room kinds: Room and Stairwell", () => {
       phase: "Play",
       activeRoom: goodStuffTurnstile(),
       Red: player({ deck: pile("Shove", 5), hand: [card("Charge"), card("Shove"), card("Shove")] }),
-      Gray: player({ deck: pile("Duck Under", 5), hand: [card("Pry Bar")] }),
+      Gray: player({ deck: pile("Duck Under", 5), hand: [standIn(OOMPH_3)] }),
     });
     const r = ids(state, "Red");
     const { events } = play(state, [
@@ -1149,7 +1155,7 @@ describe("Room kinds: Room and Stairwell", () => {
       activeRoom: goodStuffTurnstile(),
       Red: player({
         deck: pile("Shove", 5),
-        hand: [card("Charge"), card("Shove"), card("Shove"), card("Pry Bar")],
+        hand: [card("Charge"), card("Shove"), card("Shove"), standIn(OOMPH_3)],
       }),
       Gray: player({ deck: pile("Duck Under", 5) }),
     });
@@ -1234,7 +1240,7 @@ describe("Room kinds: Room and Stairwell", () => {
       });
 
     it("the one who played less takes it without being asked", () => {
-      const state = outrun({ Red: { hand: [card("Coil Of Cable")] } });
+      const state = outrun({ Red: { hand: [standIn(SCRAMBLE_3)] } });
       const r = ids(state, "Red");
       const { state: next, events } = play(state, [
         playFree("Red", r[0] as CardId),
@@ -1265,7 +1271,7 @@ describe("Room kinds: Room and Stairwell", () => {
         activeRoom: room("Automated Defense Turret"),
         Red: player({
           deck: pile("Shove", 4),
-          hand: [card("Overdrive"), card("Overdrive"), card("Overdrive"), card("Pry Bar")],
+          hand: [card("Overdrive"), card("Overdrive"), card("Overdrive"), standIn(OOMPH_3)],
           ...over.Red,
         }),
         // Rust, not Panic: a held Panic would itself raise the very
@@ -1338,7 +1344,7 @@ describe("Room kinds: Room and Stairwell", () => {
       const state = rig({
         phase: "Play",
         activeRoom: room("Security Turnstile"),
-        Red: player({ deck: pile("Shove", 5), hand: pile("Coil Of Cable", 2) }),
+        Red: player({ deck: pile("Shove", 5), hand: standInPile(SCRAMBLE_3, 2) }),
         Gray: player({ deck: pile("Duck Under", 5) }),
       });
       const r = ids(state, "Red");
@@ -1361,7 +1367,7 @@ describe("Room kinds: Room and Stairwell", () => {
         roomSupply: [room("Gears & Glitch"), ...Array.from({ length: 8 }, () => room("Security Turnstile"))],
         Red: player({
           deck: pile("Shove", 5),
-          hand: [...pile("Pry Bar", 3), ...pile("Coil Of Cable", 3)],
+          hand: [...standInPile(OOMPH_3, 3), ...standInPile(SCRAMBLE_3, 3)],
         }),
         Gray: player({ deck: pile("Duck Under", 5), hand: [card("Rust")] }),
         pools: { Red: pile("Fast Follow", 3), Gray: pile("Quick Vault", 3), goodStuff: [], badStuff: [] },
@@ -1393,8 +1399,8 @@ describe("Room kinds: Room and Stairwell", () => {
 describe("Rules 0.2.5: Good Stuff and card rewards come as a spread of 3", () => {
   const goodStuff = () => [
     card("Stim Pack"),
-    card("Pry Bar"),
-    card("Coil Of Cable"),
+    standIn(OOMPH_3),
+    standIn(SCRAMBLE_3),
     card("Duct Tape & Wire"),
     card("Riot Shield"),
     card("Cutting Torch"),
@@ -1407,7 +1413,7 @@ describe("Rules 0.2.5: Good Stuff and card rewards come as a spread of 3", () =>
     const state = rig({
       phase: "Play",
       activeRoom: goodStuffShaft(),
-      Red: player({ deck: pile("Shove", 5), hand: [card("Pry Bar"), ...pile("Coil Of Cable", 2)] }),
+      Red: player({ deck: pile("Shove", 5), hand: [standIn(OOMPH_3), ...standInPile(SCRAMBLE_3, 2)] }),
       Gray: player({ deck: pile("Duck Under", 5) }),
       pools: { Red: [], Gray: [], goodStuff: pool, badStuff: [] },
     });
@@ -1496,7 +1502,7 @@ describe("Rules 0.2.5: Good Stuff and card rewards come as a spread of 3", () =>
       activeRoom: drone,
       Red: player({
         deck: pile("Shove", 5),
-        hand: [card("Charge"), card("Shove"), card("Shove"), card("Coil Of Cable"), card("Riot Shield"), card("Shove")],
+        hand: [card("Charge"), card("Shove"), card("Shove"), standIn(SCRAMBLE_3), card("Riot Shield"), card("Shove")],
       }),
       Gray: player({ deck: pile("Duck Under", 5) }),
       pools: { Red: pile("Fast Follow", 3), Gray: pile("Quick Vault", 3), goodStuff: [...goodStuff(), ...goodStuff()], badStuff: [] },
@@ -1526,7 +1532,7 @@ describe("Rules 0.2.5: Good Stuff and card rewards come as a spread of 3", () =>
     const state = rig({
       phase: "Play",
       activeRoom: room("Maintenance"),
-      Red: player({ deck: pile("Shove", 5), hand: [card("Charge"), card("Shove"), card("Shove"), card("Pry Bar")] }),
+      Red: player({ deck: pile("Shove", 5), hand: [card("Charge"), card("Shove"), card("Shove"), standIn(OOMPH_3)] }),
       Gray: player({ deck: pile("Duck Under", 5) }),
       pools: { Red: rewards, Gray: [], goodStuff: [], badStuff: [] },
     });

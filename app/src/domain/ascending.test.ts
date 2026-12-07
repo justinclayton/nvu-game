@@ -14,6 +14,11 @@ import {
   rig,
   room,
   type Ran,
+  standIn,
+  standInPile,
+  standInName,
+  OOMPH_3,
+  SCRAMBLE_3,
 } from "./__fixtures__/rig";
 import type { GameState, Room } from "./types";
 
@@ -58,7 +63,7 @@ function atStairwell(stairwell: Room, over: Partial<GameState> = {}): GameState 
     cleared: [room("The Sentry Drone")],
     Red: player({
       deck: pile("Shove", 4),
-      hand: [card("Charge"), card("Shove"), card("Shove"), card("Pry Bar"), card("Pry Bar")],
+      hand: [card("Charge"), card("Shove"), card("Shove"), standIn(OOMPH_3), standIn(OOMPH_3)],
       discard: pile("Charge", 3),
     }),
     Gray: player({ deck: pile("Duck Under", 4), discard: pile("Pick The Lock", 3) }),
@@ -133,7 +138,7 @@ describe("Ascending, the reward comes from the outcome", () => {
     const state = atStairwell(room("The Sentry Drone"), {
       Gray: player({
         deck: pile("Duck Under", 4),
-        hand: pile("Coil Of Cable", 3),
+        hand: standInPile(SCRAMBLE_3, 3),
         discard: pile("Pick The Lock", 3),
       }),
     });
@@ -201,7 +206,7 @@ describe("Ascending, Heal and Reset", () => {
     const state = atStairwell(bareStairwell(), {
       Red: player({
         deck: pile("Shove", 4),
-        hand: [card("Charge"), card("Shove"), card("Shove"), card("Pry Bar"), card("Pry Bar")],
+        hand: [card("Charge"), card("Shove"), card("Shove"), standIn(OOMPH_3), standIn(OOMPH_3)],
         discard: pile("Charge", 3),
         exhaust: inExhaust,
       }),
@@ -226,7 +231,7 @@ describe("Ascending, Heal and Reset", () => {
 
 describe("Ascending, Stuff stays until Scrapped or Exhausted", () => {
   it("a Good Stuff card in hand and Bad Stuff in the deck both stay with their character", () => {
-    const good = card("Coil Of Cable");
+    const good = standIn(SCRAMBLE_3);
     const bad = card("Sluggish");
     const state = atStairwell(bareStairwell(), {
       Red: player({
@@ -235,8 +240,8 @@ describe("Ascending, Stuff stays until Scrapped or Exhausted", () => {
           card("Charge"),
           card("Shove"),
           card("Shove"),
-          card("Pry Bar"),
-          card("Pry Bar"),
+          standIn(OOMPH_3),
+          standIn(OOMPH_3),
           good,
         ],
         discard: pile("Charge", 2),
@@ -253,9 +258,9 @@ describe("Ascending, Stuff stays until Scrapped or Exhausted", () => {
   });
 
   it("'nothing ever leaves the Scrapyard'", () => {
-    const state = atStairwell(bareStairwell(), { scrapyard: [card("Coil Of Cable")] });
+    const state = atStairwell(bareStairwell(), { scrapyard: [standIn(SCRAMBLE_3)] });
     const { state: next } = clearIt(state);
-    expect(next.scrapyard.map((c) => c.name)).toContain("Coil Of Cable");
+    expect(next.scrapyard.map((c) => c.name)).toContain(standInName(SCRAMBLE_3));
   });
 });
 
@@ -302,17 +307,17 @@ describe("Winning and losing", () => {
       activeRoom: bareStairwell(),
       Red: player({
         deck: pile("Shove", 4),
-        hand: [card("Charge"), card("Shove"), card("Shove"), card("Pry Bar"), card("Pry Bar")],
+        hand: [card("Charge"), card("Shove"), card("Shove"), standIn(OOMPH_3), standIn(OOMPH_3)],
       }),
       Gray: player({ deck: pile("Duck Under", 4) }),
     });
     const hand = state.Red.hand.map((c) => c.id);
-    const [chargeIn, payA, payB, pryBar, pryBar2] = hand;
-    if (!chargeIn || !payA || !payB || !pryBar || !pryBar2) throw new Error("rig");
+    const [chargeIn, payA, payB, oomphCard, oomphCard2] = hand;
+    if (!chargeIn || !payA || !payB || !oomphCard || !oomphCard2) throw new Error("rig");
     const { state: next, events } = play(state, [
       { type: "PLAY_CARD", character: "Red", cardId: chargeIn, payWith: [payA, payB] },
-      { type: "PLAY_CARD", character: "Red", cardId: pryBar, payWith: [] },
-      { type: "PLAY_CARD", character: "Red", cardId: pryBar2, payWith: [] },
+      { type: "PLAY_CARD", character: "Red", cardId: oomphCard, payWith: [] },
+      { type: "PLAY_CARD", character: "Red", cardId: oomphCard2, payWith: [] },
       { type: "END_PLAY" },
     ]);
     expect(next.phase).toBe("GameOver");

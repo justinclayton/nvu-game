@@ -346,8 +346,6 @@ export const STUFF: Registry = {
     },
   },
 
-  "Emergency Power Core": { exhaustX: 2 },
-
   /* ------------------------------------------------------------- Bad Stuff */
 
   "Faceful Of Slime": {

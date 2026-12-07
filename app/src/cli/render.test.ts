@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { cardLine, moveHint, printedFaceLine, printedRoomLines, renderTable } from "./render";
 import { mintRoom } from "@domain/setup";
-import { card, handCard, must, pile, player, playing, resetRig, rig, room } from "@domain/__fixtures__/rig";
+import { SCRAMBLE_3, card, handCard, must, pile, player, playing, resetRig, rig, room, standIn } from "@domain/__fixtures__/rig";
 import { CARD_CONTENT } from "@content/index";
 
 beforeEach(resetRig);
@@ -37,7 +37,7 @@ describe("cardLine — a conditional stat", () => {
     });
     const line = cardLine(state, "Gray", handCard(state, "Gray", "One Man's Junk"));
     expect(line).toBe(
-      "One Man's Junk [cost 1; Oomph 3 now, Scramble 3 now] — +3 Oomph and +3 Scramble for each Bad Stuff you're holding.",
+      "One Man's Junk [cost 2; Oomph 3 now, Scramble 3 now] — +3 Oomph and +3 Scramble for each Bad Stuff you're holding.",
     );
   });
 
@@ -127,7 +127,7 @@ describe("moveHint — an Exhaust", () => {
   it("names the hand, the discard pile and the deck", () => {
     const state = rig({
       phase: "Play",
-      Red: player({ deck: pile("Shove", 2), discard: [card("Charge")], hand: [card("Coil Of Cable")] }),
+      Red: player({ deck: pile("Shove", 2), discard: [card("Charge")], hand: [standIn(SCRAMBLE_3)] }),
     });
     const hand = state.Red.hand;
     const discard = state.Red.discard;
@@ -144,7 +144,7 @@ describe("moveHint — an Exhaust", () => {
       },
     });
     expect(hint).toContain(
-      "hand Coil Of Cable; discard Charge, or choose deck for the top card, unseen (2 in the deck)",
+      "hand Stand-in Good Stuff 0/0/3; discard Charge, or choose deck for the top card, unseen (2 in the deck)",
     );
   });
 });

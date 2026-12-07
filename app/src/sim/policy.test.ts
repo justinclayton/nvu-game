@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CARD_CONTENT } from "@content/index";
-import { card, goodStuffShaft, must, pile, player, resetRig, rig, room } from "@domain/__fixtures__/rig";
+import { SCRAMBLE_3, card, goodStuffShaft, must, pile, player, resetRig, rig, room, standIn } from "@domain/__fixtures__/rig";
 import type { Card, Command, GameState, PlayedCard, Room, Threshold } from "@domain/types";
 import { legalCommands } from "./moves";
 import { greedyPolicy, randomPolicy } from "./policy";
@@ -324,7 +324,7 @@ describe("greedy", () => {
       activeRoom: bare,
       floorDeck: [room("Security Turnstile")],
       Red: player({ hand: [chargeIn, card("Shove"), card("Shove")], deck: pile("Shove", 4) }),
-      Gray: player({ hand: [card("Pick The Lock"), card("Duck Under"), card("Duck Under"), card("Coil Of Cable")], deck: pile("Duck Under", 4) }),
+      Gray: player({ hand: [card("Pick The Lock"), card("Duck Under"), card("Duck Under"), standIn(SCRAMBLE_3)], deck: pile("Duck Under", 4) }),
     });
     const { state: after, commands } = playOut(state);
     const played = commands.filter((c): c is Extract<Command, { type: "PLAY_CARD" }> => c.type === "PLAY_CARD");

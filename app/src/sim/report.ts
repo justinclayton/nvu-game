@@ -8,6 +8,7 @@
 import type { CardContent } from "@domain/printed";
 import type { Character, Command, DomainEvent, GameState } from "@domain/types";
 import { CHARACTERS, playerOf } from "@domain/verbs";
+import { CapacityRecorder, type CapacityOptions, type CapacityReport } from "./capacity";
 import type { Policy } from "./policy";
 import { seedsFrom, simulate, type RunResult, type StopReason } from "./run";
 
@@ -64,6 +65,8 @@ export interface BalanceReport {
   readonly characters: Readonly<Record<Character, CharacterAscendStats>>;
   readonly cards: readonly CardStat[];
   readonly floorLosses: readonly FloorLossRow[];
+  /** What each turn could have done, by floor; `null` when not measured. */
+  readonly capacity: CapacityReport | null;
 }
 
 /** Why a run ended, in the engine's own terms where it has one. */
@@ -169,7 +172,7 @@ class Accumulator {
     };
   }
 
-  finish(policy: string, from: number, seeds: number): BalanceReport {
+  finish(policy: string, from: number, seeds: number): Omit<BalanceReport, "capacity"> {
     const floors = [...this.floorCounts.entries()]
       .sort(([a], [b]) => a - b)
       .map(([floor, runs]) => ({ floor, runs }));
@@ -201,13 +204,24 @@ class Accumulator {
   }
 }
 
-export function buildReport(policy: Policy, content: CardContent, from: number, seeds: number): BalanceReport {
+export function buildReport(
+  policy: Policy,
+  content: CardContent,
+  from: number,
+  seeds: number,
+  capacity: CapacityOptions | null = null,
+): BalanceReport {
   const acc = new Accumulator();
+  const recorder = capacity ? new CapacityRecorder(capacity) : null;
   for (const seed of seedsFrom(from, seeds)) {
+    recorder?.startRun(seed);
     const run = simulate(seed, policy, content, {
-      onStep: (before, command, after, events) => acc.onStep(before, command, after, events),
+      onStep: (before, command, after, events) => {
+        acc.onStep(before, command, after, events);
+        recorder?.onStep(before, command, after, events);
+      },
     });
     acc.recordRun(run);
   }
-  return acc.finish(policy.name, from, seeds);
+  return { ...acc.finish(policy.name, from, seeds), capacity: recorder?.finish(content) ?? null };
 }

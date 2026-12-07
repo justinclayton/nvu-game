@@ -670,7 +670,7 @@ describe("High-Frequency Scanner — 'Holding: At the beginning of the Play phas
   });
 });
 
-describe("Scrap Magnet — 'Play: Scrap 1 Bad Stuff card from your hand. If you do, gain 2 Oomph or 2 Scramble.'", () => {
+describe("Scrap Magnet — 'Play: Scrap 1 Bad Stuff card from your hand. If you do, +2 Oomph and +2 Scramble.'", () => {
   it("does nothing, and asks nothing, with no Bad Stuff in hand", () => {
     const state = playing({
       Red: player({ deck: pile("Shove", 3), hand: [card("Scrap Magnet")] }),
@@ -681,7 +681,7 @@ describe("Scrap Magnet — 'Play: Scrap 1 Bad Stuff card from your hand. If you 
     expect(statPool(next)).toEqual({ oomph: 0, scramble: 0 });
   });
 
-  it("Scraps the chosen Bad Stuff, then gains the chosen stat", () => {
+  it("Scraps the chosen Bad Stuff, then gains 2 Oomph and 2 Scramble with no stat question", () => {
     const state = playing({
       Red: player({ deck: pile("Shove", 3), hand: [card("Scrap Magnet"), card("Rust")] }),
     });
@@ -692,31 +692,12 @@ describe("Scrap Magnet — 'Play: Scrap 1 Bad Stuff card from your hand. If you 
     const rust = cardChoice.options[0];
     if (!rust) throw new Error("rig");
 
-    const scrapped = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [rust.id] });
-    expect(eventTypes(scrapped.events)).toContain("CARD_SCRAPPED");
-    expect(scrapped.state.Red.hand.some((c) => c.name === "Rust")).toBe(false);
-    expect(scrapped.state.scrapyard.some((c) => c.name === "Rust")).toBe(true);
-    const statChoice = scrapped.state.pending;
-    if (statChoice?.kind !== "ChooseStat") throw new Error("expected a stat choice");
-    expect(statChoice.options).toEqual(["Oomph", "Scramble"]);
-
-    const { state: next } = must(scrapped.state, { type: "CHOOSE_STAT", stat: "Oomph" });
-    expect(statPool(next)).toEqual({ oomph: 2, scramble: 0 });
-  });
-
-  it("gains Scramble instead when Scramble is chosen", () => {
-    const state = playing({
-      Red: player({ deck: pile("Shove", 3), hand: [card("Scrap Magnet"), card("Torn Seal")] }),
-    });
-    const asked = must(state, free("Red", handCard(state, "Red", "Scrap Magnet").id));
-    const cardChoice = asked.state.pending;
-    if (cardChoice?.kind !== "ChooseCards") throw new Error("expected a card choice");
-    const tornSeal = cardChoice.options[0];
-    if (!tornSeal) throw new Error("rig");
-    const scrapped = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [tornSeal.id] });
-
-    const { state: next } = must(scrapped.state, { type: "CHOOSE_STAT", stat: "Scramble" });
-    expect(statPool(next)).toEqual({ oomph: 0, scramble: 2 });
+    const { state: next, events } = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [rust.id] });
+    expect(eventTypes(events)).toContain("CARD_SCRAPPED");
+    expect(next.Red.hand.some((c) => c.name === "Rust")).toBe(false);
+    expect(next.scrapyard.some((c) => c.name === "Rust")).toBe(true);
+    expect(next.pending).toBeNull();
+    expect(statPool(next)).toEqual({ oomph: 2, scramble: 2 });
   });
 });
 

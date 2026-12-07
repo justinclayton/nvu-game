@@ -2,7 +2,7 @@
  * See rulebook §8, Card anatomy: Stuff cards.
  */
 
-import type { Character, DomainEvent, GameState, Pending, Stat } from "../types";
+import type { Character, DomainEvent, GameState, Pending } from "../types";
 import { exhaustXPreventedBy, playedBy } from "../queries";
 import {
   applyPoolBonus,
@@ -33,8 +33,6 @@ import {
   type Registry,
 } from "./behaviour";
 import { peekAtPlayStart } from "./gray";
-
-const STATS: readonly Stat[] = ["Oomph", "Scramble"];
 
 /** The `ChooseCards` question for a Stitch-Em-Ups heal, once the target is known. */
 function healCardsAsk(state: GameState, ctx: BehaviourContext, target: Character): Pending {
@@ -144,7 +142,7 @@ export const STUFF: Registry = {
     ...peekAtPlayStart(),
   },
 
-  /* No Bad Stuff in hand: no Scrap, no stat question, no prompt at all. */
+  /* No Bad Stuff in hand: no Scrap, no prompt at all. */
   "Scrap Magnet": {
     onPlay(state, ctx) {
       const options = playerOf(state, ctx.character).hand.filter((c) => c.kind === "bad_stuff");
@@ -166,20 +164,15 @@ export const STUFF: Registry = {
         const events: DomainEvent[] = [];
         const lifted = takeFrom(state, ctx.character, "hand", [chosen]);
         const scrapped = scrap(lifted, ctx.character, chosen, events);
-        return ask(
-          scrapped,
-          {
-            kind: "ChooseStat",
-            prompt: "Gain 2 Oomph or 2 Scramble?",
-            character: ctx.character,
-            options: STATS,
-            source: source(ctx, "scrap-magnet-stat"),
-          },
-          events,
+        const bonus = applyPoolBonus(
+          applyPoolBonus(scrapped, ctx.character, "Oomph", 2),
+          ctx.character,
+          "Scramble",
+          2,
         );
+        return done(bonus, events);
       }
-      if (answer.kind !== "stat") return nothing(state);
-      return done(applyPoolBonus(state, ctx.character, answer.stat, 2));
+      return nothing(state);
     },
   },
 

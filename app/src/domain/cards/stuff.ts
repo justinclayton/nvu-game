@@ -115,7 +115,7 @@ export const STUFF: Registry = {
   },
 
   "Riot Shield": {
-    onPlayEnd(state, ctx) {
+    onOutcomeEnd(state, ctx) {
       if (state.resolution?.roomEnded !== "Cleared") return nothing(state);
       const events: DomainEvent[] = [];
       return done(returnToHand(state, ctx.character, ctx.card, events), events);

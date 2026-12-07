@@ -102,13 +102,16 @@ export interface CardBehaviour {
    */
   onCleanup?(state: GameState, ctx: BehaviourContext): StepResult;
   /**
-   * A played card's own line printed "at the end of the turn" that actually
-   * fires at the end of the Play phase (Riot Shield) — before Outcome's own
-   * effects resolve, and well before Cleanup, so a card it returns to hand
-   * is in hand in time for a Cleanup `Holding:` line (Spore Cloud) to count
-   * or discard it. Called once the room's Clear/Flee outcome is known.
+   * A played card's own line that fires when the Play phase ends (Catch Your
+   * Breath), once the room's Clear/Flee outcome is known and before Outcome's
+   * own effects resolve.
    */
   onPlayEnd?(state: GameState, ctx: BehaviourContext): StepResult;
+  /**
+   * A played card's own line printed "at the end of the Outcome phase" (Riot
+   * Shield): after every Outcome effect has resolved, before Cleanup begins.
+   */
+  onOutcomeEnd?(state: GameState, ctx: BehaviourContext): StepResult;
   /**
    * A `Holding:` line that acts once at Turn Start, step 1 (Corrosive Acid).
    * Called on the card held then, before any room is revealed. It may `ask`;

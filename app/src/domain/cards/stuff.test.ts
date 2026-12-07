@@ -11,6 +11,7 @@ import {
   handCard,
   ids,
   keepFirstGoodStuff,
+  levelUpThrough,
   must,
   pile,
   play,
@@ -428,6 +429,37 @@ describe("Riot Shield — 'If the room is Cleared, return this to your hand at t
     expect(next.cleared).toHaveLength(1);
     expect(next.Red.hand.some((c) => c.name === "Riot Shield")).toBe(true);
     expect(next.Red.discard.some((c) => c.name === "Riot Shield")).toBe(false);
+  });
+
+  it("stays in the play zone while the room's rewards resolve", () => {
+    const turnstile = plainTurnstile();
+    const levelUp = {
+      ...turnstile,
+      challenges: turnstile.challenges.map((challenge) => ({
+        thresholds: challenge.thresholds.map((t) =>
+          t.requires.scramble > 0 ? { ...t, effects: [{ type: "LevelUp", who: "Red" } as const] } : t,
+        ),
+      })),
+    };
+    const state = playing({
+      activeRoom: levelUp,
+      Red: player({ deck: pile("Shove", 3), hand: [card("Riot Shield"), card("Shove")] }),
+    });
+    const { state: asked } = play(state, [
+      {
+        type: "PLAY_CARD",
+        character: "Red",
+        cardId: handCard(state, "Red", "Riot Shield").id,
+        payWith: [handCard(state, "Red", "Shove").id],
+      },
+      { type: "END_PLAY" },
+    ]);
+    expect(asked.pending?.kind).toBe("TakeReward");
+    expect(asked.Red.hand.some((c) => c.name === "Riot Shield")).toBe(false);
+    expect(asked.playZone.some((p) => p.card.name === "Riot Shield")).toBe(true);
+
+    const { state: done } = levelUpThrough(must(asked, { type: "TAKE_REWARD", cardId: null }), null);
+    expect(done.Red.hand.some((c) => c.name === "Riot Shield")).toBe(true);
   });
 
   it("is discarded with the play zone when the room is Fled", () => {

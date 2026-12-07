@@ -1068,7 +1068,7 @@ function unstablePenalty(state: GameState, room: Room, outcome: RoomOutcome, run
 }
 
 /**
- * A played card's own end-of-Play-phase line (Riot Shield, Catch Your Breath): resolved once the
+ * A played card's own end-of-Play-phase line (Catch Your Breath): resolved once the
  * room's Clear/Flee is known, before Outcome's own effects and well before
  * Cleanup — see `onPlayEnd`.
  */
@@ -1285,6 +1285,8 @@ function drain(state: GameState, run: Run): GameState {
 function finishTurn(state: GameState, run: Run): GameState {
   let s: GameState = state;
   if (s.phase !== "Cleanup") {
+    s = outcomeEndEffects(s, run);
+    if (s.phase === "GameOver") return s;
     // The resolution stays readable through cleanup: a card that asks whether the
     // room was Cleared reads it there. It is cleared at the end of the turn.
     s = { ...s, phase: "Cleanup", pending: null };
@@ -1300,6 +1302,20 @@ function finishTurn(state: GameState, run: Run): GameState {
     if (s.phase === "GameOver") return s;
   }
   return cleanupHands(s, run);
+}
+
+/** A played card's own end-of-Outcome line (Riot Shield), once every Outcome effect has resolved. */
+function outcomeEndEffects(state: GameState, run: Run): GameState {
+  let s = state;
+  for (const played of s.playZone) {
+    const onOutcomeEnd = behaviourOf(played.card.name)?.onOutcomeEnd;
+    if (!onOutcomeEnd) continue;
+    const step = onOutcomeEnd(s, { card: played.card, character: played.owner, zone: "playZone" });
+    run.events.push(...causedBy(step.events, played.card.name));
+    s = settle(step.state, run);
+    if (s.phase === "GameOver") return s;
+  }
+  return s;
 }
 
 /** A held card's own Cleanup line (Spore Cloud's discard, Faceful Of Slime), in the order the team chooses. */

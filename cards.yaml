@@ -31,7 +31,7 @@
 #   flee    string               room and stairwell only: the printed Flee line
 
 meta:
-  version: C68
+  version: C69
   updated: 2026-10-03
 
 cards:
@@ -834,11 +834,11 @@ cards:
       - thresholds:
           - stat: Oomph
             value: 7
-            outcome: "Red Levels Up."
+            outcome: "Red Levels Up twice."
       - thresholds:
           - stat: Scramble
             value: 7
-            outcome: "Gray Levels Up."
+            outcome: "Gray Levels Up twice."
     flee: "Both players Exhaust 2."
 
   - name: Overgrown Hydroponics Bay

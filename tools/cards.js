@@ -11,10 +11,10 @@
  * and no server.
  */
 var NVU_CARDS = {
-  meta: {"version":"C68","updated":"2026-10-03"},
+  meta: {"version":"C69","updated":"2026-10-03"},
   rulesVersion: "R43",
-  cardsVersion: "C68",
-  cardListId: "ded4e14a68f5",
+  cardsVersion: "C69",
+  cardListId: "e54207620446",
   cards: [
     {"name":"Shove","set":"official","kind":"player","owner":"Red","starter":true,"cost":1,"oomph":2,"flavor":"'Oomph!', he shouted.","count":4},
     {"name":"Charge","set":"official","kind":"player","owner":"Red","starter":true,"cost":2,"oomph":4,"flavor":"I am bolder, so I lower my shoulder.","count":4},
@@ -87,7 +87,7 @@ var NVU_CARDS = {
     {"name":"Regular Room...OF DOOM","set":"official","kind":"room","tier":1,"flavor":"Nothing dangerous in this room. It's just...kind of decorated with a creepy vibe is all.","challenges":[{"thresholds":[{"stats":{"Oomph":4,"Scramble":4},"outcome":"Both players Level Up."}]}],"flee":"Both players Exhaust 1."},
     {"name":"The Sentry Drone","set":"proposed","kind":"stairwell","tier":1,"flavor":"An automated defense unit guarding the stairwell. Destroy its chassis or cut its power harness.","challenges":[{"thresholds":[{"stat":"Oomph","value":8,"outcome":"Ascend, and both players Level Up."}]},{"thresholds":[{"stat":"Scramble","value":8,"outcome":"Ascend, and both players may Scrap a card from their hand or discard pile."}]}],"flee":"Both players Exhaust 1, and both players get Bad Stuff.","count":1},
     {"name":"Automated Defense Turret","set":"official","kind":"room","tier":2,"flavor":"\"Wait I thought this place was abandoned! What's with all the turret-y stuff?\"","challenges":[{"thresholds":[{"stat":"Scramble","value":8,"outcome":"Both players get Good Stuff."}]},{"thresholds":[{"stat":"Oomph","value":10,"outcome":"Both players may Scrap a card from their hand or discard pile."}]}],"flee":"Both players Exhaust 2, and both players get Bad Stuff."},
-    {"name":"Maintenance","set":"official","kind":"room","tier":2,"flavor":"Even though this room is kind of boring, high-pressure steam pipes mean we can't stay long.","challenges":[{"thresholds":[{"stat":"Oomph","value":7,"outcome":"Red Levels Up."}]},{"thresholds":[{"stat":"Scramble","value":7,"outcome":"Gray Levels Up."}]}],"flee":"Both players Exhaust 2.","text":"Cap (A max of 3 cards may be in the play zone)"},
+    {"name":"Maintenance","set":"official","kind":"room","tier":2,"flavor":"Even though this room is kind of boring, high-pressure steam pipes mean we can't stay long.","challenges":[{"thresholds":[{"stat":"Oomph","value":7,"outcome":"Red Levels Up twice."}]},{"thresholds":[{"stat":"Scramble","value":7,"outcome":"Gray Levels Up twice."}]}],"flee":"Both players Exhaust 2.","text":"Cap (A max of 3 cards may be in the play zone)"},
     {"name":"Overgrown Hydroponics Bay","set":"proposed","kind":"room","tier":2,"flavor":"Mutated flora, dense spore clouds, and cool junk for the taking. But so much...emitting...","challenges":[{"thresholds":[{"stat":"Scramble","value":11,"outcome":"Both players get Good Stuff."}]}],"flee":"Both players get Bad Stuff."},
     {"name":"Regular Monster 2","set":"official","kind":"room","tier":2,"flavor":"It grabs you both with one tentacle each. Now what","challenges":[{"thresholds":[{"stat":"Scramble","value":10,"outcome":"Gray Levels Up."},{"stats":{"Oomph":8,"Scramble":8},"outcome":"Both players Level Up."}]}],"flee":"Both players get Bad Stuff.","text":"Ambush (When revealed, you must enter this room)"},
     {"name":"Dark Room","set":"proposed","kind":"room","tier":2,"challenges":[{"thresholds":[{"stat":"Scramble","value":8,"outcome":"Gray Levels Up."},{"stat":"Scramble","value":12,"outcome":"Both players Level Up."}]}],"flee":"Both players Exhaust 1.","text":"Dim (Only draw up to 4 here.)"},

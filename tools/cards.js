@@ -11,10 +11,10 @@
  * and no server.
  */
 var NVU_CARDS = {
-  meta: {"version":"C67","updated":"2026-10-03"},
+  meta: {"version":"C68","updated":"2026-10-03"},
   rulesVersion: "R41",
-  cardsVersion: "C67",
-  cardListId: "dfc7e8b8a04e",
+  cardsVersion: "C68",
+  cardListId: "128ee098f4b2",
   cards: [
     {"name":"Shove","set":"official","kind":"player","owner":"Red","starter":true,"cost":1,"oomph":2,"flavor":"'Oomph!', he shouted.","count":4},
     {"name":"Charge","set":"official","kind":"player","owner":"Red","starter":true,"cost":2,"oomph":4,"flavor":"I am bolder, so I lower my shoulder.","count":4},
@@ -66,7 +66,7 @@ var NVU_CARDS = {
     {"name":"Pocket Dynamo","set":"proposed","kind":"good_stuff","rarity":"Fine","cost":0,"flavor":"A hand-cranked generator that charges when team tempo builds.","text":"Play: Draw 1 card. If both you and your partner played a card this turn, gain 1 Oomph and 1 Scramble.","count":3},
     {"name":"Salvaged Blueprint","set":"proposed","kind":"good_stuff","rarity":"Cool","cost":0,"flavor":"Quick tactical schematic that reorganizes upcoming options.","text":"Play: Draw 2 cards, then place 1 card from your hand on top of your deck.","count":2},
     {"name":"Emergency Breaker","set":"proposed","kind":"good_stuff","rarity":"Cool","cost":1,"oomph":3,"scramble":3,"flavor":"Shatter a jammed valve to clear your pack and open a window for your partner.","text":"Play: Scrap 1 card from your hand. Your partner draws 1 card.","count":2},
-    {"name":"Grav Harness","set":"proposed","kind":"good_stuff","rarity":"Woah","cost":2,"oomph":4,"scramble":4,"flavor":"Defies local gravity to make heavy obstacles weightless.","text":"Holding: whenever you draw a card, draw 1 additional card."},
+    {"name":"Grav Harness","set":"proposed","kind":"good_stuff","rarity":"Woah","cost":2,"oomph":4,"scramble":4,"flavor":"Defies local gravity to make heavy obstacles weightless.","text":"Holding: whenever you draw a card during the Play phase, draw 1 additional card."},
     {"name":"Automated Salvage Kit","set":"proposed","kind":"good_stuff","rarity":"Cool","cost":1,"oomph":2,"scramble":2,"flavor":"Converts toxic debris and hazards directly into usable scrap.","text":"Play: Scrap 1 Bad Stuff card from your hand or discard pile."},
     {"name":"Electric Surge Suit","set":"proposed","kind":"good_stuff","rarity":"Woah","cost":0,"flavor":"Unleashes a massive energy overload at the cost of internal circuit burning.","text":"Holding: +3 Oomph and +3 Scramble. Start of Turn: Exhaust 1."},
     {"name":"Torn Seal","set":"proposed","kind":"bad_stuff","cost":1,"flavor":"Broken rubber gasket. Useless dead weight clogging your pack.","text":"Can't be used to pay for other cards. Play: Scrap this card.","count":4},

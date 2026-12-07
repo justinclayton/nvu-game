@@ -31,7 +31,7 @@
 #   flee    string               room and stairwell only: the printed Flee line
 
 meta:
-  version: C67
+  version: C68
   updated: 2026-10-03
 
 cards:
@@ -587,7 +587,7 @@ cards:
     cost: 2
     oomph: 4
     scramble: 4
-    text: "Holding: whenever you draw a card, draw 1 additional card."
+    text: "Holding: whenever you draw a card during the Play phase, draw 1 additional card."
     flavor: Defies local gravity to make heavy obstacles weightless.
 
   - name: Automated Salvage Kit

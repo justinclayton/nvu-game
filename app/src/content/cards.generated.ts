@@ -66,7 +66,7 @@ export const CARD_CONTENT = {
     {"name":"Pocket Dynamo","set":"proposed","kind":"good_stuff","owner":null,"rarity":"Fine","starter":false,"count":3,"cost":0,"oomph":0,"scramble":0,"conditionalStat":false,"text":"Play: Draw 1 card. If both you and your partner played a card this turn, gain 1 Oomph and 1 Scramble.","flavor":"A hand-cranked generator that charges when team tempo builds."},
     {"name":"Salvaged Blueprint","set":"proposed","kind":"good_stuff","owner":null,"rarity":"Cool","starter":false,"count":2,"cost":0,"oomph":0,"scramble":0,"conditionalStat":false,"text":"Play: Draw 2 cards, then place 1 card from your hand on top of your deck.","flavor":"Quick tactical schematic that reorganizes upcoming options."},
     {"name":"Emergency Breaker","set":"proposed","kind":"good_stuff","owner":null,"rarity":"Cool","starter":false,"count":2,"cost":1,"oomph":3,"scramble":3,"conditionalStat":false,"text":"Play: Scrap 1 card from your hand. Your partner draws 1 card.","flavor":"Shatter a jammed valve to clear your pack and open a window for your partner."},
-    {"name":"Grav Harness","set":"proposed","kind":"good_stuff","owner":null,"rarity":"Woah","starter":false,"count":1,"cost":2,"oomph":4,"scramble":4,"conditionalStat":false,"text":"Holding: whenever you draw a card, draw 1 additional card.","flavor":"Defies local gravity to make heavy obstacles weightless."},
+    {"name":"Grav Harness","set":"proposed","kind":"good_stuff","owner":null,"rarity":"Woah","starter":false,"count":1,"cost":2,"oomph":4,"scramble":4,"conditionalStat":false,"text":"Holding: whenever you draw a card during the Play phase, draw 1 additional card.","flavor":"Defies local gravity to make heavy obstacles weightless."},
     {"name":"Automated Salvage Kit","set":"proposed","kind":"good_stuff","owner":null,"rarity":"Cool","starter":false,"count":1,"cost":1,"oomph":2,"scramble":2,"conditionalStat":false,"text":"Play: Scrap 1 Bad Stuff card from your hand or discard pile.","flavor":"Converts toxic debris and hazards directly into usable scrap."},
     {"name":"Electric Surge Suit","set":"proposed","kind":"good_stuff","owner":null,"rarity":"Woah","starter":false,"count":1,"cost":0,"oomph":0,"scramble":0,"conditionalStat":false,"text":"Holding: +3 Oomph and +3 Scramble. Start of Turn: Exhaust 1.","flavor":"Unleashes a massive energy overload at the cost of internal circuit burning."},
     {"name":"Torn Seal","set":"proposed","kind":"bad_stuff","owner":null,"rarity":null,"starter":false,"count":4,"cost":1,"oomph":0,"scramble":0,"conditionalStat":false,"text":"Can't be used to pay for other cards. Play: Scrap this card.","flavor":"Broken rubber gasket. Useless dead weight clogging your pack."},
@@ -120,10 +120,10 @@ export const CARD_CONTENT = {
 } as const satisfies CardContent;
 
 /** The first 12 hex of sha256 over the JSON of CARD_CONTENT above — identifies this card list. */
-export const CARD_LIST_ID = "dfc7e8b8a04e";
+export const CARD_LIST_ID = "128ee098f4b2";
 
 /** R of the kit revision: the rulebook's "Rules version:" line. Recorded runs refuse to replay across a change to it. Kept out of CARD_CONTENT so a rules bump does not change CARD_LIST_ID. */
 export const RULES_VERSION = "R41";
 
 /** C of the kit revision: the "version:" line under meta in cards.yaml, bumped when the card list changes. The print sheet stamps RULES_VERSION.CARDS_VERSION on every card; tools/kit-revision.sh adds the engine count. */
-export const CARDS_VERSION = "C67";
+export const CARDS_VERSION = "C68";

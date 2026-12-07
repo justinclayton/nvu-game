@@ -392,6 +392,17 @@ export function gainToDiscard(state: GameState, c: Character, card: Card): GameS
   return withPlayer(state, c, { ...p, discard: [...p.discard, card] });
 }
 
+export function moveToDiscard(
+  state: GameState,
+  c: Character,
+  cards: readonly Card[],
+  events: DomainEvent[],
+): GameState {
+  const p = playerOf(state, c);
+  for (const card of cards) events.push({ type: "CARD_MOVED", character: c, card, to: "discard" });
+  return withPlayer(state, c, { ...p, discard: [...p.discard, ...cards] });
+}
+
 /** Under the deck, so it is the last thing you will see rather than the next. */
 export function moveToBottomOfDeck(
   state: GameState,

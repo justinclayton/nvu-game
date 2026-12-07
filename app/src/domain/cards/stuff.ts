@@ -14,7 +14,7 @@ import {
   grantFreePlay,
   hasFired,
   markFired,
-  moveToBottomOfDeck,
+  moveToDiscard,
   other,
   oweExhaust,
   playerOf,
@@ -39,7 +39,7 @@ const STATS: readonly Stat[] = ["Oomph", "Scramble"];
 function healCardsAsk(state: GameState, ctx: BehaviourContext, target: Character): Pending {
   return {
     kind: "ChooseCards",
-    prompt: `Move which 2 cards from ${target}'s Exhaust pile to the bottom of their deck?`,
+    prompt: `Move which 2 cards from ${target}'s Exhaust pile to their discard pile?`,
     character: target,
     options: playerOf(state, target).exhaust,
     count: 2,
@@ -102,7 +102,7 @@ export const STUFF: Registry = {
       const target = answer.tag.split(":")[1] === "Red" ? "Red" : "Gray";
       const events: DomainEvent[] = [];
       const lifted = takeFrom(state, target, "exhaust", answer.cards);
-      return done(moveToBottomOfDeck(lifted, target, answer.cards, events), events);
+      return done(moveToDiscard(lifted, target, answer.cards, events), events);
     },
   },
 

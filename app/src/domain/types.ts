@@ -556,7 +556,7 @@ type DomainEventBody =
       readonly type: "CARD_MOVED";
       readonly character: Character;
       readonly card: Card;
-      readonly to: "deck" | "hand";
+      readonly to: "deck" | "hand" | "discard";
     }
   | {
       readonly type: "CARDS_PEEKED";

@@ -251,10 +251,9 @@ describe("A Pair Of Stitch-Em-Ups — 'Choose a character, move 2 cards from the
 
     const chosen = pending.options.slice(0, 2).map((c) => c.id);
     const { state: next, events } = must(asked.state, { type: "CHOOSE_CARDS", cardIds: chosen });
-    expect(next.Red.deck.slice(-2).map((c) => c.id)).toEqual(chosen);
-    expect(next.Red.deck).toHaveLength(4);
+    expect(next.Red.discard.map((c) => c.id)).toEqual(chosen);
+    expect(next.Red.deck).toHaveLength(2);
     expect(next.Red.exhaust).toHaveLength(1);
-    expect(next.Red.discard).toHaveLength(0);
     expect(eventTypes(events)).toContain("CARD_MOVED");
   });
 
@@ -289,8 +288,8 @@ describe("A Pair Of Stitch-Em-Ups — 'Choose a character, move 2 cards from the
       type: "CHOOSE_CARDS",
       cardIds: chosenCards,
     });
-    expect(next.Gray.deck.slice(-2).map((c) => c.id)).toEqual(chosenCards);
-    expect(next.Gray.deck).toHaveLength(4);
+    expect(next.Gray.discard.map((c) => c.id)).toEqual(chosenCards);
+    expect(next.Gray.deck).toHaveLength(2);
     expect(next.Gray.exhaust).toHaveLength(1);
     expect(eventTypes(events)).toContain("CARD_MOVED");
   });
@@ -317,7 +316,8 @@ describe("A Pair Of Stitch-Em-Ups — 'Choose a character, move 2 cards from the
       cardIds: pending.options.map((c) => c.id),
     });
     expect(next.Red.exhaust).toHaveLength(0);
-    expect(next.Red.deck).toHaveLength(3);
+    expect(next.Red.discard).toHaveLength(1);
+    expect(next.Red.deck).toHaveLength(2);
   });
 });
 

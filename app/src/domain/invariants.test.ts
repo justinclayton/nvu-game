@@ -28,6 +28,8 @@ function nextCommand(state: GameState): Command | null {
         const first = pending.options[0];
         return first ? { type: "CHOOSE_PILE", pile: first } : null;
       }
+      case "ChooseOutcome":
+        return { type: "CHOOSE_OUTCOME", index: 0 };
       case "ChooseStat": {
         const first = pending.options[0];
         return first ? { type: "CHOOSE_STAT", stat: first } : null;

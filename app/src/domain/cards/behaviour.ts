@@ -44,19 +44,17 @@ export type ChoiceAnswer =
 /**
  * What a `Holding:` line changes for as long as the card sits in hand.
  *
- * The deltas add up across a hand. `thresholdScrambleDelta` is read from both
- * hands (Panic). `drawTargetDelta` is "draw N fewer": it comes off step 5's
- * draw-to-5 target (floor 0), counted from the hand held as step 5 begins, and
- * copies stack (see `drawTargetFor`).
+ * The deltas add up across a hand. `poolDelta` is added to the shared stat pool
+ * from either hand.
  */
 export interface HeldModifiers {
   readonly costDelta?: number;
   /** Bare `Exhaust X` lines do nothing to this character. */
   readonly ignoresExhaustX?: boolean;
   readonly playedPowerDelta?: number;
-  readonly stuffPowerDelta?: number;
-  readonly drawTargetDelta?: number;
-  readonly thresholdScrambleDelta?: number;
+  readonly poolDelta?:
+    | { readonly oomph: number; readonly scramble: number }
+    | ((state: GameState) => { readonly oomph: number; readonly scramble: number });
 }
 
 /** What a `While this is in play` line changes, for as long as the card sits in the play zone. */
@@ -104,19 +102,28 @@ export interface CardBehaviour {
    */
   onCleanup?(state: GameState, ctx: BehaviourContext): StepResult;
   /**
-   * A played card's own line printed "at the end of the turn" that actually
-   * fires at the end of the Play phase (Riot Shield) — before Outcome's own
-   * effects resolve, and well before Cleanup, so a card it returns to hand
-   * is in hand in time for a Cleanup `Holding:` line (Spore Cloud) to count
-   * or discard it. Called once the room's Clear/Flee outcome is known.
+   * A played card's own line that fires when the Play phase ends (Catch Your
+   * Breath), once the room's Clear/Flee outcome is known and before Outcome's
+   * own effects resolve.
    */
   onPlayEnd?(state: GameState, ctx: BehaviourContext): StepResult;
+  /**
+   * A played card's own line printed "at the end of the Outcome phase" (Riot
+   * Shield): after every Outcome effect has resolved, before Cleanup begins.
+   */
+  onOutcomeEnd?(state: GameState, ctx: BehaviourContext): StepResult;
   /**
    * A `Holding:` line that acts once at Turn Start, step 1 (Corrosive Acid).
    * Called on the card held then, before any room is revealed. It may `ask`;
    * the reveal waits for the answer.
    */
   onTurnStart?(state: GameState, ctx: BehaviourContext): StepResult;
+  /**
+   * A `Holding:` line that acts as the Play phase begins (High-Frequency
+   * Scanner), once Turn Start is over. Called on each copy held then, one at a
+   * time. It may `ask`; the next copy waits for the answer.
+   */
+  onPlayStart?(state: GameState, ctx: BehaviourContext): StepResult;
 }
 
 export type Registry = Readonly<Record<string, CardBehaviour>>;

@@ -68,6 +68,35 @@ describe("content", () => {
     expect(unread).toEqual([]);
   });
 
+  it("reads every printed Level Up into the Level Up effect", () => {
+    const who = new Set<string>();
+    for (const room of CARD_CONTENT.rooms) {
+      for (const c of room.challenges) {
+        for (const t of c.thresholds) {
+          const levels = /level(s)? up/i.test(t.outcome);
+          const effect = t.effects.find((e) => e.type === "LevelUp");
+          expect(effect !== undefined).toBe(levels);
+          if (effect) who.add(effect.who);
+        }
+      }
+    }
+    expect([...who].sort()).toEqual(expect.arrayContaining(["Gray", "Red", "both"]));
+  });
+
+  it("reads 'Levels Up twice' as two Level Ups", () => {
+    let seen = 0;
+    for (const room of CARD_CONTENT.rooms) {
+      for (const c of room.challenges) {
+        for (const t of c.thresholds) {
+          if (!/levels? up twice/i.test(t.outcome)) continue;
+          seen += 1;
+          expect(t.effects.filter((e) => e.type === "LevelUp")).toHaveLength(2);
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+
   it("gives every room's threshold the same shape, whatever the room's printed kind", () => {
     // A Room and a Stairwell check a Challenge the same way, so no threshold
     // carries a kind-specific reading of the pool.

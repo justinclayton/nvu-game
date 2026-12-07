@@ -1,8 +1,14 @@
 /* Gray's cards. Keyed by the name cards.yaml makes unique. */
 
 import { playedBy } from "../queries";
-import { PILES, type DomainEvent, type GameState, type Pile } from "../types";
 import {
+  PILES,
+  type DomainEvent,
+  type GameState,
+  type Pile,
+} from "../types";
+import {
+  CHARACTERS,
   drawCards,
   grantPlayDiscount,
   moveToBottomOfDeck,
@@ -39,7 +45,7 @@ import {
  * discarded and nothing reshuffles (Peek is not a draw): a short pile shows
  * what is there.
  */
-function peek(depth: number): CardBehaviour {
+function peek(depth: number): Required<Pick<CardBehaviour, "onPlay" | "onChoice">> {
   const orderTop = (
     state: GameState,
     ctx: BehaviourContext,
@@ -103,7 +109,11 @@ function peek(depth: number): CardBehaviour {
           answer.cards.length === 0
             ? []
             : [{ type: "CARDS_TO_BOTTOM", character: ctx.character, pile, cards: answer.cards }];
-        const next = withPile(state, pile, [...stay, ...all.slice(shown.length), ...answer.cards]);
+        const next = withPile(state, pile, [
+          ...stay,
+          ...all.slice(shown.length),
+          ...answer.cards,
+        ]);
         if (answer.cards.length > 1) {
           return ask(
             next,
@@ -131,15 +141,43 @@ function peek(depth: number): CardBehaviour {
   };
 }
 
-/** Pack Mule: offer the next piece of Stuff in Red's hand, or stop when none is left. */
+/** Peek 3 from a `Holding:` line that fires as Play begins. */
+export function peekAtPlayStart(): Pick<CardBehaviour, "onPlayStart" | "onChoice"> {
+  const { onPlay, onChoice } = peek(3);
+  return { onPlayStart: onPlay, onChoice };
+}
+
+const illTakeThat: CardBehaviour = {
+  onPlay(state, ctx) {
+    const options = playerOf(state, "Red").hand;
+    if (options.length === 0) return nothing(state);
+    return ask(state, {
+      kind: "ChooseCards",
+      prompt: "Shuffle which card from Red's hand into your deck?",
+      character: ctx.character,
+      options,
+      count: 1,
+      optional: false,
+      source: source(ctx, "shuffle-from-red-hand"),
+    });
+  },
+  onChoice(answer, state, ctx) {
+    if (answer.kind !== "cards") return nothing(state);
+    const events: DomainEvent[] = [];
+    const lifted = takeFrom(state, "Red", "hand", answer.cards);
+    return done(shuffleIntoDeck(lifted, ctx.character, answer.cards, events), events);
+  },
+};
+
+/** Pack Mule: offer the next card in Red's hand, or stop when none is left. */
 function packMule(state: GameState, ctx: BehaviourContext, events: readonly DomainEvent[]) {
-  const options = playerOf(state, "Red").hand.filter((c) => c.kind !== "player");
+  const options = playerOf(state, "Red").hand;
   if (options.length === 0) return done(state, events);
   return ask(
     state,
     {
       kind: "ChooseCards",
-      prompt: "Take which piece of Stuff from Red's hand? Choose none to stop.",
+      prompt: "Take which card from Red's hand? Choose none to stop.",
       character: ctx.character,
       options,
       count: 1,
@@ -191,9 +229,9 @@ export const GRAY: Registry = {
 
   "Quick Vault": {
     onPlay(state, ctx) {
-      return ask(state, drawQuestion(ctx, "quick-vault", "Draw up to 2 cards?", ctx.character, 2));
+      const events: DomainEvent[] = [];
+      return done(drawCards(state, ctx.character, 2, events), events);
     },
-    onChoice: (answer, state) => drawnAs(answer, state),
   },
 
   "Hack the Doors": peek(3),
@@ -205,9 +243,12 @@ export const GRAY: Registry = {
   },
 
   "One Man's Junk": {
-    stats(state, owner) {
-      const held = playerOf(state, owner).hand.filter((c) => c.kind === "bad_stuff").length;
-      return { oomph: 3 * held, scramble: 3 * held };
+    stats(state) {
+      const held = CHARACTERS.reduce(
+        (n, c) => n + playerOf(state, c).hand.filter((x) => x.kind === "bad_stuff").length,
+        0,
+      );
+      return { oomph: 5 * held, scramble: 5 * held };
     },
   },
 
@@ -231,7 +272,7 @@ export const GRAY: Registry = {
       if (options.length === 0) return nothing(state);
       return ask(state, {
         kind: "ChooseCards",
-        prompt: "Shuffle which card from your Exhaust pile into your deck?",
+        prompt: "Move which card from your Exhaust pile to the bottom of your deck?",
         character: ctx.character,
         options,
         count: 1,
@@ -243,31 +284,11 @@ export const GRAY: Registry = {
       if (answer.kind !== "cards") return nothing(state);
       const events: DomainEvent[] = [];
       const lifted = takeFrom(state, ctx.character, "exhaust", answer.cards);
-      return done(shuffleIntoDeck(lifted, ctx.character, answer.cards, events), events);
+      return done(moveToBottomOfDeck(lifted, ctx.character, answer.cards, events), events);
     },
   },
 
-  "I'll Take That": {
-    onPlay(state, ctx) {
-      const options = playerOf(state, "Red").hand;
-      if (options.length === 0) return nothing(state);
-      return ask(state, {
-        kind: "ChooseCards",
-        prompt: "Shuffle which card from Red's hand into your deck?",
-        character: ctx.character,
-        options,
-        count: 1,
-        optional: false,
-        source: source(ctx, "ill-take-that"),
-      });
-    },
-    onChoice(answer, state, ctx) {
-      if (answer.kind !== "cards") return nothing(state);
-      const events: DomainEvent[] = [];
-      const lifted = takeFrom(state, "Red", "hand", answer.cards);
-      return done(shuffleIntoDeck(lifted, ctx.character, answer.cards, events), events);
-    },
-  },
+  "I'll Take That": illTakeThat,
 
   /* A card-driven exception to Play's no-draw rule. A reaction cannot suspend, so each Red play
    * queues the question and the engine asks it once the play is done (`TurnRecord.questions`). */

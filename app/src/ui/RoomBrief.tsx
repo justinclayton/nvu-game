@@ -43,8 +43,8 @@ export function RoomBrief({ state }: { readonly state: GameState }) {
             {allThresholds(room).map((t, i) => {
               const first = room.challenges.slice(1).some((c) => c.thresholds[0] === t);
               const met = thresholdIsMet(state, t);
-              const lines = thresholdLines(state, t);
-              const need = lines.map((l) => `${l.stat} ${l.effective}`).join(" and ");
+              const lines = thresholdLines(t);
+              const need = lines.map((l) => `${l.stat} ${l.required}`).join(" and ");
               const have = lines.map((l) => (l.stat === "Oomph" ? pool.oomph : pool.scramble)).join(" / ");
               return (
                 <li key={i} className={(met ? "bline is-met" : "bline") + (first ? " bline--new-challenge" : "")}>

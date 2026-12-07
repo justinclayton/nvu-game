@@ -8,7 +8,7 @@
  */
 
 import { plural } from "@domain/plural";
-import { printedThresholdLines } from "@domain/queries";
+import { thresholdLines } from "@domain/queries";
 import { floorName } from "@domain/setup";
 import type { DomainEvent } from "@domain/types";
 import type { Note } from "./session";
@@ -59,8 +59,8 @@ function describeWhat(event: DomainEvent): string {
     case "CARDS_TO_BOTTOM":
       return `${event.character} moves ${event.cards.map((c) => c.name).join(", ")} to the bottom of the ${event.pile}.`;
     case "THRESHOLD_MET": {
-      const need = printedThresholdLines(event.threshold)
-        .map((l) => `${l.stat} ${String(l.effective)}`)
+      const need = thresholdLines(event.threshold)
+        .map((l) => `${l.stat} ${String(l.required)}`)
         .join(" and ");
       return `${need} met — ${event.threshold.outcome}`;
     }
@@ -79,15 +79,15 @@ function describeWhat(event: DomainEvent): string {
     case "WENT_DOWN":
       return `${event.character} is Down — ${event.cause}. The run is lost.`;
     case "REWARD_REVEALED":
-      return `${event.character}'s reward pool shows ${event.cards.map((c) => c.name).join(", ")}.`;
+      return `${event.character} Levels Up and reveals ${event.cards.map((c) => c.name).join(", ")}.`;
     case "GOOD_STUFF_REVEALED":
       return `${event.character} reveals Good Stuff: ${event.cards.map((c) => c.name).join(", ")}.`;
     case "REWARD_POOL_EMPTY":
-      return `${event.character}'s reward pool is empty — nothing to reveal.`;
+      return `${event.character}'s reward pool is empty — no Level Up.`;
     case "REWARD_TAKEN":
-      return `${event.character} takes ${event.card.name} into their discard pile.`;
+      return `${event.character} takes ${event.card.name} for their Level Up.`;
     case "REWARD_DECLINED":
-      return `${event.character} declines the reward.`;
+      return `${event.character} declines to take a Level Up card.`;
     case "CLEANUP_BEGAN":
       return "Cleanup phase starts.";
     case "TURN_ENDED":

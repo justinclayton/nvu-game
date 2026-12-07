@@ -226,6 +226,20 @@ function buildChoose(state: GameState, action: Extract<PlayAction, { kind: "choo
     return { type: "CHOOSE_PILE", pile: only };
   }
 
+  if (pending.kind === "ChooseOutcome") {
+    const typed = action.names.join(" ").trim();
+    const listed = pending.options.map((o, i) => `${String(i + 1)}) ${o}`).join(" ");
+    const refuse = () => new MoveRefused(`Choose one of: ${listed}`);
+    if (/^\d+$/.test(typed)) {
+      const index = Number(typed) - 1;
+      if (index < 0 || index >= pending.options.length) throw refuse();
+      return { type: "CHOOSE_OUTCOME", index };
+    }
+    const index = pending.options.findIndex((o) => o.toLowerCase() === typed.toLowerCase());
+    if (index < 0) throw refuse();
+    return { type: "CHOOSE_OUTCOME", index };
+  }
+
   if (pending.kind === "ChooseStat") {
     const [only, ...extra] = action.names;
     if (only === undefined || extra.length > 0) {
@@ -287,8 +301,8 @@ function buildChoose(state: GameState, action: Extract<PlayAction, { kind: "choo
   }
 
   if (pending.kind === "ChooseGoodStuff") {
-    if (action.names.length !== 1) {
-      throw new MoveRefused(`Keep 1 of: ${pending.options.map((c) => c.name).join(", ")}.`);
+    if (action.names.length > 1) {
+      throw new MoveRefused(`Keep 1 of: ${pending.options.map((c) => c.name).join(", ")}, or none.`);
     }
     const cardIds = resolveEach(action.names, pending.options).map((c) => c.id);
     return { type: "CHOOSE_CARDS", cardIds };
@@ -298,14 +312,14 @@ function buildChoose(state: GameState, action: Extract<PlayAction, { kind: "choo
 }
 
 /**
- * A room's card reward (rulebook, Keywords: `Reveal a card reward`): `take
+ * A Level Up (rulebook, Leveling Up): `take
  * <Name>` names one of the revealed cards, `take none` or `skip` takes none,
  * and a bare `take` works only when a single card was revealed.
  */
 function buildTakeReward(state: GameState, name: string | null, bare: boolean): Command {
   const pending = state.pending;
   if (pending?.kind !== "TakeReward") {
-    throw new MoveRefused(pending ? `Waiting on: ${pending.prompt}` : "No card reward is revealed.");
+    throw new MoveRefused(pending ? `Waiting on: ${pending.prompt}` : "No Level Up is revealed.");
   }
   if (bare) {
     const [only, ...more] = pending.cards;
@@ -345,9 +359,9 @@ function describeAction(action: PlayAction): string {
     case "order":
       return `Ordered ${action.names.map((n) => `"${n}"`).join(", ")}.`;
     case "take":
-      return "Took the reward.";
+      return "Took the Level Up card.";
     case "skip":
-      return "Skipped the reward.";
+      return "Took no Level Up card.";
     default:
       return "Nothing to report.";
   }

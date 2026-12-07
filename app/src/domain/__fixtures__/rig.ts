@@ -247,6 +247,33 @@ export function play(state: GameState, commands: readonly Command[]): Ran {
 }
 
 /**
+ * Answer every Level Up question the run is waiting on: take the first card
+ * revealed (or none; `null` stops at the next reveal), Scrap the first card
+ * offered, and put the rest on the bottom as shown.
+ */
+export function levelUpThrough(ran: Ran, take: boolean | null): Ran {
+  let s = ran.state;
+  const events = [...ran.events];
+  for (;;) {
+    const p = s.pending;
+    let command: Command;
+    if (p?.kind === "TakeReward") {
+      if (take === null) return { state: s, events };
+      command = { type: "TAKE_REWARD", cardId: take ? (p.cards[0]?.id ?? null) : null };
+    } else if (p?.kind === "ChooseCards" && p.levelUp) {
+      command = { type: "CHOOSE_CARDS", cardIds: p.options[0] ? [p.options[0].id] : [] };
+    } else if (p?.kind === "OrderCards" && p.levelUp) {
+      command = { type: "ORDER_CARDS", cardIds: p.cards.map((c) => c.id) };
+    } else {
+      return { state: s, events };
+    }
+    const next = must(s, command);
+    s = next.state;
+    events.push(...next.events);
+  }
+}
+
+/**
  * Answer every Exhaust the run is waiting on with the top of the deck, or
  * with the first card offered once the deck is empty, for a test about
  * something other than which card goes (rulebook, Keywords: `Exhaust X`).

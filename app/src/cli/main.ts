@@ -298,14 +298,14 @@ function buildChoose(state: GameState, action: Extract<PlayAction, { kind: "choo
 }
 
 /**
- * A room's card reward (rulebook, Keywords: `Reveal a card reward`): `take
+ * A Level Up (rulebook, Leveling Up): `take
  * <Name>` names one of the revealed cards, `take none` or `skip` takes none,
  * and a bare `take` works only when a single card was revealed.
  */
 function buildTakeReward(state: GameState, name: string | null, bare: boolean): Command {
   const pending = state.pending;
   if (pending?.kind !== "TakeReward") {
-    throw new MoveRefused(pending ? `Waiting on: ${pending.prompt}` : "No card reward is revealed.");
+    throw new MoveRefused(pending ? `Waiting on: ${pending.prompt}` : "No Level Up is revealed.");
   }
   if (bare) {
     const [only, ...more] = pending.cards;
@@ -345,9 +345,9 @@ function describeAction(action: PlayAction): string {
     case "order":
       return `Ordered ${action.names.map((n) => `"${n}"`).join(", ")}.`;
     case "take":
-      return "Took the reward.";
+      return "Took the Level Up card.";
     case "skip":
-      return "Skipped the reward.";
+      return "Took no Level Up card.";
     default:
       return "Nothing to report.";
   }

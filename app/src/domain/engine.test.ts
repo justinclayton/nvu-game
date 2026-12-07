@@ -12,6 +12,7 @@ import {
   handCard,
   ids,
   keepFirstGoodStuff,
+  levelUpThrough,
   must,
   pile,
   play,
@@ -814,14 +815,15 @@ describe("Room kinds: Room and Stairwell", () => {
     const chargeIn = handCard(state, "Red", "Charge");
     const oomphCard = handCard(state, "Red", standInName(OOMPH_3));
     const shoves = state.Red.hand.filter((c) => c.name === "Shove").map((c) => c.id);
-    const { state: next, events } = play(state, [
-      { type: "PLAY_CARD", character: "Red", cardId: chargeIn.id, payWith: shoves },
-      free("Red", oomphCard.id),
-      free("Red", state.Red.hand.filter((c) => c.name === standInName(OOMPH_3))[1]?.id as CardId),
-      { type: "END_PLAY" },
-      { type: "TAKE_REWARD", cardId: null },
-      { type: "TAKE_REWARD", cardId: null },
-    ]);
+    const { state: next, events } = levelUpThrough(
+      play(state, [
+        { type: "PLAY_CARD", character: "Red", cardId: chargeIn.id, payWith: shoves },
+        free("Red", oomphCard.id),
+        free("Red", state.Red.hand.filter((c) => c.name === standInName(OOMPH_3))[1]?.id as CardId),
+        { type: "END_PLAY" },
+      ]),
+      false,
+    );
     expect(eventTypes(events)).toContain("ROOM_CLEARED");
     expect(eventTypes(events)).toContain("FLOOR_CLEARED");
     expect(next.floor).toBe(2);
@@ -844,11 +846,11 @@ describe("Room kinds: Room and Stairwell", () => {
       },
       {
         requires: { oomph: 0, scramble: 5 },
-        outcome: "One of you reveals a card reward.",
+        outcome: "One player Levels Up.",
         clears: true,
         fleeFree: false,
         ascends: false,
-        effects: [{ type: "RevealReward", who: "one" }],
+        effects: [{ type: "LevelUp", who: "one" }],
       },
     ];
     const state = rig({
@@ -930,8 +932,8 @@ describe("Room kinds: Room and Stairwell", () => {
       challenges: printed.challenges.map((challenge) => ({
         thresholds: challenge.thresholds.map((t) => ({
           ...t,
-          outcome: "One of you reveals a card reward.",
-          effects: [{ type: "RevealReward", who: "one" } as const],
+          outcome: "One player Levels Up.",
+          effects: [{ type: "LevelUp", who: "one" } as const],
         })),
       })),
     };
@@ -949,7 +951,7 @@ describe("Room kinds: Room and Stairwell", () => {
           ...pile("Shove", 4),
         ],
       }),
-      Gray: player({ deck: pile("Duck Under", 5) }),
+      Gray: player({ deck: pile("Duck Under", 5), hand: [card("Rust")], discard: [card("Pick The Lock")] }),
     });
     const grayPool = state.pools.Gray;
     const r = ids(state, "Red");
@@ -982,23 +984,47 @@ describe("Room kinds: Room and Stairwell", () => {
     expect(afterChoice.pending?.kind).toBe("TakeReward");
     expect(afterChoice.phase).toBe("Outcome");
 
-    // Rulebook, Keywords: `Reveal a card reward` — the top 3, one into the
-    // discard pile, the other two to the bottom of the pool.
     const revealed = afterChoice.pending?.kind === "TakeReward" ? afterChoice.pending.cards : [];
     expect(revealed.map((c) => c.id)).toEqual(grayPool.slice(0, 3).map((c) => c.id));
-    const [, taken, ...rest] = revealed;
+    const taken = revealed[1];
+    const rest = revealed.filter((c) => c.id !== taken?.id);
     if (!taken) throw new Error("rig: Gray's pool reveals fewer than 3");
-    const { state: afterTake, events: takeEvents } = must(afterChoice, {
+    const { state: asksScrap, events: takeEvents } = must(afterChoice, {
       type: "TAKE_REWARD",
       cardId: taken.id,
     });
     expect(eventTypes(takeEvents)).toContain("REWARD_TAKEN");
-    expect(afterTake.Gray.discard.map((c) => c.id)).toContain(taken.id);
-    expect(afterTake.Gray.deck.map((c) => c.id)).not.toContain(taken.id);
-    expect(afterTake.pools.Gray.map((c) => c.id)).toEqual([
+    const scrapOffer = asksScrap.pending;
+    if (scrapOffer?.kind !== "ChooseCards") throw new Error("expected a Scrap offer");
+    expect(scrapOffer.character).toBe("Gray");
+    expect(scrapOffer.optional).toBe(false);
+    const [scrapped] = scrapOffer.options;
+    if (!scrapped) throw new Error("rig");
+    expect(scrapOffer.options.map((c) => c.id).sort()).toEqual(
+      [...state.Gray.hand, ...state.Gray.discard].map((c) => c.id).sort(),
+    );
+    const { state: asksOrder, events: scrapEvents } = must(asksScrap, {
+      type: "CHOOSE_CARDS",
+      cardIds: [scrapped.id],
+    });
+    expect(eventTypes(scrapEvents)).toContain("CARD_SCRAPPED");
+    expect(asksOrder.scrapyard.map((c) => c.id)).toEqual([scrapped.id]);
+    expect(asksOrder.Gray.discard.map((c) => c.id)).toContain(taken.id);
+    expect(asksOrder.Gray.deck.map((c) => c.id)).not.toContain(taken.id);
+    const orderOffer = asksOrder.pending;
+    if (orderOffer?.kind !== "OrderCards") throw new Error("expected an order");
+    expect(orderOffer.cards.map((c) => c.id).sort()).toEqual(rest.map((c) => c.id).sort());
+
+    const [last, first] = rest;
+    if (!first || !last) throw new Error("rig");
+    const { state: afterOrder } = must(asksOrder, {
+      type: "ORDER_CARDS",
+      cardIds: [last.id, first.id],
+    });
+    expect(afterOrder.pools.Gray.map((c) => c.id)).toEqual([
       ...grayPool.slice(3).map((c) => c.id),
-      grayPool[0]?.id,
-      ...rest.map((c) => c.id),
+      last.id,
+      first.id,
     ]);
   });
 
@@ -1053,13 +1079,19 @@ describe("Room kinds: Room and Stairwell", () => {
       afterPlay.pending && "character" in afterPlay.pending ? afterPlay.pending.character : null,
     ).toBe("Red");
 
-    const { state: afterRed } = must(afterPlay, { type: "TAKE_REWARD", cardId: redPool[0]?.id ?? null });
+    const { state: afterRed } = levelUpThrough(
+      must(afterPlay, { type: "TAKE_REWARD", cardId: redPool[0]?.id ?? null }),
+      null,
+    );
     expect(afterRed.pending?.kind).toBe("TakeReward");
     expect(
       afterRed.pending && "character" in afterRed.pending ? afterRed.pending.character : null,
     ).toBe("Gray");
 
-    const { state: next } = must(afterRed, { type: "TAKE_REWARD", cardId: grayPool[0]?.id ?? null });
+    const { state: next } = levelUpThrough(
+      must(afterRed, { type: "TAKE_REWARD", cardId: grayPool[0]?.id ?? null }),
+      false,
+    );
     expect(next.cleared).toHaveLength(1);
     expect(next.Red.discard.map((c) => c.id)).toContain(redPool[0]?.id);
     expect(next.Gray.discard.map((c) => c.id)).toContain(grayPool[0]?.id);
@@ -1358,7 +1390,7 @@ describe("Room kinds: Room and Stairwell", () => {
     });
   });
 
-  describe("'one player reveals a card reward, and the other may Scrap…' — Gears & Glitch", () => {
+  describe("'one player Levels Up, and the other may Scrap…' — Gears & Glitch", () => {
     const meetsBoth = () =>
       rig({
         phase: "Play",
@@ -1388,7 +1420,7 @@ describe("Room kinds: Room and Stairwell", () => {
       expect(whoReveals.pending?.kind).toBe("ChooseCharacter");
       const { state: reveal } = must(whoReveals, { type: "CHOOSE_CHARACTER", character: "Red" });
       expect(reveal.pending?.kind === "TakeReward" && reveal.pending.character).toBe("Red");
-      const { state: scrapOffer } = must(reveal, { type: "TAKE_REWARD", cardId: null });
+      const { state: scrapOffer } = levelUpThrough(must(reveal, { type: "TAKE_REWARD", cardId: null }), null);
       const pending = scrapOffer.pending;
       if (pending?.kind !== "ChooseCards") throw new Error("expected a Scrap offer");
       expect(pending.character).toBe("Gray");
@@ -1484,12 +1516,12 @@ describe("Rules 0.2.5: Good Stuff and card rewards come as a spread of 3", () =>
           thresholds: [
             {
               requires: { oomph: 4, scramble: 4 },
-              outcome: "Ascend; both players reveal a card reward, and both players get 2 Good Stuff!",
+              outcome: "Ascend; both players Level Up, and both players get 2 Good Stuff!",
               clears: true,
               fleeFree: false,
               ascends: true,
               effects: [
-                { type: "RevealReward", who: "both" },
+                { type: "LevelUp", who: "both" },
                 { type: "TakeGoodStuff", who: "both", count: 2 },
               ],
             },
@@ -1514,12 +1546,7 @@ describe("Rules 0.2.5: Good Stuff and card rewards come as a spread of 3", () =>
       { type: "PLAY_CARD", character: "Red", cardId: h[4] as CardId, payWith: [h[5] as CardId] },
       { type: "END_PLAY" },
     ]);
-    let answered = played;
-    while (answered.state.pending?.kind === "TakeReward") {
-      const next = must(answered.state, { type: "TAKE_REWARD", cardId: null });
-      answered = { state: next.state, events: [...answered.events, ...next.events] };
-    }
-    const { state: asked, events } = answered;
+    const { state: asked, events } = levelUpThrough(played, false);
     expect(eventTypes(events).filter((t) => t === "GOOD_STUFF_REVEALED")).toHaveLength(2);
     const { state: next, events: rest } = keepFirstGoodStuff({ state: asked, events: [] });
     expect(eventTypes(rest).filter((t) => t === "GOOD_STUFF_REVEALED")).toHaveLength(2);
@@ -1527,7 +1554,7 @@ describe("Rules 0.2.5: Good Stuff and card rewards come as a spread of 3", () =>
     expect(next.floor).toBe(2);
   });
 
-  it("a room's card reward reveals 3; taking none sends all 3 to the bottom of the pool", () => {
+  it("a Level Up reveals 3; taking none has the player order all 3 onto the bottom of the pool", () => {
     const rewards = [card("Fast Follow"), card("Tag Team"), card("Bull Rush"), card("Second Wind"), card("Reckless Swing")];
     const state = rig({
       phase: "Play",
@@ -1546,9 +1573,110 @@ describe("Rules 0.2.5: Good Stuff and card rewards come as a spread of 3", () =>
     expect(revealed?.type === "REWARD_REVEALED" && idsOf(revealed.cards)).toEqual(idsOf(rewards.slice(0, 3)));
     expect(asked.pending?.kind === "TakeReward" && idsOf(asked.pending.cards)).toEqual(idsOf(rewards.slice(0, 3)));
 
-    const { state: next, events: answer } = must(asked, { type: "TAKE_REWARD", cardId: null });
+    const { state: ordering, events: answer } = must(asked, { type: "TAKE_REWARD", cardId: null });
     expect(eventTypes(answer)).toContain("REWARD_DECLINED");
-    expect(idsOf(next.pools.Red)).toEqual(idsOf([...rewards.slice(3), ...rewards.slice(0, 3)]));
-    expect(next.Red.deck.some((c) => rewards.includes(c))).toBe(false);
+    expect(ordering.pending?.kind).toBe("OrderCards");
+    const [a, b, c] = rewards.slice(0, 3);
+    if (!a || !b || !c) throw new Error("rig");
+    const { state: next, events: ordered } = must(ordering, { type: "ORDER_CARDS", cardIds: [c.id, a.id, b.id] });
+    expect(eventTypes(ordered)).not.toContain("CARD_SCRAPPED");
+    expect(idsOf(next.pools.Red)).toEqual(idsOf([...rewards.slice(3), c, a, b]));
+    expect(next.scrapyard).toEqual([]);
+    expect(next.Red.deck.some((x) => rewards.includes(x))).toBe(false);
+  });
+
+  describe("Level Up exchanges a card from hand or discard pile", () => {
+    const levelUpRoom = (who: "Red" | "both"): Room => {
+      const printed = room("Scrap Pile");
+      return {
+        ...printed,
+        challenges: [
+          {
+            thresholds: [
+              {
+                requires: { oomph: 3, scramble: 0 },
+                outcome: who === "both" ? "Both players Level Up." : "One player Levels Up.",
+                clears: true,
+                fleeFree: false,
+                ascends: false,
+                effects: [{ type: "LevelUp", who }],
+              },
+            ],
+          },
+        ],
+      };
+    };
+    const atOutcome = (over: Partial<GameState> = {}, who: "Red" | "both" = "both") => {
+      const state = rig({
+        phase: "Play",
+        activeRoom: levelUpRoom(who),
+        Red: player({ deck: pile("Shove", 5), hand: [standIn(OOMPH_3), card("Shove")], discard: [card("Charge")] }),
+        Gray: player({ deck: pile("Duck Under", 5), hand: [card("Rust")], discard: [] }),
+        pools: { Red: pile("Fast Follow", 4), Gray: pile("Quick Vault", 3), goodStuff: [], badStuff: [] },
+        ...over,
+      });
+      return play(state, [playFree("Red", ids(state, "Red")[0] as CardId), { type: "END_PLAY" }]);
+    };
+
+    it("both players Leveling Up reveal before either chooses, and the taken card joins the discard pile after the Scrap", () => {
+      const { state: asked, events } = atOutcome();
+      expect(eventTypes(events).filter((t) => t === "REWARD_REVEALED")).toHaveLength(2);
+      expect(asked.pending?.kind === "TakeReward" && asked.pending.character).toBe("Red");
+      expect(asked.pending?.kind === "TakeReward" && asked.pending.queue.map((q) => q.character)).toEqual(["Gray"]);
+
+      const offered = asked.pending?.kind === "TakeReward" ? asked.pending.cards : [];
+      const taken = offered[1];
+      if (!taken) throw new Error("rig");
+      const { state: asksScrap } = must(asked, { type: "TAKE_REWARD", cardId: taken.id });
+      const scrapOffer = asksScrap.pending;
+      if (scrapOffer?.kind !== "ChooseCards") throw new Error("expected a Scrap offer");
+      expect(scrapOffer.prompt).toContain("Levels Up");
+      expect(scrapOffer.options.map((c) => c.name).sort()).toEqual(["Charge", "Shove"]);
+      expect(asksScrap.Red.discard.map((c) => c.id)).not.toContain(taken.id);
+
+      const charge = scrapOffer.options.find((c) => c.name === "Charge");
+      if (!charge) throw new Error("rig");
+      const { state: afterRed } = must(asksScrap, { type: "CHOOSE_CARDS", cardIds: [charge.id] });
+      expect(afterRed.scrapyard.map((c) => c.id)).toEqual([charge.id]);
+      expect(afterRed.Red.discard.map((c) => c.id)).toEqual([taken.id]);
+      expect(afterRed.pending?.kind).toBe("OrderCards");
+    });
+
+    it("refuses an answer that scraps nothing while a card could be scrapped", () => {
+      const { state: asked } = atOutcome({}, "Red");
+      const taken = asked.pending?.kind === "TakeReward" ? asked.pending.cards[0] : undefined;
+      if (!taken) throw new Error("rig");
+      const { state: asksScrap } = must(asked, { type: "TAKE_REWARD", cardId: taken.id });
+      expect(execute(asksScrap, { type: "CHOOSE_CARDS", cardIds: [] }).ok).toBe(false);
+    });
+
+    it("a player with nothing in hand or discard pile takes the card and scraps nothing", () => {
+      const { state: asked } = atOutcome(
+        { Red: player({ deck: pile("Shove", 5), hand: [standIn(OOMPH_3)], discard: [] }) },
+        "Red",
+      );
+      const taken = asked.pending?.kind === "TakeReward" ? asked.pending.cards[0] : undefined;
+      if (!taken) throw new Error("rig");
+      const { state: next, events } = must(asked, { type: "TAKE_REWARD", cardId: taken.id });
+      expect(eventTypes(events)).not.toContain("CARD_SCRAPPED");
+      expect(next.scrapyard).toEqual([]);
+      expect(next.Red.discard.map((c) => c.id)).toContain(taken.id);
+    });
+
+    it("a single card left over goes to the bottom without an order being asked", () => {
+      const state = rig({
+        phase: "Play",
+        activeRoom: levelUpRoom("Red"),
+        Red: player({ deck: pile("Shove", 5), hand: [standIn(OOMPH_3)], discard: [] }),
+        Gray: player({ deck: pile("Duck Under", 5) }),
+        pools: { Red: pile("Fast Follow", 2), Gray: [], goodStuff: [], badStuff: [] },
+      });
+      const { state: asked } = play(state, [playFree("Red", ids(state, "Red")[0] as CardId), { type: "END_PLAY" }]);
+      const [first, second] = state.pools.Red;
+      if (!first || !second) throw new Error("rig");
+      const { state: next } = must(asked, { type: "TAKE_REWARD", cardId: first.id });
+      expect(next.pending).toBeNull();
+      expect(next.pools.Red.map((c) => c.id)).toEqual([second.id]);
+    });
   });
 });

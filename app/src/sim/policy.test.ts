@@ -396,7 +396,7 @@ describe("greedy", () => {
     const state: GameState = rig({
       phase: "Play",
       Red: player({ deck: pile("Duck Under", 6) }), // all Scramble: Red is weak on Oomph
-      pending: { kind: "TakeReward", prompt: "Take one?", character: "Red", cards: [weak, best], source: null },
+      pending: { kind: "TakeReward", prompt: "Take one?", character: "Red", cards: [weak, best], queue: [], source: null },
     });
     const legal: readonly Command[] = [
       { type: "TAKE_REWARD", cardId: weak.id },
@@ -413,7 +413,7 @@ describe("greedy", () => {
       phase: "Play",
       Red: player({ deck }),
       playZone,
-      pending: { kind: "TakeReward", prompt: "Take one?", character: "Red", cards, source: null },
+      pending: { kind: "TakeReward", prompt: "Take one?", character: "Red", cards, queue: [], source: null },
     });
     const legal: readonly Command[] = [
       ...cards.map((c): Command => ({ type: "TAKE_REWARD", cardId: c.id })),

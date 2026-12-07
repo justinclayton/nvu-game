@@ -86,8 +86,8 @@ export const USAGE = `North vs Up — the CLI. The same rules engine as the web 
   bin/nvu play choose 2 | play choose Red 1 | play choose none   CHOOSE_DRAW: a "you may draw" (none declines)
   bin/nvu play choose deck | play choose discard Shove   EXHAUST_CARD: one card for an Exhaust
   bin/nvu play order Rope Flare Shove                  ORDER_CARDS, top first
-  bin/nvu play take Zen Mode | play take none          a revealed card reward
-  bin/nvu play skip                                    a room's card reward: take none
+  bin/nvu play take Zen Mode | play take none          a Level Up card
+  bin/nvu play skip                                    a Level Up: take none
   bin/nvu play undo           [--run FILE]
   bin/nvu play note "text"    [--run FILE]
   bin/nvu play show [--events N] [--table] [--moves] [--run FILE]

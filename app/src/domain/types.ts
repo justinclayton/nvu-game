@@ -231,6 +231,20 @@ export interface PendingSource {
   readonly tag: string;
 }
 
+/** One character's revealed Level Up cards, still in their reward pool. */
+export interface LevelUpReveal {
+  readonly character: Character;
+  readonly cards: readonly Card[];
+}
+
+/** What a Level Up still has to do once its Scrap or its ordering is answered. */
+export interface LevelUpTail {
+  readonly character: Character;
+  readonly revealed: readonly Card[];
+  readonly taken: Card | null;
+  readonly queue: readonly LevelUpReveal[];
+}
+
 /**
  * One way to answer a "you may draw" question: `character` draws `count`
  * cards. Declining is not an option in the list: it is always legal.
@@ -273,6 +287,7 @@ export type Pending =
       /** An optional choice may be answered with no cards at all. */
       readonly optional: boolean;
       readonly source: PendingSource | null;
+      readonly levelUp?: LevelUpTail;
     }
   | {
       /**
@@ -303,6 +318,7 @@ export type Pending =
       readonly pile: Pile;
       readonly cards: readonly (Card | Room)[];
       readonly source: PendingSource | null;
+      readonly levelUp?: LevelUpTail;
     }
   | {
       /**
@@ -331,11 +347,16 @@ export type Pending =
       readonly source: null;
     }
   | {
-      /** Rulebook, Keywords: `Reveal a card reward` — the top 3 of the character's reward pool, still in the pool. */
+      /**
+       * Rulebook, Leveling Up — the top 3 of the character's reward pool, still
+       * in the pool. `queue` holds the reveals made at the same time that wait
+       * their turn.
+       */
       readonly kind: "TakeReward";
       readonly prompt: string;
       readonly character: Character;
       readonly cards: readonly Card[];
+      readonly queue: readonly LevelUpReveal[];
       readonly source: PendingSource | null;
     }
   | {
@@ -439,7 +460,7 @@ export type Command =
     }
   | { readonly type: "ORDER_CARDS"; readonly cardIds: readonly (CardId | RoomId)[] }
   | {
-      /** One of the revealed card rewards, or null to take none. */
+      /** One of the revealed Level Up cards, or null to take none. */
       readonly type: "TAKE_REWARD";
       readonly cardId: CardId | null;
     };

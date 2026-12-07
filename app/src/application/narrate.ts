@@ -79,15 +79,15 @@ function describeWhat(event: DomainEvent): string {
     case "WENT_DOWN":
       return `${event.character} is Down — ${event.cause}. The run is lost.`;
     case "REWARD_REVEALED":
-      return `${event.character}'s reward pool shows ${event.cards.map((c) => c.name).join(", ")}.`;
+      return `${event.character} Levels Up and reveals ${event.cards.map((c) => c.name).join(", ")}.`;
     case "GOOD_STUFF_REVEALED":
       return `${event.character} reveals Good Stuff: ${event.cards.map((c) => c.name).join(", ")}.`;
     case "REWARD_POOL_EMPTY":
-      return `${event.character}'s reward pool is empty — nothing to reveal.`;
+      return `${event.character}'s reward pool is empty — no Level Up.`;
     case "REWARD_TAKEN":
-      return `${event.character} takes ${event.card.name} into their discard pile.`;
+      return `${event.character} takes ${event.card.name} for their Level Up.`;
     case "REWARD_DECLINED":
-      return `${event.character} declines the reward.`;
+      return `${event.character} declines to take a Level Up card.`;
     case "CLEANUP_BEGAN":
       return "Cleanup phase starts.";
     case "TURN_ENDED":

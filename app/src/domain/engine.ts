@@ -35,6 +35,8 @@ import type {
   GameState,
   GoodStuffSpread,
   LoggedPhase,
+  LevelUpReveal,
+  LevelUpTail,
   Pending,
   Pile,
   Rejection,
@@ -1013,8 +1015,8 @@ function retarget(effect: RoomEffect, who: Character): RoomEffect {
       return { type: "DealBadStuff", who, count: effect.count };
     case "TakeGoodStuff":
       return { type: "TakeGoodStuff", who, count: effect.count };
-    case "RevealReward":
-      return { type: "RevealReward", who };
+    case "LevelUp":
+      return { type: "LevelUp", who };
     case "ScrapFromHandOrDiscard":
       return { type: "ScrapFromHandOrDiscard", who };
   }
@@ -1042,8 +1044,8 @@ const promptFor = (effect: RoomEffect): string => {
       return "Who takes the Bad Stuff?";
     case "TakeGoodStuff":
       return "Who takes the Good Stuff?";
-    case "RevealReward":
-      return "Whose reward pool is revealed?";
+    case "LevelUp":
+      return "Who Levels Up?";
     case "ScrapFromHandOrDiscard":
       return "Who may Scrap a card from their hand or discard pile?";
   }
@@ -1057,8 +1059,8 @@ function applyEffect(state: GameState, effect: RoomEffect, who: Character, run: 
       return dealBadStuff(state, who, effect.count, run.events);
     case "TakeGoodStuff":
       return earnGoodStuff(state, who, effect.count, state.resolution?.room.name);
-    case "RevealReward":
-      throw new CorruptStateError("A reward reveal is a pending choice, not an effect.");
+    case "LevelUp":
+      throw new CorruptStateError("A Level Up is a pending choice, not an effect.");
     case "ScrapFromHandOrDiscard":
       throw new CorruptStateError("A Scrap offer is a pending choice, not an effect.");
   }
@@ -1090,6 +1092,13 @@ function drain(state: GameState, run: Run): GameState {
       for (const c of CHARACTERS) s = earnGoodStuff(s, c, head.count, resolution.room.name);
       s = withEffects(s, rest);
       continue;
+    }
+
+    if (head.type === "LevelUp" && head.who === "both") {
+      s = withEffects(s, rest);
+      const reveals = CHARACTERS.flatMap((c) => revealLevelUp(s, c, resolution.room.name, run));
+      if (reveals.length === 0) continue;
+      return askLevelUp(s, reveals, run);
     }
 
     if (head.who === "both") {
@@ -1136,7 +1145,7 @@ function drain(state: GameState, run: Run): GameState {
       // nothing: every standing character's reward pool is already empty,
       // or nobody standing holds a card to Scrap.
       const moot =
-        (head.type === "RevealReward" && options.every((c) => s.pools[c].length === 0)) ||
+        (head.type === "LevelUp" && options.every((c) => s.pools[c].length === 0)) ||
         (head.type === "ScrapFromHandOrDiscard" &&
           options.every((c) => scrapOptions(s, c).length === 0));
       if (options.length > 1 && !moot) {
@@ -1149,38 +1158,11 @@ function drain(state: GameState, run: Run): GameState {
       continue;
     }
 
-    if (head.type === "RevealReward") {
-      // Rulebook, Keywords: `Reveal a card reward` — the top 3 of that
-      // character's reward pool, face up; they stay in the pool until the
-      // choice is made.
-      const cards = s.pools[head.who].slice(0, REVEALED);
+    if (head.type === "LevelUp") {
       s = withEffects(s, rest);
-      if (cards.length === 0) {
-        run.events.push({
-          type: "REWARD_POOL_EMPTY",
-          character: head.who,
-          source: resolution.room.name,
-        });
-        continue;
-      }
-      run.events.push({
-        type: "REWARD_REVEALED",
-        character: head.who,
-        cards,
-        source: resolution.room.name,
-      });
-      s = settle(s, run);
-      if (s.phase === "GameOver") return s;
-      return {
-        ...s,
-        pending: {
-          kind: "TakeReward",
-          prompt: `${head.who}: take one of ${cards.map((x) => x.name).join(", ")} into your discard pile, or none?`,
-          character: head.who,
-          cards,
-          source: null,
-        },
-      };
+      const reveals = revealLevelUp(s, head.who as Character, resolution.room.name, run);
+      if (reveals.length === 0) continue;
+      return askLevelUp(s, reveals, run);
     }
 
     if (head.type === "ScrapFromHandOrDiscard") {
@@ -1464,6 +1446,14 @@ function answerCards(
     });
     return runChoice(state, { kind: "order", tag: pending.source.tag, cards }, run);
   }
+  if (kind === "cards" && pending.kind === "ChooseCards" && pending.levelUp) {
+    const chosen = ids.flatMap((id) => pending.options.filter((x) => x.id === id));
+    return answerLevelUpScrap(state, pending.levelUp, chosen, run);
+  }
+  if (kind === "order" && pending.kind === "OrderCards" && pending.levelUp) {
+    const ordered = ids.flatMap((id) => pending.cards.filter((x) => x.id === id)) as readonly Card[];
+    return finishLevelUp({ ...state, pending: null }, pending.levelUp, ordered, run);
+  }
   if (kind === "cards") {
     if (!pending.source) return answerRoomCards(state, pending, ids as readonly CardId[], run);
     if (pending.kind !== "ChooseCards") throw new CorruptStateError("No card choice is waiting on that answer.");
@@ -1482,28 +1472,118 @@ function answerCards(
   return runChoice(state, { kind: "order", tag: pending.source.tag, cards }, run);
 }
 
+/** Rulebook, Leveling Up: reveal the top 3 of a reward pool; they stay in the pool until the choice is made. */
+function revealLevelUp(
+  state: GameState,
+  character: Character,
+  source: string,
+  run: Run,
+): readonly LevelUpReveal[] {
+  const cards = state.pools[character].slice(0, REVEALED);
+  if (cards.length === 0) {
+    run.events.push({ type: "REWARD_POOL_EMPTY", character, source });
+    return [];
+  }
+  run.events.push({ type: "REWARD_REVEALED", character, cards, source });
+  return [{ character, cards }];
+}
+
+function askLevelUp(state: GameState, reveals: readonly LevelUpReveal[], run: Run): GameState {
+  const s = settle(state, run);
+  if (s.phase === "GameOver") return s;
+  const [first, ...queue] = reveals;
+  if (!first) return drain(s, run);
+  return {
+    ...s,
+    pending: {
+      kind: "TakeReward",
+      prompt: `${first.character} Levels Up: take one of ${first.cards.map((x) => x.name).join(", ")}, or none?`,
+      character: first.character,
+      cards: first.cards,
+      queue,
+      source: null,
+    },
+  };
+}
+
 /**
- * Rulebook, Keywords: `Reveal a card reward` — put one of the revealed cards
- * into your discard pile, or none; the rest go to the bottom of the pool. The
- * same rule Ascending's own reward uses (`ascendOne`).
+ * Rulebook, Leveling Up: the player takes one revealed card or none. Taking one
+ * Scraps a card from their hand or discard pile first, and the taken card then
+ * goes onto the discard pile.
  */
 function answerReward(state: GameState, cardId: CardId | null, run: Run): GameState {
   const pending = state.pending;
   if (pending?.kind !== "TakeReward") {
-    throw new CorruptStateError("No reward reveal is waiting for an answer.");
+    throw new CorruptStateError("No Level Up is waiting for an answer.");
   }
-  const { character, cards } = pending;
+  const { character, cards, queue } = pending;
   const taken = cards.find((x) => x.id === cardId) ?? null;
-  const returned = cards.filter((x) => x.id !== taken?.id);
-  let s: GameState = { ...state, pending: null };
-  s = setPool(s, character, [...s.pools[character].slice(cards.length), ...returned]);
-  if (taken) {
-    run.events.push({ type: "REWARD_TAKEN", character, card: taken });
-    s = gainToDiscard(s, character, taken);
-  } else {
+  const tail: LevelUpTail = { character, revealed: cards, taken, queue };
+  const s: GameState = { ...state, pending: null };
+  if (!taken) {
     run.events.push({ type: "REWARD_DECLINED", character });
+    return orderLevelUp(s, tail, run);
   }
-  return drain(settle(s, run), run);
+  run.events.push({ type: "REWARD_TAKEN", character, card: taken });
+  const options = scrapOptions(s, character);
+  if (options.length === 0) return orderLevelUp(gainToDiscard(s, character, taken), tail, run);
+  return {
+    ...s,
+    pending: {
+      kind: "ChooseCards",
+      prompt: `${character} Levels Up: Scrap which card from hand or discard pile for ${taken.name}?`,
+      character,
+      options,
+      count: 1,
+      optional: false,
+      source: null,
+      levelUp: tail,
+    },
+  };
+}
+
+function answerLevelUpScrap(
+  state: GameState,
+  tail: LevelUpTail,
+  chosen: readonly Card[],
+  run: Run,
+): GameState {
+  let s: GameState = { ...state, pending: null };
+  s = takeFrom(s, tail.character, "hand", chosen);
+  s = takeFrom(s, tail.character, "discard", chosen);
+  for (const c of chosen) s = scrap(s, tail.character, c, run.events);
+  if (tail.taken) s = gainToDiscard(s, tail.character, tail.taken);
+  return orderLevelUp(s, tail, run);
+}
+
+/** The cards not taken go on the bottom of the reward pool in an order the player names; one card needs no asking. */
+function orderLevelUp(state: GameState, tail: LevelUpTail, run: Run): GameState {
+  const rest = tail.revealed.filter((x) => x.id !== tail.taken?.id);
+  if (rest.length < 2) return finishLevelUp(state, tail, rest, run);
+  return {
+    ...state,
+    pending: {
+      kind: "OrderCards",
+      prompt: `${tail.character} Levels Up: put ${rest.map((x) => x.name).join(", ")} on the bottom of the reward pool in what order?`,
+      pile: tail.character === "Red" ? "Red reward pool" : "Gray reward pool",
+      cards: rest,
+      source: null,
+      levelUp: tail,
+    },
+  };
+}
+
+function finishLevelUp(
+  state: GameState,
+  tail: LevelUpTail,
+  bottom: readonly Card[],
+  run: Run,
+): GameState {
+  const s = setPool(state, tail.character, [
+    ...state.pools[tail.character].slice(tail.revealed.length),
+    ...bottom,
+  ]);
+  return askLevelUp(s, tail.queue, run);
 }
 
 /* ------------------------------------------------------------ Good Stuff */
@@ -1520,7 +1600,7 @@ function offerQueuedQuestion(state: GameState): GameState {
   return { ...state, pending: next, thisTurn: { ...state.thisTurn, questions: rest } };
 }
 
-/** How many cards a spread or a card reward reveals (rulebook, Keywords). */
+/** How many cards a Good Stuff spread or a Level Up reveals (rulebook). */
 const REVEALED = 3;
 
 /**

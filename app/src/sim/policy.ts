@@ -97,7 +97,7 @@ function effectsValue(effects: readonly RoomEffect[]): number {
       case "TakeGoodStuff":
         value += heads * e.count;
         break;
-      case "RevealReward":
+      case "LevelUp":
       case "ScrapFromHandOrDiscard":
         value += 1;
         break;

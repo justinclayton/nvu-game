@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   card,
   eventTypes,
+  levelUpThrough,
   must,
   pile,
   play,
@@ -83,37 +84,11 @@ function clearIt(state: GameState): Ran {
   ]);
 }
 
-/** Answer each revealed card reward by taking its first card. */
-function takeEvery(ran: Ran): Ran {
-  let s = ran.state;
-  const events = [...ran.events];
-  while (s.pending?.kind === "TakeReward") {
-    const first = s.pending.cards[0];
-    if (!first) throw new Error("rig: an empty reward reveal");
-    const next = must(s, { type: "TAKE_REWARD", cardId: first.id });
-    s = next.state;
-    events.push(...next.events);
-  }
-  return { state: s, events };
-}
-
-/** Answer each revealed card reward by taking none. */
-function declineEvery(ran: Ran): Ran {
-  let s = ran.state;
-  const events = [...ran.events];
-  while (s.pending?.kind === "TakeReward") {
-    const next = must(s, { type: "TAKE_REWARD", cardId: null });
-    s = next.state;
-    events.push(...next.events);
-  }
-  return { state: s, events };
-}
-
 const liveCount = (state: GameState, c: "Red" | "Gray"): number =>
   state[c].deck.length + state[c].hand.length + state[c].discard.length + state[c].exhaust.length;
 
 describe("Ascending, the reward comes from the outcome", () => {
-  it("a Stairwell outcome that prints a card reward reveals it, and the card taken joins the deck", () => {
+  it("a Stairwell outcome that prints Level Up reveals it, and the card taken joins the deck", () => {
     const state = atStairwell(room("The Sentry Drone"));
     const asked = clearIt(state);
     expect(asked.state.phase).toBe("Outcome");
@@ -123,7 +98,7 @@ describe("Ascending, the reward comes from the outcome", () => {
     if (first?.kind !== "TakeReward") throw new Error("expected a reward");
     const taken = first.cards[0];
     if (!taken) throw new Error("no reward revealed");
-    const { state: next, events } = takeEvery(asked);
+    const { state: next, events } = levelUpThrough(asked, true);
 
     expect(next.floor).toBe(2);
     expect(next.phase).toBe("Turn Start");
@@ -134,7 +109,7 @@ describe("Ascending, the reward comes from the outcome", () => {
     expect(next.pools[owner].some((c) => c.id === taken.id)).toBe(false);
   });
 
-  it("meeting both Sentry Drone challenges pays a reward to both, then offers both a Scrap, before Ascending", () => {
+  it("meeting both Sentry Drone challenges has both Level Up, then offers both a Scrap, before Ascending", () => {
     const state = atStairwell(room("The Sentry Drone"), {
       Gray: player({
         deck: pile("Duck Under", 4),
@@ -151,7 +126,7 @@ describe("Ascending, the reward comes from the outcome", () => {
       ...state.Gray.hand.map((c) => ({ type: "PLAY_CARD" as const, character: "Gray" as const, cardId: c.id, payWith: [] })),
       { type: "END_PLAY" },
     ]);
-    const rewarded = declineEvery(played);
+    const rewarded = levelUpThrough(played, false);
     expect(eventTypes(rewarded.events).filter((t) => t === "REWARD_REVEALED")).toHaveLength(2);
 
     const redOffer = rewarded.state.pending;
@@ -177,9 +152,9 @@ describe("Ascending, the reward comes from the outcome", () => {
     for (const e of revealed) expect(e.source).toBe("The Sentry Drone");
   });
 
-  it("declining the printed reward leaves the revealed cards in the pool", () => {
+  it("declining the printed Level Up leaves the revealed cards in the pool", () => {
     const asked = clearIt(atStairwell(room("The Sentry Drone")));
-    const { state: next, events } = declineEvery(asked);
+    const { state: next, events } = levelUpThrough(asked, false);
     expect(next.floor).toBe(2);
     expect(eventTypes(events)).toContain("REWARD_DECLINED");
     expect(eventTypes(events)).not.toContain("REWARD_TAKEN");

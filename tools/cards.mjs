@@ -353,8 +353,8 @@ const CLAUSES = [
     (m) => ({ effect: { type: "TakeGoodStuff", who: who(m[1]), count: Number(m[2] ?? 1) } }),
   ],
   [
-    /^(both players|one player|red|gray) reveals? (?:a |the )?(?:card )?reward$/i,
-    (m) => ({ effect: { type: "RevealReward", who: who(m[1]) } }),
+    /^(both players|one player|red|gray) (?:levels? up)$/i,
+    (m) => ({ effect: { type: "LevelUp", who: who(m[1]) } }),
   ],
   [
     /^(both players|one player|the other|red|gray) may scrap a card from (?:your|their) hand or discard pile$/i,

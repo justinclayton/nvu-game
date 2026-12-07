@@ -125,7 +125,7 @@ function HandSlot({
       </header>
       <div className="well well--hand" data-slot={`${tone}-hand`} />
       {/* The band over this character's side of the play zone, where the cards
-          they are offered a card reward are held up for a look. Measured only. */}
+          they are offered a Level Up card are held up for a look. Measured only. */}
       <div className="float" data-slot={`${tone}-offer`} aria-hidden="true" />
     </section>
   );

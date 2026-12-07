@@ -12,6 +12,7 @@ import {
   eventTypes,
   free,
   goingDown,
+  levelUpThrough,
   must,
   pile,
   play,
@@ -122,14 +123,15 @@ describe("walkthrough 5 — Cleanup runs before Ascending", () => {
     const h = hand(state, "Red");
     const [chargeIn, payA, payB, oomphCard, oomphCard2] = h;
     if (!chargeIn || !payA || !payB || !oomphCard || !oomphCard2) throw new Error("rig");
-    const { state: next, events } = play(state, [
-      { type: "PLAY_CARD", character: "Red", cardId: chargeIn, payWith: [payA, payB] },
-      { type: "PLAY_CARD", character: "Red", cardId: oomphCard, payWith: [] },
-      { type: "PLAY_CARD", character: "Red", cardId: oomphCard2, payWith: [] },
-      { type: "END_PLAY" },
-      { type: "TAKE_REWARD", cardId: null },
-      { type: "TAKE_REWARD", cardId: null },
-    ]);
+    const { state: next, events } = levelUpThrough(
+      play(state, [
+        { type: "PLAY_CARD", character: "Red", cardId: chargeIn, payWith: [payA, payB] },
+        { type: "PLAY_CARD", character: "Red", cardId: oomphCard, payWith: [] },
+        { type: "PLAY_CARD", character: "Red", cardId: oomphCard2, payWith: [] },
+        { type: "END_PLAY" },
+      ]),
+      false,
+    );
     const types = eventTypes(events);
     expect(types.indexOf("CLEANUP_BEGAN")).toBeLessThan(types.indexOf("FLOOR_CLEARED"));
     // The play zone's three cards were discarded during that cleanup.
@@ -177,12 +179,18 @@ describe("walkthrough 6 — a Room's Challenge reads the shared pool, not either
     ).toBe("Red");
     const firstRevealed = (s: typeof cleared) =>
       s.pending?.kind === "TakeReward" ? (s.pending.cards[0]?.id ?? null) : null;
-    const { state: afterRed } = must(cleared, { type: "TAKE_REWARD", cardId: firstRevealed(cleared) });
+    const { state: afterRed } = levelUpThrough(
+      must(cleared, { type: "TAKE_REWARD", cardId: firstRevealed(cleared) }),
+      null,
+    );
     expect(afterRed.pending?.kind).toBe("TakeReward");
     expect(
       afterRed.pending && "character" in afterRed.pending ? afterRed.pending.character : null,
     ).toBe("Gray");
-    const { state: next } = must(afterRed, { type: "TAKE_REWARD", cardId: firstRevealed(afterRed) });
+    const { state: next } = levelUpThrough(
+      must(afterRed, { type: "TAKE_REWARD", cardId: firstRevealed(afterRed) }),
+      null,
+    );
     expect(next.Red.discard.some((c) => c.owner === "Red" && !c.starter)).toBe(true);
     expect(next.Gray.discard.some((c) => c.owner === "Gray" && !c.starter)).toBe(true);
   });
@@ -247,13 +255,20 @@ describe("walkthrough 8 — ascending end to end: the printed reward, then shuff
     const offer = pending.cards[0];
     if (!offer) throw new Error("Red has no reward offered");
     const takenRed = must(asked.state, { type: "TAKE_REWARD", cardId: offer.id });
-    const { state: next } = must(takenRed.state, { type: "TAKE_REWARD", cardId: null });
+    const scrapOffer = takenRed.state.pending;
+    if (scrapOffer?.kind !== "ChooseCards") throw new Error("Red should be asked to Scrap a card");
+    const scrapped = scrapOffer.options.find((c) => c.name === "Charge");
+    if (!scrapped) throw new Error("Red has no Charge to Scrap");
+    const { state: next } = levelUpThrough(
+      must(takenRed.state, { type: "CHOOSE_CARDS", cardIds: [scrapped.id] }),
+      false,
+    );
 
     expect(next.floor).toBe(2);
     expect(next.phase).toBe("Turn Start");
-    expect(next.Red.deck).toHaveLength(14);
+    expect(next.Red.deck).toHaveLength(13);
     expect(next.Red.deck.filter((c) => c.name === "Shove")).toHaveLength(7);
-    expect(next.Red.deck.filter((c) => c.name === "Charge")).toHaveLength(4);
+    expect(next.Red.deck.filter((c) => c.name === "Charge")).toHaveLength(3);
     expect(next.Red.exhaust).toEqual([]);
     expect(next.Red.discard).toEqual([]);
     expect(next.Red.deck.some((c) => c.id === offer.id)).toBe(true);

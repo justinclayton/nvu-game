@@ -14,7 +14,7 @@ var NVU_CARDS = {
   meta: {"version":"C68","updated":"2026-10-03"},
   rulesVersion: "R42",
   cardsVersion: "C68",
-  cardListId: "128ee098f4b2",
+  cardListId: "ded4e14a68f5",
   cards: [
     {"name":"Shove","set":"official","kind":"player","owner":"Red","starter":true,"cost":1,"oomph":2,"flavor":"'Oomph!', he shouted.","count":4},
     {"name":"Charge","set":"official","kind":"player","owner":"Red","starter":true,"cost":2,"oomph":4,"flavor":"I am bolder, so I lower my shoulder.","count":4},

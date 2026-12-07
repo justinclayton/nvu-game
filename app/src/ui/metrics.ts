@@ -57,5 +57,5 @@ export const STACK_STEP_X = -0.6;
 export const STACK_STEP_Y = -0.8;
 export const STACK_STEP_MAX = 14;
 
-/** How much larger a card offered as a reward is drawn while it floats above the mat. */
+/** How much larger a card offered at a Level Up is drawn while it floats above the mat. */
 export const FLOAT_SCALE = 1.22;

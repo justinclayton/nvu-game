@@ -8,7 +8,8 @@
  */
 
 import { plural } from "@domain/plural";
-import { printedThresholdLines } from "@domain/queries";
+import { thresholdLines } from "@domain/queries";
+import { floorName } from "@domain/setup";
 import type { DomainEvent } from "@domain/types";
 import type { Note } from "./session";
 
@@ -24,21 +25,23 @@ function describeWhat(event: DomainEvent): string {
     case "PHASE_ENDED":
       return `${event.phase} phase ends.`;
     case "FLOOR_BUILT":
-      return `Floor ${String(event.floor)} is built: ${String(event.rooms)} rooms.`;
+      return `${floorName(event.floor)} is built: ${String(event.rooms)} rooms.`;
+    case "ROOMS_REVEALED":
+      return `Revealed: ${event.rooms.map((r) => r.name).join(", ")}.`;
     case "ROOM_FLIPPED":
       return `You are in: ${event.room.name}.`;
+    case "ROOMS_TO_BOTTOM":
+      return `To the bottom of the Floor deck: ${event.rooms.map((r) => r.name).join(", ")}.`;
     case "CARD_DRAWN":
       return `${event.character} draws ${event.card.name}.`;
     case "CARD_PLAYED":
       return `${event.character} plays ${event.card.name}.`;
     case "COST_PAID":
-      return `${event.character} pays with ${event.cards.map((c) => c.name).join(", ")}, Exhausting ${event.cards.length === 1 ? "it" : "them"}.`;
+      return `${event.character} pays with ${event.cards.map((c) => c.name).join(", ")}, ${event.scrapped ? "Scrapping" : "discarding"} ${event.cards.length === 1 ? "it" : "them"}.`;
     case "CARD_DISCARDED":
       return `${event.character} discards ${event.card.name} from their ${event.from === "playZone" ? "play zone" : event.from}.`;
     case "CARD_SCRAPPED":
       return `${event.card.name} is Scrapped.`;
-    case "CARD_SCRAPPED_FOR_STATS":
-      return `${event.character} Scraps ${event.card.name} for +${String(event.amount)} ${event.stat}.`;
     case "CARD_EXHAUSTED":
       return `${event.character} Exhausts ${event.card.name}.`;
     case "EXHAUST_PREVENTED":
@@ -53,9 +56,11 @@ function describeWhat(event: DomainEvent): string {
       return `${event.card.name} goes to ${event.character}'s ${event.to}.`;
     case "CARDS_PEEKED":
       return `A look at the ${event.pile}: ${event.cards.map((c) => c.name).join(", ")}.`;
+    case "CARDS_TO_BOTTOM":
+      return `${event.character} moves ${event.cards.map((c) => c.name).join(", ")} to the bottom of the ${event.pile}.`;
     case "THRESHOLD_MET": {
-      const need = printedThresholdLines(event.threshold)
-        .map((l) => `${l.stat} ${String(l.effective)}`)
+      const need = thresholdLines(event.threshold)
+        .map((l) => `${l.stat} ${String(l.required)}`)
         .join(" and ");
       return `${need} met — ${event.threshold.outcome}`;
     }
@@ -67,26 +72,28 @@ function describeWhat(event: DomainEvent): string {
       return `${event.room.name} is Cleared.`;
     case "ROOM_FLED":
       return `You Flee ${event.room.name}.`;
-    case "FLED_RESHUFFLED":
-      return `${event.room.name} shuffles back into the Floor deck.`;
+    case "FLED_TO_TOP":
+      return `${event.room.name} goes on top of the Floor deck.`;
+    case "FLED_TO_BOTTOM":
+      return `${event.room.name} goes to the bottom of the Floor deck.`;
     case "WENT_DOWN":
       return `${event.character} is Down — ${event.cause}. The run is lost.`;
     case "REWARD_REVEALED":
-      return `${event.character}'s reward pool shows ${event.cards.map((c) => c.name).join(", ")}.`;
+      return `${event.character} Levels Up and reveals ${event.cards.map((c) => c.name).join(", ")}.`;
     case "GOOD_STUFF_REVEALED":
       return `${event.character} reveals Good Stuff: ${event.cards.map((c) => c.name).join(", ")}.`;
     case "REWARD_POOL_EMPTY":
-      return `${event.character}'s reward pool is empty — nothing to reveal.`;
+      return `${event.character}'s reward pool is empty — no Level Up.`;
     case "REWARD_TAKEN":
-      return `${event.character} takes ${event.card.name} into their discard pile.`;
+      return `${event.character} takes ${event.card.name} for their Level Up.`;
     case "REWARD_DECLINED":
-      return `${event.character} declines the reward.`;
+      return `${event.character} declines to take a Level Up card.`;
     case "CLEANUP_BEGAN":
       return "Cleanup phase starts.";
     case "TURN_ENDED":
       return `— end of turn ${String(event.turn)} —`;
     case "FLOOR_CLEARED":
-      return `Floor ${String(event.floor)} is clear.`;
+      return `${floorName(event.floor)} is clear.`;
     case "GAME_OVER":
       return event.outcome === "Victory" ? "You reach the rooftop. You win." : "You lose.";
     case "RUN_ABORTED":

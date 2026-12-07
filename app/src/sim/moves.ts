@@ -14,7 +14,7 @@
  * here.
  */
 
-import { costOf, payOptions, playableCards, scrapForStatsCards } from "@domain/queries";
+import { costOf, enterableRooms, payOptions, playableCards } from "@domain/queries";
 import type {
   Card,
   CardId,
@@ -71,6 +71,8 @@ function answers(pending: Pending): readonly Command[] {
       return pending.options.map((character) => ({ type: "CHOOSE_CHARACTER", character }));
     case "ChoosePile":
       return pending.options.map((pile) => ({ type: "CHOOSE_PILE", pile }));
+    case "ChooseOutcome":
+      return pending.options.map((_, index) => ({ type: "CHOOSE_OUTCOME", index }));
     case "ChooseStat":
       return pending.options.map((stat) => ({ type: "CHOOSE_STAT", stat }));
     case "ChooseCards": {
@@ -91,6 +93,13 @@ function answers(pending: Pending): readonly Command[] {
         })),
         { type: "CHOOSE_DRAW", character: null, count: 0 },
       ];
+    case "ChooseBottom":
+      // Every subset, none first (the order shown within each): none to all.
+      return Array.from({ length: pending.cards.length + 1 }, (_, k) =>
+        combinations(pending.cards, k),
+      ).flatMap((subsets) =>
+        subsets.map((cards): Command => ({ type: "CHOOSE_CARDS", cardIds: cards.map((c) => c.id) })),
+      );
     case "OrderCards": {
       const pileIds = (items: readonly (Card | Room)[]): (CardId | RoomId)[] =>
         items.map((c) => c.id);
@@ -106,7 +115,23 @@ function answers(pending: Pending): readonly Command[] {
         { type: "TAKE_REWARD", cardId: null },
       ];
     case "ChooseGoodStuff":
-      return pending.options.map((card): Command => ({ type: "CHOOSE_CARDS", cardIds: [card.id] }));
+      return [
+        ...pending.options.map((card): Command => ({ type: "CHOOSE_CARDS", cardIds: [card.id] })),
+        { type: "CHOOSE_CARDS", cardIds: [] },
+      ];
+    case "ChooseExhaust":
+      return [
+        ...pending.options.map((card): Command => ({ type: "EXHAUST_CARD", cardId: card.id })),
+        ...(pending.deck > 0 ? [{ type: "EXHAUST_CARD", cardId: null } as const] : []),
+      ];
+    case "ChooseRoom":
+      return enterableRooms(pending).flatMap((room) =>
+        permutations(pending.options.filter((r) => r.id !== room.id)).map((rest): Command => ({
+          type: "CHOOSE_ROOM",
+          roomId: room.id,
+          bottom: rest.map((r) => r.id),
+        })),
+      );
   }
 }
 
@@ -123,14 +148,6 @@ export function playsOf(state: GameState, c: Character, card: Card): readonly Co
   }));
 }
 
-/** Every legal `SCRAP_FOR_STATS`, one per eligible Good Stuff card and stat (Bio-Hazard Containment Vault). */
-export function scrapsOf(state: GameState, c: Character): readonly Command[] {
-  const stats = ["Oomph", "Scramble"] as const;
-  return scrapForStatsCards(state, c).flatMap((card) =>
-    stats.map((stat): Command => ({ type: "SCRAP_FOR_STATS", character: c, cardId: card.id, stat })),
-  );
-}
-
 /* ------------------------------------------------------------- the list */
 
 export function legalCommands(state: GameState): readonly Command[] {
@@ -145,7 +162,6 @@ export function legalCommands(state: GameState): readonly Command[] {
       const out: Command[] = [];
       for (const c of CHARACTERS) {
         for (const card of playableCards(state, c)) out.push(...playsOf(state, c, card));
-        out.push(...scrapsOf(state, c));
       }
       out.push({ type: "END_PLAY" });
       return out;

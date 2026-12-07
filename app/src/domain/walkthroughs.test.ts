@@ -12,13 +12,20 @@ import {
   eventTypes,
   free,
   goingDown,
+  levelUpThrough,
+  outcomesInOrder,
   must,
   pile,
   play,
   player,
   resetRig,
+  plainRoom,
   rig,
   room,
+  standIn,
+  standInPile,
+  OOMPH_3,
+  SCRAMBLE_3,
 } from "./__fixtures__/rig";
 import type { CardId, GameState } from "./types";
 
@@ -60,17 +67,17 @@ describe("walkthrough 1 — the deck runs dry mid-draw and the discard pile beco
   });
 });
 
-describe("walkthrough 2 — Down when the deck and discard are both empty ends the run on the spot", () => {
+describe("walkthrough 2 — Down when out of cards ends the run on the spot", () => {
   it("stops a room's own punishment from finishing, and everything after it", () => {
     const state = goingDown([card("Shove")]);
-    // Smoldering Armory's Flee line: "Both players Exhaust 3." Nobody played
+    // Ticking Time Bomb's Flee line: "Both players Exhaust 3." Nobody played
     // anything, so no threshold is met and the room Flees.
     const { state: next, events } = play(state, [{ type: "END_PLAY" }]);
     expect(next.phase).toBe("GameOver");
     expect(next.outcome).toBe("Defeat");
-    // Going Down still empties the hand into the discard pile.
+    // The Exhaust takes the Shove in hand first; then Red has no cards left.
     expect(next.Red.hand).toEqual([]);
-    expect(next.Red.discard.map((c) => c.name)).toEqual(["Shove"]);
+    expect(next.Red.exhaust.map((c) => c.name)).toEqual(["Shove"]);
     const types = eventTypes(events);
     expect(types).toContain("WENT_DOWN");
     expect(types).toContain("GAME_OVER");
@@ -107,23 +114,25 @@ describe("walkthrough 5 — Cleanup runs before Ascending", () => {
     const state = rig({
       phase: "Play",
       activeRoom: room("The Sentry Drone"),
+      roomSupply: [room("Gears & Glitch")],
       Red: player({
         deck: pile("Shove", 5),
-        hand: [card("Charge"), card("Shove"), card("Shove"), card("Pry Bar"), card("Pry Bar")],
+        hand: [card("Charge"), card("Shove"), card("Shove"), standIn(OOMPH_3), standIn(OOMPH_3)],
       }),
       Gray: player({ deck: pile("Duck Under", 5) }),
     });
     const h = hand(state, "Red");
-    const [chargeIn, payA, payB, pryBar, pryBar2] = h;
-    if (!chargeIn || !payA || !payB || !pryBar || !pryBar2) throw new Error("rig");
-    const { state: next, events } = play(state, [
-      { type: "PLAY_CARD", character: "Red", cardId: chargeIn, payWith: [payA, payB] },
-      { type: "PLAY_CARD", character: "Red", cardId: pryBar, payWith: [] },
-      { type: "PLAY_CARD", character: "Red", cardId: pryBar2, payWith: [] },
-      { type: "END_PLAY" },
-      { type: "TAKE_REWARD", cardId: null },
-      { type: "TAKE_REWARD", cardId: null },
-    ]);
+    const [chargeIn, payA, payB, oomphCard, oomphCard2] = h;
+    if (!chargeIn || !payA || !payB || !oomphCard || !oomphCard2) throw new Error("rig");
+    const { state: next, events } = levelUpThrough(
+      play(state, [
+        { type: "PLAY_CARD", character: "Red", cardId: chargeIn, payWith: [payA, payB] },
+        { type: "PLAY_CARD", character: "Red", cardId: oomphCard, payWith: [] },
+        { type: "PLAY_CARD", character: "Red", cardId: oomphCard2, payWith: [] },
+        { type: "END_PLAY" },
+      ]),
+      false,
+    );
     const types = eventTypes(events);
     expect(types.indexOf("CLEANUP_BEGAN")).toBeLessThan(types.indexOf("FLOOR_CLEARED"));
     // The play zone's three cards were discarded during that cleanup.
@@ -139,15 +148,16 @@ describe("walkthrough 5 — Cleanup runs before Ascending", () => {
 
 describe("walkthrough 6 — a Room's Challenge reads the shared pool, not either character's side", () => {
   it("pays both lines even with the stats swapped between characters", () => {
-    // Pressurized Maintenance Hub asks for Oomph (pays Red) and Scramble
+    // Maintenance asks for Oomph (Red Levels Up twice) and Scramble
     // (pays Gray) in two independent challenges. Red brings Scramble and
     // Gray brings Oomph — the shared pool has both, so both lines are met
     // and both characters are paid, regardless of whose cards supplied it.
+    // Six plays, so Maintenance's Cap is left off.
     const state = rig({
       phase: "Play",
-      activeRoom: room("Pressurized Maintenance Hub"),
-      Red: player({ deck: pile("Shove", 5), hand: pile("Coil Of Cable", 3) }),
-      Gray: player({ deck: pile("Duck Under", 5), hand: pile("Pry Bar", 3) }),
+      activeRoom: plainRoom("Maintenance"),
+      Red: player({ deck: pile("Shove", 5), hand: standInPile(SCRAMBLE_3, 3) }),
+      Gray: player({ deck: pile("Duck Under", 5), hand: standInPile(OOMPH_3, 3) }),
     });
     const r = hand(state, "Red");
     const g = hand(state, "Gray");
@@ -157,7 +167,7 @@ describe("walkthrough 6 — a Room's Challenge reads the shared pool, not either
     ]);
     expect(statPool(played.state)).toEqual({ oomph: 9, scramble: 9 });
 
-    const { state: cleared, events } = play(played.state, [{ type: "END_PLAY" }]);
+    const { state: cleared, events } = outcomesInOrder(play(played.state, [{ type: "END_PLAY" }]));
     expect(eventTypes(events).filter((t) => t === "THRESHOLD_MET")).toHaveLength(2);
     expect(eventTypes(events)).toContain("ROOM_CLEARED");
     expect(eventTypes(events)).not.toContain("ROOM_FLED");
@@ -170,12 +180,22 @@ describe("walkthrough 6 — a Room's Challenge reads the shared pool, not either
     ).toBe("Red");
     const firstRevealed = (s: typeof cleared) =>
       s.pending?.kind === "TakeReward" ? (s.pending.cards[0]?.id ?? null) : null;
-    const { state: afterRed } = must(cleared, { type: "TAKE_REWARD", cardId: firstRevealed(cleared) });
+    const { state: redAgain } = levelUpThrough(
+      must(cleared, { type: "TAKE_REWARD", cardId: firstRevealed(cleared) }),
+      null,
+    );
+    expect(
+      redAgain.pending && "character" in redAgain.pending ? redAgain.pending.character : null,
+    ).toBe("Red");
+    const afterRed = levelUpThrough(must(redAgain, { type: "TAKE_REWARD", cardId: null }), null).state;
     expect(afterRed.pending?.kind).toBe("TakeReward");
     expect(
       afterRed.pending && "character" in afterRed.pending ? afterRed.pending.character : null,
     ).toBe("Gray");
-    const { state: next } = must(afterRed, { type: "TAKE_REWARD", cardId: firstRevealed(afterRed) });
+    const { state: next } = levelUpThrough(
+      must(afterRed, { type: "TAKE_REWARD", cardId: firstRevealed(afterRed) }),
+      false,
+    );
     expect(next.Red.discard.some((c) => c.owner === "Red" && !c.starter)).toBe(true);
     expect(next.Gray.discard.some((c) => c.owner === "Gray" && !c.starter)).toBe(true);
   });
@@ -185,11 +205,11 @@ describe("walkthrough 7 — one Down ends the run immediately, mid multi-effect 
   it("stops a Flee line's own later effect from ever running", () => {
     const state = rig({
       phase: "Play",
-      activeRoom: room("Overgrown Hydroponics Bay"),
+      activeRoom: room("Automated Defense Turret"),
       Red: player({ deck: [], discard: [], hand: [] }),
       Gray: player({ deck: pile("Duck Under", 4), hand: [] }),
     });
-    // "Both players Exhaust 1, and one of you gets Bad Stuff." Nobody played
+    // "Both players Exhaust 2, and both players get Bad Stuff." Nobody played
     // anything, so the room Flees; Red's own Exhaust is first in the queue,
     // and Red has nothing left to lose it from.
     const { state: next, events } = must(state, { type: "END_PLAY" });
@@ -210,26 +230,27 @@ describe("walkthrough 8 — ascending end to end: the printed reward, then shuff
       floor: 1,
       activeRoom: room("The Sentry Drone"),
       roomSupply: [
-        room("The Sentry Drone"),
-        room("Flooded Ventilation Shaft"),
-        room("Flooded Ventilation Shaft"),
+        room("Gears & Glitch"),
+        room("Gears & Glitch"),
+        room("Gears & Glitch"),
         room("Overgrown Hydroponics Bay"),
-        ...Array.from({ length: 8 }, () => room("Security Turnstile")),
+        room("Maintenance"),
+        room("Security Turnstile"),
       ],
       Red: player({
         deck: pile("Shove", 5),
-        hand: [card("Charge"), card("Shove"), card("Shove"), card("Pry Bar"), card("Pry Bar")],
+        hand: [card("Charge"), card("Shove"), card("Shove"), standIn(OOMPH_3), standIn(OOMPH_3)],
         discard: pile("Charge", 3),
       }),
       Gray: player({ deck: pile("Duck Under", 5) }),
     });
     const h = hand(state, "Red");
-    const [chargeIn, payA, payB, pryBar, pryBar2] = h;
-    if (!chargeIn || !payA || !payB || !pryBar || !pryBar2) throw new Error("rig");
+    const [chargeIn, payA, payB, oomphCard, oomphCard2] = h;
+    if (!chargeIn || !payA || !payB || !oomphCard || !oomphCard2) throw new Error("rig");
     const asked = play(state, [
       { type: "PLAY_CARD", character: "Red", cardId: chargeIn, payWith: [payA, payB] },
-      { type: "PLAY_CARD", character: "Red", cardId: pryBar, payWith: [] },
-      { type: "PLAY_CARD", character: "Red", cardId: pryBar2, payWith: [] },
+      { type: "PLAY_CARD", character: "Red", cardId: oomphCard, payWith: [] },
+      { type: "PLAY_CARD", character: "Red", cardId: oomphCard2, payWith: [] },
       { type: "END_PLAY" },
     ]);
     const pending = asked.state.pending;
@@ -239,13 +260,20 @@ describe("walkthrough 8 — ascending end to end: the printed reward, then shuff
     const offer = pending.cards[0];
     if (!offer) throw new Error("Red has no reward offered");
     const takenRed = must(asked.state, { type: "TAKE_REWARD", cardId: offer.id });
-    const { state: next } = must(takenRed.state, { type: "TAKE_REWARD", cardId: null });
+    const scrapOffer = takenRed.state.pending;
+    if (scrapOffer?.kind !== "ChooseCards") throw new Error("Red should be asked to Scrap a card");
+    const scrapped = scrapOffer.options.find((c) => c.name === "Charge");
+    if (!scrapped) throw new Error("Red has no Charge to Scrap");
+    const { state: next } = levelUpThrough(
+      must(takenRed.state, { type: "CHOOSE_CARDS", cardIds: [scrapped.id] }),
+      false,
+    );
 
     expect(next.floor).toBe(2);
     expect(next.phase).toBe("Turn Start");
-    expect(next.Red.deck).toHaveLength(14);
+    expect(next.Red.deck).toHaveLength(13);
     expect(next.Red.deck.filter((c) => c.name === "Shove")).toHaveLength(7);
-    expect(next.Red.deck.filter((c) => c.name === "Charge")).toHaveLength(4);
+    expect(next.Red.deck.filter((c) => c.name === "Charge")).toHaveLength(3);
     expect(next.Red.exhaust).toEqual([]);
     expect(next.Red.discard).toEqual([]);
     expect(next.Red.deck.some((c) => c.id === offer.id)).toBe(true);

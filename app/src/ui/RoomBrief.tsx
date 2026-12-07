@@ -5,9 +5,11 @@
 
 import { allThresholds, statPool, thresholdIsMet, thresholdLines } from "@domain/queries";
 import type { GameState } from "@domain/types";
+import { phaseName } from "./phase";
 
 const PHASE_BLURB: Record<GameState["phase"], string> = {
-  "Turn Start": "Turn the top card of the floor deck face up, then both players draw to 5.",
+  "Turn Start":
+    "Reveal the top 3 rooms of the floor deck and enter one, then both players draw to 5.",
   Play: "Play into your own side. Nothing resolves until you both stop.",
   Outcome: "Checking the room against what you played.",
   Cleanup: "Discarding the play zone and settling what's left of the turn.",
@@ -39,12 +41,13 @@ export function RoomBrief({ state }: { readonly state: GameState }) {
           </div>
           <ul className="brief__lines">
             {allThresholds(room).map((t, i) => {
+              const first = room.challenges.slice(1).some((c) => c.thresholds[0] === t);
               const met = thresholdIsMet(state, t);
-              const lines = thresholdLines(state, t);
-              const need = lines.map((l) => `${l.stat} ${l.effective}`).join(" and ");
+              const lines = thresholdLines(t);
+              const need = lines.map((l) => `${l.stat} ${l.required}`).join(" and ");
               const have = lines.map((l) => (l.stat === "Oomph" ? pool.oomph : pool.scramble)).join(" / ");
               return (
-                <li key={i} className={met ? "bline is-met" : "bline"}>
+                <li key={i} className={(met ? "bline is-met" : "bline") + (first ? " bline--new-challenge" : "")}>
                   <span className="bline__need">{need}</span>
                   <span className="bline__outcome">{t.outcome}</span>
                   <span className="bline__have">{have}</span>
@@ -58,7 +61,7 @@ export function RoomBrief({ state }: { readonly state: GameState }) {
         </>
       ) : (
         <>
-          <span className="brief__kind">{state.phase}</span>
+          <span className="brief__kind">{phaseName(state.phase)}</span>
           <p className="brief__blurb">{PHASE_BLURB[state.phase]}</p>
           <span className="brief__pool">
             <b>{pool.oomph}</b> Oomph · <b>{pool.scramble}</b> Scramble

@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   card,
   eventTypes,
+  levelUpThrough,
+  outcomesInOrder,
   must,
   pile,
   play,
@@ -14,14 +16,21 @@ import {
   rig,
   room,
   type Ran,
+  standIn,
+  standInPile,
+  standInName,
+  OOMPH_3,
+  SCRAMBLE_3,
 } from "./__fixtures__/rig";
 import type { GameState, Room } from "./types";
 
 beforeEach(resetRig);
 
+/** What floor 2 is built from: tier 2's Stairwell and Rooms (tier 1's are already played). */
 const SUPPLY: readonly Room[] = [
-  room("The Sentry Drone"),
-  ...Array.from({ length: 8 }, () => room("Security Turnstile")),
+  room("Gears & Glitch"),
+  room("Maintenance"),
+  room("Dark Room"),
 ];
 
 /** The Sentry Drone with its Oomph line printed as a plain "Ascend.", no reward. */
@@ -56,7 +65,7 @@ function atStairwell(stairwell: Room, over: Partial<GameState> = {}): GameState 
     cleared: [room("The Sentry Drone")],
     Red: player({
       deck: pile("Shove", 4),
-      hand: [card("Charge"), card("Shove"), card("Shove"), card("Pry Bar"), card("Pry Bar")],
+      hand: [card("Charge"), card("Shove"), card("Shove"), standIn(OOMPH_3), standIn(OOMPH_3)],
       discard: pile("Charge", 3),
     }),
     Gray: player({ deck: pile("Duck Under", 4), discard: pile("Pick The Lock", 3) }),
@@ -76,37 +85,11 @@ function clearIt(state: GameState): Ran {
   ]);
 }
 
-/** Answer each revealed card reward by taking its first card. */
-function takeEvery(ran: Ran): Ran {
-  let s = ran.state;
-  const events = [...ran.events];
-  while (s.pending?.kind === "TakeReward") {
-    const first = s.pending.cards[0];
-    if (!first) throw new Error("rig: an empty reward reveal");
-    const next = must(s, { type: "TAKE_REWARD", cardId: first.id });
-    s = next.state;
-    events.push(...next.events);
-  }
-  return { state: s, events };
-}
-
-/** Answer each revealed card reward by taking none. */
-function declineEvery(ran: Ran): Ran {
-  let s = ran.state;
-  const events = [...ran.events];
-  while (s.pending?.kind === "TakeReward") {
-    const next = must(s, { type: "TAKE_REWARD", cardId: null });
-    s = next.state;
-    events.push(...next.events);
-  }
-  return { state: s, events };
-}
-
 const liveCount = (state: GameState, c: "Red" | "Gray"): number =>
   state[c].deck.length + state[c].hand.length + state[c].discard.length + state[c].exhaust.length;
 
 describe("Ascending, the reward comes from the outcome", () => {
-  it("a Stairwell outcome that prints a card reward reveals it, and the card taken joins the deck", () => {
+  it("a Stairwell outcome that prints Level Up reveals it, and the card taken joins the deck", () => {
     const state = atStairwell(room("The Sentry Drone"));
     const asked = clearIt(state);
     expect(asked.state.phase).toBe("Outcome");
@@ -116,7 +99,7 @@ describe("Ascending, the reward comes from the outcome", () => {
     if (first?.kind !== "TakeReward") throw new Error("expected a reward");
     const taken = first.cards[0];
     if (!taken) throw new Error("no reward revealed");
-    const { state: next, events } = takeEvery(asked);
+    const { state: next, events } = levelUpThrough(asked, true);
 
     expect(next.floor).toBe(2);
     expect(next.phase).toBe("Turn Start");
@@ -127,11 +110,11 @@ describe("Ascending, the reward comes from the outcome", () => {
     expect(next.pools[owner].some((c) => c.id === taken.id)).toBe(false);
   });
 
-  it("meeting both Sentry Drone challenges pays a reward to both, then offers both a Scrap, before Ascending", () => {
+  it("meeting both Sentry Drone challenges has both Level Up, then offers both a Scrap, before Ascending", () => {
     const state = atStairwell(room("The Sentry Drone"), {
       Gray: player({
         deck: pile("Duck Under", 4),
-        hand: pile("Coil Of Cable", 3),
+        hand: standInPile(SCRAMBLE_3, 3),
         discard: pile("Pick The Lock", 3),
       }),
     });
@@ -144,7 +127,7 @@ describe("Ascending, the reward comes from the outcome", () => {
       ...state.Gray.hand.map((c) => ({ type: "PLAY_CARD" as const, character: "Gray" as const, cardId: c.id, payWith: [] })),
       { type: "END_PLAY" },
     ]);
-    const rewarded = declineEvery(played);
+    const rewarded = levelUpThrough(outcomesInOrder(played), false);
     expect(eventTypes(rewarded.events).filter((t) => t === "REWARD_REVEALED")).toHaveLength(2);
 
     const redOffer = rewarded.state.pending;
@@ -170,9 +153,9 @@ describe("Ascending, the reward comes from the outcome", () => {
     for (const e of revealed) expect(e.source).toBe("The Sentry Drone");
   });
 
-  it("declining the printed reward leaves the revealed cards in the pool", () => {
+  it("declining the printed Level Up leaves the revealed cards in the pool", () => {
     const asked = clearIt(atStairwell(room("The Sentry Drone")));
-    const { state: next, events } = declineEvery(asked);
+    const { state: next, events } = levelUpThrough(asked, false);
     expect(next.floor).toBe(2);
     expect(eventTypes(events)).toContain("REWARD_DECLINED");
     expect(eventTypes(events)).not.toContain("REWARD_TAKEN");
@@ -199,7 +182,7 @@ describe("Ascending, Heal and Reset", () => {
     const state = atStairwell(bareStairwell(), {
       Red: player({
         deck: pile("Shove", 4),
-        hand: [card("Charge"), card("Shove"), card("Shove"), card("Pry Bar"), card("Pry Bar")],
+        hand: [card("Charge"), card("Shove"), card("Shove"), standIn(OOMPH_3), standIn(OOMPH_3)],
         discard: pile("Charge", 3),
         exhaust: inExhaust,
       }),
@@ -224,7 +207,7 @@ describe("Ascending, Heal and Reset", () => {
 
 describe("Ascending, Stuff stays until Scrapped or Exhausted", () => {
   it("a Good Stuff card in hand and Bad Stuff in the deck both stay with their character", () => {
-    const good = card("Coil Of Cable");
+    const good = standIn(SCRAMBLE_3);
     const bad = card("Sluggish");
     const state = atStairwell(bareStairwell(), {
       Red: player({
@@ -233,8 +216,8 @@ describe("Ascending, Stuff stays until Scrapped or Exhausted", () => {
           card("Charge"),
           card("Shove"),
           card("Shove"),
-          card("Pry Bar"),
-          card("Pry Bar"),
+          standIn(OOMPH_3),
+          standIn(OOMPH_3),
           good,
         ],
         discard: pile("Charge", 2),
@@ -251,43 +234,66 @@ describe("Ascending, Stuff stays until Scrapped or Exhausted", () => {
   });
 
   it("'nothing ever leaves the Scrapyard'", () => {
-    const state = atStairwell(bareStairwell(), { scrapyard: [card("Coil Of Cable")] });
+    const state = atStairwell(bareStairwell(), { scrapyard: [standIn(SCRAMBLE_3)] });
     const { state: next } = clearIt(state);
-    expect(next.scrapyard.map((c) => c.name)).toContain("Coil Of Cable");
+    expect(next.scrapyard.map((c) => c.name)).toContain(standInName(SCRAMBLE_3));
   });
 });
 
 describe("Ascending, build the next floor", () => {
-  it("'Setup, Floor deck' — one fewer room than last time", () => {
+  it("'Setup, Floor deck' — the next floor's deck is every card printed for its tier", () => {
     const { state: next, events } = clearIt(atStairwell(bareStairwell()));
     expect(next.floor).toBe(2);
     expect(next.phase).toBe("Turn Start");
-    const kinds = next.floorDeck.map((r) => r.kind);
-    expect(kinds.filter((k) => k === "stairwell")).toHaveLength(1);
-    expect(next.floorDeck).toHaveLength(9);
+    expect(next.floorDeck).toHaveLength(SUPPLY.length);
+    expect(next.floorDeck.every((r) => r.tier === 2)).toBe(true);
+    expect(next.floorDeck.filter((r) => r.kind === "stairwell")).toHaveLength(1);
     expect(eventTypes(events)).toContain("FLOOR_BUILT");
+  });
+
+  it("ascending from floor 5 builds the Roof: The Supreme Commander alone", () => {
+    const state = atStairwell(bareStairwell(), {
+      floor: 5,
+      roomSupply: [room("The Supreme Commander"), room("Gears & Glitch")],
+    });
+    const { state: next } = clearIt(state);
+    expect(next.floor).toBe(6);
+    expect(next.phase).toBe("Turn Start");
+    expect(next.floorDeck.map((r) => r.name)).toEqual(["The Supreme Commander"]);
+  });
+
+  // Rulebook Setup, "Floor deck": the floor deck is "the cards for that floor";
+  // a tier that prints no Stairwell leaves the players no way up.
+  it("a floor whose tier prints no Stairwell ends Aborted, naming the floor", () => {
+    const state = atStairwell(bareStairwell(), { roomSupply: [room("Maintenance")] });
+    const { state: next, events } = clearIt(state);
+    expect(next.phase).toBe("GameOver");
+    expect(next.outcome).toBe("Aborted");
+    const aborted = events.find((e) => e.type === "RUN_ABORTED");
+    expect(aborted && "reason" in aborted ? aborted.reason : "").toContain("Floor 2");
   });
 });
 
 describe("Winning and losing", () => {
-  it("'you win by clearing floor 10's Stairwell'", () => {
+  // Rulebook, Winning and losing: "You win by clearing the final room on the Roof."
+  it("'you win by clearing the final room on the Roof'", () => {
     const state = rig({
       phase: "Play",
-      floor: 10,
+      floor: 6,
       activeRoom: bareStairwell(),
       Red: player({
         deck: pile("Shove", 4),
-        hand: [card("Charge"), card("Shove"), card("Shove"), card("Pry Bar"), card("Pry Bar")],
+        hand: [card("Charge"), card("Shove"), card("Shove"), standIn(OOMPH_3), standIn(OOMPH_3)],
       }),
       Gray: player({ deck: pile("Duck Under", 4) }),
     });
     const hand = state.Red.hand.map((c) => c.id);
-    const [chargeIn, payA, payB, pryBar, pryBar2] = hand;
-    if (!chargeIn || !payA || !payB || !pryBar || !pryBar2) throw new Error("rig");
+    const [chargeIn, payA, payB, oomphCard, oomphCard2] = hand;
+    if (!chargeIn || !payA || !payB || !oomphCard || !oomphCard2) throw new Error("rig");
     const { state: next, events } = play(state, [
       { type: "PLAY_CARD", character: "Red", cardId: chargeIn, payWith: [payA, payB] },
-      { type: "PLAY_CARD", character: "Red", cardId: pryBar, payWith: [] },
-      { type: "PLAY_CARD", character: "Red", cardId: pryBar2, payWith: [] },
+      { type: "PLAY_CARD", character: "Red", cardId: oomphCard, payWith: [] },
+      { type: "PLAY_CARD", character: "Red", cardId: oomphCard2, payWith: [] },
       { type: "END_PLAY" },
     ]);
     expect(next.phase).toBe("GameOver");

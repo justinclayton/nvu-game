@@ -16,7 +16,7 @@ import { createSession, loadSession, type Note, type SavedRun, type Session } fr
 import { CARD_CONTENT, CARD_LIST_ID, CARDS_VERSION, RULES_VERSION } from "@content/index";
 import { resolveCardName } from "@content/names";
 import { plural } from "@domain/plural";
-import { costOf, payOptions, playableCards } from "@domain/queries";
+import { costOf, enterInShownOrder, enterableRooms, payOptions, playableCards } from "@domain/queries";
 import type { Card, CardId, Character, Command, GameState, RoomId, Stat } from "@domain/types";
 import { CHARACTERS, playerOf } from "@domain/verbs";
 import { POLICIES, randomPolicy } from "@sim/policy";
@@ -199,20 +199,6 @@ function buildPlayCard(
   return { type: "PLAY_CARD", character, cardId: card.id, payWith };
 }
 
-function buildScrapForStats(
-  state: GameState,
-  action: Extract<PlayAction, { kind: "scrap" }>,
-): Command {
-  if (state.phase !== "Play") {
-    throw new MoveRefused(`Cannot Scrap for stats during the ${state.phase} phase.`);
-  }
-  const character = matchCharacter(action.character);
-  const named = resolveCardName(action.name, playerOf(state, character).hand);
-  if (!named.ok) throw new MoveRefused(named.reason);
-  const stat = matchStat(action.stat);
-  return { type: "SCRAP_FOR_STATS", character, cardId: named.card.id, stat };
-}
-
 function buildChoose(state: GameState, action: Extract<PlayAction, { kind: "choose" }>): Command {
   const pending = state.pending;
   if (!pending) throw new MoveRefused("Nothing is waiting to be answered.");
@@ -240,6 +226,20 @@ function buildChoose(state: GameState, action: Extract<PlayAction, { kind: "choo
     return { type: "CHOOSE_PILE", pile: only };
   }
 
+  if (pending.kind === "ChooseOutcome") {
+    const typed = action.names.join(" ").trim();
+    const listed = pending.options.map((o, i) => `${String(i + 1)}) ${o}`).join(" ");
+    const refuse = () => new MoveRefused(`Choose one of: ${listed}`);
+    if (/^\d+$/.test(typed)) {
+      const index = Number(typed) - 1;
+      if (index < 0 || index >= pending.options.length) throw refuse();
+      return { type: "CHOOSE_OUTCOME", index };
+    }
+    const index = pending.options.findIndex((o) => o.toLowerCase() === typed.toLowerCase());
+    if (index < 0) throw refuse();
+    return { type: "CHOOSE_OUTCOME", index };
+  }
+
   if (pending.kind === "ChooseStat") {
     const [only, ...extra] = action.names;
     if (only === undefined || extra.length > 0) {
@@ -252,9 +252,37 @@ function buildChoose(state: GameState, action: Extract<PlayAction, { kind: "choo
     return { type: "CHOOSE_STAT", stat };
   }
 
+  if (pending.kind === "ChooseBottom") {
+    const cardIds = resolveEach(action.names, pending.cards).map((c) => c.id);
+    return { type: "CHOOSE_CARDS", cardIds };
+  }
+
   if (pending.kind === "ChooseCards") {
     const cardIds = resolveEach(action.names, pending.options).map((c) => c.id);
     return { type: "CHOOSE_CARDS", cardIds };
+  }
+
+  if (pending.kind === "ChooseExhaust") {
+    // "deck" for the top of the deck; "hand <Card>" or "discard <Card>" where both hold one,
+    // quoted whole or not.
+    const [first, ...rest] = action.names.flatMap((n) => {
+      const zoned = /^(hand|discard)\s+(.+)$/i.exec(n);
+      return zoned?.[1] && zoned[2] ? [zoned[1], zoned[2]] : [n];
+    });
+    if (first === undefined) throw new MoveRefused("Name a card, or choose deck.");
+    if (first.toLowerCase() === "deck" && rest.length === 0) {
+      if (pending.deck === 0) throw new MoveRefused("The deck is empty.");
+      return { type: "EXHAUST_CARD", cardId: null };
+    }
+    const p = playerOf(state, pending.character);
+    const zone = first.toLowerCase();
+    const from =
+      zone === "hand" ? p.hand : zone === "discard" ? p.discard : null;
+    const words = from ? rest : action.names;
+    const pool = from ? pending.options.filter((c) => from.some((x) => x.id === c.id)) : pending.options;
+    const [card] = resolveEach([words.join(" ")], pool);
+    if (!card) throw new MoveRefused("Name a card, or choose deck.");
+    return { type: "EXHAUST_CARD", cardId: card.id };
   }
 
   if (pending.kind === "ChooseDraw") {
@@ -263,9 +291,18 @@ function buildChoose(state: GameState, action: Extract<PlayAction, { kind: "choo
     return answer.command;
   }
 
+  if (pending.kind === "ChooseRoom") {
+    const [entered, ...bottom] = resolveEach(action.names, pending.options);
+    if (!entered) {
+      throw new MoveRefused(`Enter one of: ${enterableRooms(pending).map((r) => r.name).join(", ")}.`);
+    }
+    if (bottom.length === 0) return enterInShownOrder(pending, entered.id);
+    return { type: "CHOOSE_ROOM", roomId: entered.id, bottom: bottom.map((r) => r.id) };
+  }
+
   if (pending.kind === "ChooseGoodStuff") {
-    if (action.names.length !== 1) {
-      throw new MoveRefused(`Keep 1 of: ${pending.options.map((c) => c.name).join(", ")}.`);
+    if (action.names.length > 1) {
+      throw new MoveRefused(`Keep 1 of: ${pending.options.map((c) => c.name).join(", ")}, or none.`);
     }
     const cardIds = resolveEach(action.names, pending.options).map((c) => c.id);
     return { type: "CHOOSE_CARDS", cardIds };
@@ -275,14 +312,14 @@ function buildChoose(state: GameState, action: Extract<PlayAction, { kind: "choo
 }
 
 /**
- * A room's card reward (rulebook, Keywords: `Reveal a card reward`): `take
+ * A Level Up (rulebook, Leveling Up): `take
  * <Name>` names one of the revealed cards, `take none` or `skip` takes none,
  * and a bare `take` works only when a single card was revealed.
  */
 function buildTakeReward(state: GameState, name: string | null, bare: boolean): Command {
   const pending = state.pending;
   if (pending?.kind !== "TakeReward") {
-    throw new MoveRefused(pending ? `Waiting on: ${pending.prompt}` : "No card reward is revealed.");
+    throw new MoveRefused(pending ? `Waiting on: ${pending.prompt}` : "No Level Up is revealed.");
   }
   if (bare) {
     const [only, ...more] = pending.cards;
@@ -310,23 +347,21 @@ function buildOrder(state: GameState, action: Extract<PlayAction, { kind: "order
 function describeAction(action: PlayAction): string {
   switch (action.kind) {
     case "flip":
-      return "Flipped the room.";
+      return "Revealed the top rooms.";
     case "end":
       return "Ended the Play phase.";
     case "card":
       return action.pay.length > 0
         ? `Played ${action.name}, paying ${action.pay.join(", ")}.`
         : `Played ${action.name}.`;
-    case "scrap":
-      return `Scrapped ${action.name} for +3 ${action.stat}.`;
     case "choose":
       return action.names.length === 0 ? "Chose none." : `Chose ${action.names.join(", ")}.`;
     case "order":
       return `Ordered ${action.names.map((n) => `"${n}"`).join(", ")}.`;
     case "take":
-      return "Took the reward.";
+      return "Took the Level Up card.";
     case "skip":
-      return "Skipped the reward.";
+      return "Took no Level Up card.";
     default:
       return "Nothing to report.";
   }
@@ -438,9 +473,6 @@ function play(request: PlayRequest): number {
       case "card":
         dispatchOrThrow(session, buildPlayCard(session.getState().state, action));
         break;
-      case "scrap":
-        dispatchOrThrow(session, buildScrapForStats(session.getState().state, action));
-        break;
       case "choose":
         dispatchOrThrow(session, buildChoose(session.getState().state, action));
         break;
@@ -478,7 +510,9 @@ function play(request: PlayRequest): number {
     out(manualNote ?? describeAction(action));
   }
   out("");
-  if (FULL_TABLE_MOVES.has(action.kind)) {
+  const enteredRoom =
+    session.getState().commands.at(-1)?.type === "CHOOSE_ROOM" && action.kind === "choose";
+  if (FULL_TABLE_MOVES.has(action.kind) || enteredRoom) {
     out(renderTable(state));
   } else {
     for (const line of shortStatusLines(state)) out(line);
@@ -611,7 +645,7 @@ function renderReport(report: BalanceReport): string {
     lines.push(`  ${card.name}: ${String(card.played)} / ${String(card.taken)} / ${String(card.paid)}`);
   }
   lines.push("");
-  lines.push("Where cards went, by floor — Exhausted / Scrapped / paid as cost:");
+  lines.push("Where cards went, by floor — Exhausted / Scrapped / paid as cost (discarded, or Scrapped under Corrosive):");
   for (const c of CHARACTERS) {
     lines.push(`  ${c}:`);
     for (const row of report.floorLosses.filter((r) => r.character === c)) {

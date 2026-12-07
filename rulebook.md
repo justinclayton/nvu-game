@@ -1,19 +1,16 @@
 # *North vs Up*: Rulebook
 
-Rules version: R33
+Rules version: R43
 
 ---
 
 ## Intro
 
-Something came down on Pyramid Tower and moved in. **Red** and **Gray** are going in to find out what it is.
-
-Ten floors. On each one you land in the dark, run through whatever is in front of you, grab
-whatever is not nailed down, and kill the thing that is guarding the stairs. If you're not prepared, you can always run -- but it'll keep rearing its ugly head until you take it down.
+Flavor Text To Be Written Later.
 
 To succeed, **Red and Gray must work together**. Each have their own strengths, and only through communication and teamwork will you be able to avoid doom.
 
-When you clear a floor, you move up. Because it's a pyramid, there will be fewer rooms to scavenge before you hit trouble all over again. When the final floor has been cleared and you reach the rooftop, you WIN!
+When you clear a floor, rest for a moment, because you're about to run into trouble all over again! When the final floor has been cleared and you reach the rooftop and defeat what awaits you, you WIN!
 
 ---
 
@@ -23,11 +20,11 @@ When you clear a floor, you move up. Because it's a pyramid, there will be fewer
 
 Some things to note about how *North vs Up* works:
 
-**Your deck is your HP total, called `Stamina`.** Cards you lose do not come back. If you need a card and have none left, you go `Down`, and the game is lost.
+**Your deck is your HP total, called `Stamina`.** When you run out of cards, you go `Down`, and the game is lost.
 
 **You draw up to five cards each turn.** Cards you don't spend stay in your hand.
 
-**Playing a card costs other cards.** You pay for a card by Exhausting other cards from your hand: they go to your Exhaust pile and never come back. When your deck runs out, your discard pile becomes your new deck.
+**Playing a card costs other cards.** You pay for a card by discarding other cards from your hand. When your deck runs out, your discard pile becomes your new deck.
 
 ---
 ## Setup
@@ -40,15 +37,9 @@ Each player grabs the **starter cards** for their character. This will form your
 
 ### Floor deck
 
-The tower is made up of Floors, which are grouped into four tiers: Lower Floors (1–3), Middle Floors (4–6), Upper Floors (7–9), and the Penthouse (Floor 10). Each tier has its own set of cards, consisting of normal `Rooms`and special rooms called `Stairwells`. The Penthouse only contains one `Stairwell` room.
+The tower is made up of 5 numbered Floors, as well as a Roof where the final battle will take place. Each floor has its own set of cards, consisting of normal `Rooms` and special rooms called `Stairwells`. The Roof only contains one `Stairwell` room.
 
-Assemble the floor deck for the floor you're building:
-
-
-
-1.  **Pick the Stairwell:** Take one `Stairwell` at random from the tier for your floor (Lower Floors to start).
-1. **Pick the Rooms:** Randomly pick `Room` cards from that same tier. To start, pick 9 Room cards, combining with the Stairwell for a total of 10 rooms for Floor 1. As you move up, repeat this with one fewer room than the previous floor. Or, if this is easier for you to remember: for each floor, pick `11` minus the floor number. So floor 5 is `11 - 5 = 6` rooms total.)
-1. **Shuffle** the drawn cards together and place them in the middle of the table, face down.
+Assemble the floor deck for the floor you're building by **shuffling** the cards for that floor together and placing them in the middle of the table, face down.
 
 ### Table Layout
 
@@ -74,10 +65,15 @@ In the middle of the table:
 ---
 ## Each Turn
 
+If two or more effects would resolve at the same time, choose the order they resolve in.
+
 ### 1. Start of Turn
 
-1. **Flip the room:** Turn the top card of the Floor deck face up onto the Rooms pile. This is the new Active Room.
-2. **Draw up to five:** Each player draws cards from their deck into their hand until they hold **5**. If you already hold 5 or more, do not draw. Resolve effects triggered by these draws after both players have drawn.
+1. **Resolve `At Turn Start` effects:** Resolve each effect that says `At Turn Start`.
+2. **Reveal the rooms:** Turn the top **3** cards of the Floor deck face up. If fewer than 3 remain, turn up all of them.
+3. **Enter a room:** Choose **one** revealed card and put it on the Rooms pile. This is the new Active Room. If only one card is revealed, you must enter it.
+4. **Pass the rest:** Put the other revealed cards on the bottom of the Floor deck, in any order you choose.
+5. **Draw up to five:** Each player draws cards from their deck into their hand until they hold **5**. If you already hold 5 or more, do not draw. Resolve effects triggered by these draws after both players have drawn.
 
 >  **Empty Deck**: Whenever your deck is empty and you need to draw, reshuffle your discard pile to form a new deck first.
 
@@ -85,7 +81,7 @@ In the middle of the table:
 
 Players take turns playing a card. Either player may start. 
 
-- **Play**: Move a card from your hand into your play zone and pay for it: look at its `Cost`, then move that number of cards from your hand to your Exhaust pile (NOT your discard pile). Unless otherwise specified, you can only pay for a card with other cards from your own hand, and never with `Bad Stuff`. If a card's cost is 0 or less, simply play the card. Resolve effects triggered by playing or paying for a card after that card's own text.
+- **Play**: Move a card from your hand into your play zone and pay for it: look at its `Cost`, then move that number of cards from your hand to your discard pile. Unless otherwise specified, you can only pay for a card with other cards from your own hand, and never with `Bad Stuff`. If a card's cost is 0 or less, simply play the card. Resolve effects triggered by playing or paying for a card after that card's own text.
 - **Add up stats**: Stats on played cards add together across both sides of the play zone into one team pool.
 
 > *Example: `Red` plays a card with `Oomph 2`. `Gray` plays two cards, which read `Oomph 1`, and `Scramble 2`. Together, they have `Oomph 3` and `Scramble 2`.*
@@ -100,7 +96,7 @@ Players add their combined stats they accumulated this turn and check to see if 
 
 > If a resolved outcome says to `Ascend`, the entire Floor is cleared. Perform the Cleanup phase as normal, then perform the steps in section 10: *Ascending*.
 
-**Flee**: If *no challenges* have been met, the players must Flee the room. Resolve the `Flee:` outcome according to the text on the card, then **shuffle the room card back into the Floor deck**.
+**Flee**: If *no challenges* have been met, the players must Flee the room. Resolve the `Flee:` outcome according to the text on the card, then **put the room card on the bottom of the Floor deck**.
 
 ### 4. Cleanup (end of turn)
 
@@ -111,7 +107,7 @@ Each player does the following:
 ---
 ## Cards
 
-## 8. Card anatomy
+## Card anatomy
 
 Numbers on cards cannot be less than zero. If an effect would take a card's stat, cost, threshold, etc. lower than zero, it is zero.
 
@@ -125,9 +121,9 @@ There are two kinds: `Room` and `Stairwell`. `Stairwell` cards are essentially f
 
 
 - **Name.**
-- **Type line:** `Room` or `Stairwell`, and the tier of floors it belongs to (`Room · Middle Floors`).
+- **Type line:** `Room` or `Stairwell`, and the floor it belongs to (`Room · Floor 3`).
 - **Flavor text.**
-- **Challenges:** one or more, each listing one or more `threshold: outcome` lines. A threshold consists of one or more stats (`Oomph 7 and Scramble 7`). An outcome prints its own reward, and prints `Ascend` when it ends the Floor. It never prints `Clear`.
+- **Challenges:** one or more, each listing one or more `threshold: outcome` lines. A threshold consists of one or more stats (`Oomph 7 and Scramble 7`). An outcome is typically the reward gained by one or both players for meeting or exceeding the threshold.
 - **`Flee`**: what happens when no challenges are met.
 
 ### Character cards
@@ -140,17 +136,16 @@ A Character card shows:
 
 - **Name**
 - **Type:** `Red` or `Gray`. The type of card. May also print `(starter)`.
-- **`Cost`**: the number of cards you Exhaust from your hand to play it. Bad Stuff cannot pay for other cards.
+- **`Cost`**: the number of cards you discard from your hand to play it.
 - **Stats**: `Oomph` and/or `Scramble`.
 - **Effect text**: keywords and card-specific rules.
 - **Rarity border:** `Fine`, `Cool`, or `Woah`. Has no in-game effect.
 
 ### Stuff cards
 
-`Stuff` is `Good Stuff` or `Bad Stuff`. Unless a card says otherwise, Stuff you gain goes into your hand. If its pool is empty when you would gain Stuff, you gain nothing.
+`Stuff` is `Good Stuff` or `Bad Stuff`. Unless a card says otherwise, Stuff you gain goes directly into your hand. If its pool is empty when you would gain Stuff, you gain nothing.
 
-Play Stuff cards as you play Character cards. Pay for them with Character cards or Good Stuff; `Bad Stuff` cannot pay for other cards. Either player may gain and use any Stuff card.
-
+Stuff cards play the same as Character cards, with one exception: `Bad Stuff` cannot be used to pay for other cards.
 
 A `Stuff` card looks similar to a character card:
 
@@ -165,39 +160,67 @@ A `Stuff` card looks similar to a character card:
 - `Play:` An effect that happens once when the card is played.
 - `for free`: Play the card without paying. Overrides all other cost modifiers.
 - `Discard X cards from your hand`: Choose **X** cards from your hand and move them to your discard pile.
-- `Exhaust X cards from your deck`: Move the top **X** cards of your deck to your Exhaust pile. If your deck is empty, see `Empty deck`.
-- `Exhaust X`: the same as `Exhaust X cards from your deck`.
-- `Get Good Stuff`: Reveal the top **3** cards of the Good Stuff pool. Put **one** into your hand. Put the rest on the bottom of the Good Stuff pool. When both players get Good Stuff from the same outcome, both players reveal their 3 before either chooses, then both put their chosen card into their hand at the same time.
+- `Exhaust X cards from your deck`: Move the top **X** cards of your deck to your Exhaust pile. If your deck is empty, see `Empty deck`. If your deck and your discard pile are both empty, choose the rest from your hand.
+- `Exhaust X`: Move **X** cards from your hand, deck, or discard pile to your Exhaust pile. Choose each card: a card from your hand, the top card of your deck, or a card from your discard pile.
+- `Get Good Stuff`: see *Getting Good Stuff*.
 - `Get X Good Stuff`: `Get Good Stuff` **X** times.
 - `Get Bad Stuff`: Move the top card of the Bad Stuff pool into your hand.
-- `Reveal a card reward`: Reveal the top **3** cards of your reward pool. You may put **one** into your discard pile. Put the cards you did not take on the bottom of your reward pool.
-- `Peek X`: Reveal the top **X** cards of ANY face-down pile. Discard any number of them, then put the rest back in any order. If there are fewer than X cards, look at as many as there are; you do not reshuffle the discard pile when you Peek.
+- `Level Up` (formerly `Reveal a card reward`): see *Leveling Up*.
+- `Peek X`: Reveal the top **X** cards of ANY face-down pile. Move any number of them to the bottom of that pile in any order, then put the rest back on top in any order. If there are fewer than X cards, look at as many as there are; you do not reshuffle the discard pile when you Peek.
 - `you may draw X cards`: Draw any number of cards from none up to **X**.
 - `any deck`: any face-down pile on the table: a character deck, a reward pool, the Floor deck, or a Stuff pool.
 - `Scrap`: Move the card to the Scrapyard. It is removed from play for the rest of the game.
 - `may Scrap a card from your hand or discard pile`: Choose **one** card from your hand or your discard pile and `Scrap` it, or choose none. When an outcome says *the other* player, it means the player who did not take the outcome's previous line.
 
+### Room keywords
+
+A room's text may open with one or more keywords.
+
+- `Ambush`: When this room is revealed, you must enter it. Put the other revealed rooms on the bottom of the Floor deck in any order you choose. If more than one revealed room has `Ambush`, choose **one** of them to enter.
+- `Cap`: At most **3** cards may be in the play zone, both sides together.
+- `Corrosive`: When you pay for a card, `Scrap` the cards you pay with instead of moving them to your discard pile.
+- `Dim`: At Start of Turn, draw until you hold **4** instead of 5.
+- `Draining`: At Cleanup, move the cards in your play zone to your Exhaust pile instead of your discard pile.
+- `Heavy`: Whenever you play a card, `Exhaust 1 card from your deck`.
+- `Lockstep`: No player may play two cards in a row.
+- `Relentless`: If you Flee this room, put it on the **top** of the Floor deck instead of the bottom.
+- `Toxic`: When you enter this room, each player gets Bad Stuff.
+- `Unstable`: At Outcome, if you did not meet a challenge that asks for Scramble only, each player Exhausts 2 (see `Exhaust X`).
+
 ---
-## 9. Going Down
+## Adding cards to your deck
 
-If one player has no cards in their hand, deck, or discard pile, you go `Down`, and the game is lost.
+### Leveling Up
+
+> `Level Up` was formerly called `Reveal a card reward`.
+
+As you progress to higher floors, the challenges will get harder, *fast*. Your starter cards will quickly feel like dead weight in your hand. To succeed, you'll need to swap them out for more powerful tools and abilities. `Leveling up` by defeating challenges is the primary way to do this.
+
+When you Level Up, reveal the top **3** cards of your reward pool. You may choose **one** to add to your deck in exchange for a card you already have. Choose an existing card from your hand or discard pile to `scrap` (if possible), then add the new card onto your discard pile. Put any cards you did not choose on the bottom of your reward pool in any order.
+
+> If both players Level Up at the same time, they may both reveal their 3 at the same time and are free to discuss the best choices as a group.
+
+### Getting Good Stuff
+
+When you Get Good Stuff, reveal the top **3** cards of the Good Stuff pool. You may choose one to add **directly to your hand**. Put the rest on the bottom of the Good Stuff pool in any order. When both players Get Good Stuff from the same outcome, both players reveal their 3 before either chooses, then both put their chosen card into their hand at the same time.
+
+> Unlike Leveling Up, when you Get Good Stuff, you do **not** exchange cards from your deck.
 
 ---
+## Ascending
 
-## 10. Ascending
-
-When a resolved outcome says `Ascend`, you escape the current floor! You are safe, for now. To move on to the next floor, after receiving your rewards and completing the Cleanup phase as normal, do the following:
+When a resolved outcome says `Ascend`, you escape the current floor! You are safe, for now. Before moving on to the next floor, after receiving your rewards and completing the Cleanup phase as normal, do the following:
 
 1. **Heal and Reset:** Shuffle ALL your cards into your deck, including your hand, discard pile, AND exhaust pile.
 2. **Build the next floor:** Assemble the new floor deck *(see Setup -> Floor deck*). All Rooms you cleared stay in the Rooms pile.
 
 ---
 
-## 11. Winning and losing
+## Winning and losing
 
-**You win** by clearing floor 10's Stairwell.
+**You win** by clearing the final room on the Roof.
 
-**You lose** when either character goes `Down`.
+If one player has no cards in their hand, deck, or discard pile, you go `Down`, and the game is **lost**.
 
 ---
 

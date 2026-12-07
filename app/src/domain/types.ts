@@ -17,6 +17,7 @@ import type {
   Rarity,
   RoomBand,
   RoomEffect,
+  RoomKeyword,
   RoomKind,
   Stat,
   Threshold,
@@ -54,9 +55,12 @@ export interface Room {
   readonly id: RoomId;
   readonly name: string;
   readonly kind: RoomKind;
-  /** Which floors' pool the card is drawn from; `null` for the one fixed Floor 10 Stairwell. */
+  /** The floor the card serves, 1 to 5; `null` for the Roof. */
   readonly tier: RoomBand;
   readonly flavor: string;
+  /** The printed rule text, e.g. "Dim (only draw up to 4 cards)". Empty for a plain room. */
+  readonly text: string;
+  readonly keywords: readonly RoomKeyword[];
   readonly challenges: readonly Challenge[];
   readonly flee: FleeLine;
 }
@@ -132,23 +136,59 @@ export interface TurnRecord {
    * spent one per play regardless of what it saves.
    */
   readonly playDiscount: Readonly<Record<Character, number>>;
-  /** System Feedback: banked off the shared pool this turn; a stat never reads below zero. */
-  readonly poolPenalty: { readonly oomph: number; readonly scramble: number };
-  /** Bio-Hazard Containment Vault: banked onto the shared pool this turn by Scrapping Good Stuff. */
+  /** Lockstep: who put the latest card into the play zone this turn; null before the first. */
+  readonly lastPlayer: Character | null;
+  /** Banked onto the shared pool this turn by cards that add a stat. */
   readonly poolBonus: { readonly oomph: number; readonly scramble: number };
+  /** The net of those two, by the character whose card banked it: what each side's own total gains or loses. */
+  readonly banked: Readonly<Record<Character, { readonly oomph: number; readonly scramble: number }>>;
   /** It Pays To Be Reckless: cards each character put in their Exhaust pile this turn, from any pile. */
   readonly exhausted: Readonly<Record<Character, number>>;
   /** Bull Rush: of those, the ones Exhausted off the top of the deck. */
   readonly exhaustedFromDeck: Readonly<Record<Character, number>>;
+  /**
+   * Exhausts a printed line owes and nobody has picked yet, oldest first
+   * (rulebook, Keywords: `Exhaust X`). The engine takes what leaves no choice
+   * and asks a `ChooseExhaust` for the rest, as soon as nothing else is waiting.
+   */
+  readonly exhaustOwed: readonly OwedExhaust[];
+  /**
+   * Cards whose `At Turn Start` line has already resolved this turn (step 1),
+   * so a step that paused on a question carries on without repeating them.
+   */
+  readonly turnStartDone: readonly CardId[];
+  /**
+   * Held cards whose `At the beginning of the Play phase` line is still to
+   * resolve, in order. Fixed as Play begins, so a card drawn later does not join.
+   */
+  readonly playStartQueue: readonly CardId[];
+  /** Held cards whose Cleanup line has already resolved this turn. */
+  readonly cleanupDone: readonly CardId[];
+}
+
+/** One printed Exhaust line still to be carried out. */
+export interface OwedExhaust {
+  readonly character: Character;
+  readonly amount: number;
+  /** The card or room whose line it is, for the log. */
+  readonly cause: string;
+  /**
+   * `Exhaust X cards from your deck` (Heavy): off the top of the deck, with
+   * the discard pile reshuffled when the deck runs out, and from the hand
+   * only once both are empty. False for a bare `Exhaust X`.
+   */
+  readonly fromDeck: boolean;
 }
 
 /* ------------------------------------------------------------ the phases */
 
 /**
- * Rulebook, Each Turn, Turn Start: bundles both its steps, Flip the room and Draw up
- * to five, into `FLIP_ROOM` — there is no decision between them, so the state
- * rests at `Turn Start` before that command and moves straight to `Play`
- * after it. `END_PLAY` moves the state into `Outcome`, and once the room's
+ * Rulebook, Each Turn, Turn Start: `FLIP_ROOM` resolves `At Turn Start`
+ * effects (step 1; a `ChooseExhaust` may rest here first), then reveals the top
+ * rooms of the floor deck (step 2) and rests at `Turn Start` on a `ChooseRoom`
+ * pending; `CHOOSE_ROOM` enters one (step 3) and draws up to five (step 5),
+ * moving straight to `Play`. With one room left there is no choice, and
+ * `FLIP_ROOM` runs straight through to `Play`. `END_PLAY` moves the state into `Outcome`, and once the room's
  * effects are drained, into `Cleanup`. Both rest there only while a card or
  * the room has raised a `pending` choice — otherwise the transition runs
  * straight through to `Turn Start`, or to the next floor's `Turn Start` on an Ascend.
@@ -189,6 +229,35 @@ export interface PendingSource {
   readonly tag: string;
 }
 
+/** One character's revealed Level Up cards, still in their reward pool. */
+export interface LevelUpReveal {
+  readonly character: Character;
+  readonly cards: readonly Card[];
+}
+
+/**
+ * What a Good Stuff reveal still has to do once the spread being ordered is
+ * answered: `picked` holds one entry per spread answered so far, null for a
+ * spread kept from none, and `bottom` the cards already ordered for the pool's
+ * bottom.
+ */
+export interface GoodStuffTail {
+  readonly spreads: readonly GoodStuffSpread[];
+  readonly picked: readonly (Card | null)[];
+  readonly bottom: readonly Card[];
+}
+
+/** The moments at which a held card's own line fires. */
+export type HeldMoment = "turnStart" | "playStart" | "cleanup";
+
+/** What a Level Up still has to do once its Scrap or its ordering is answered. */
+export interface LevelUpTail {
+  readonly character: Character;
+  readonly revealed: readonly Card[];
+  readonly taken: Card | null;
+  readonly queue: readonly LevelUpReveal[];
+}
+
 /**
  * One way to answer a "you may draw" question: `character` draws `count`
  * cards. Declining is not an option in the list: it is always legal.
@@ -216,6 +285,14 @@ export type Pending =
       readonly source: PendingSource | null;
     }
   | {
+      /** More than one met challenge has an outcome to resolve: the team picks which goes next. */
+      readonly kind: "ChooseOutcome";
+      readonly prompt: string;
+      /** The printed outcome text of each waiting challenge, in printed order. */
+      readonly options: readonly string[];
+      readonly source: null;
+    }
+  | {
       readonly kind: "ChooseStat";
       readonly prompt: string;
       readonly character: Character;
@@ -231,6 +308,9 @@ export type Pending =
       /** An optional choice may be answered with no cards at all. */
       readonly optional: boolean;
       readonly source: PendingSource | null;
+      readonly levelUp?: LevelUpTail;
+      /** The team ordering held effects that fire together: the card chosen resolves next. */
+      readonly heldOrder?: { readonly moment: HeldMoment };
     }
   | {
       /**
@@ -244,34 +324,81 @@ export type Pending =
       readonly source: PendingSource | null;
     }
   | {
-      readonly kind: "OrderCards";
+      /**
+       * Rulebook, Keywords: `Peek X` — `cards` are the top of `pile`, still in
+       * it. The answer, `CHOOSE_CARDS`, is any number of them, none to all,
+       * to move to the bottom of that pile.
+       */
+      readonly kind: "ChooseBottom";
       readonly prompt: string;
       readonly pile: Pile;
       readonly cards: readonly (Card | Room)[];
       readonly source: PendingSource | null;
     }
   | {
-      /** Rulebook, Keywords: `Reveal a card reward` — the top 3 of the character's reward pool, still in the pool. */
+      readonly kind: "OrderCards";
+      readonly prompt: string;
+      readonly pile: Pile;
+      readonly cards: readonly (Card | Room)[];
+      readonly source: PendingSource | null;
+      readonly levelUp?: LevelUpTail;
+      readonly goodStuff?: GoodStuffTail;
+    }
+  | {
+      /**
+       * Rulebook, Each Turn, Turn Start: the top 3 rooms of the floor deck,
+       * still in the floor deck. The players enter one, answered with
+       * `CHOOSE_ROOM`; the rest go to the bottom in the order they name.
+       */
+      readonly kind: "ChooseRoom";
+      readonly prompt: string;
+      readonly options: readonly Room[];
+      readonly source: null;
+    }
+  | {
+      /**
+       * Rulebook, Keywords: `Exhaust X` — the head of `exhaustOwed`, one card
+       * at a time. `options` are the cards in hand and in the discard pile
+       * that may go; `deck` is how many cards the deck holds, and its top card
+       * is the other answer. `remaining` counts this card.
+       */
+      readonly kind: "ChooseExhaust";
+      readonly prompt: string;
+      readonly character: Character;
+      readonly options: readonly Card[];
+      readonly deck: number;
+      readonly remaining: number;
+      readonly source: null;
+    }
+  | {
+      /**
+       * Rulebook, Leveling Up — the top 3 of the character's reward pool, still
+       * in the pool. `queue` holds the reveals made at the same time that wait
+       * their turn.
+       */
       readonly kind: "TakeReward";
       readonly prompt: string;
       readonly character: Character;
       readonly cards: readonly Card[];
+      readonly queue: readonly LevelUpReveal[];
       readonly source: PendingSource | null;
     }
   | {
       /**
        * Rulebook, Keywords: `Get Good Stuff` — `character` keeps one of
-       * `options`, answered with `CHOOSE_CARDS`. `spreads` is every spread
-       * revealed at the same time, in answering order, and `picked` holds the
-       * answers given so far; the picks go to hand together once the last
-       * spread is answered.
+       * `options` or none, answered with `CHOOSE_CARDS`. `spreads` is every
+       * spread revealed at the same time, in answering order, `picked` holds
+       * the answers given so far (null for none), and `bottom` the cards
+       * already ordered for the bottom of the pool; the picks go to hand
+       * together once the last spread is answered.
        */
       readonly kind: "ChooseGoodStuff";
       readonly prompt: string;
       readonly character: Character;
       readonly options: readonly Card[];
       readonly spreads: readonly GoodStuffSpread[];
-      readonly picked: readonly Card[];
+      readonly picked: readonly (Card | null)[];
+      readonly bottom: readonly Card[];
       readonly source: null;
     };
 
@@ -281,9 +408,11 @@ export type Pending =
  */
 export interface Resolution {
   readonly effects: readonly RoomEffect[];
+  /** Met thresholds whose effects have not started resolving; the team picks the order. */
+  readonly waiting: readonly Threshold[];
   /** How the room ended. */
   readonly roomEnded: "Cleared" | "Fled";
-  /** The room that ended, so Cleanup can shuffle a Fled one back into the Floor deck. */
+  /** The room that ended, so Cleanup can put a Fled one on the bottom of the Floor deck. */
   readonly room: Room;
   /** A met challenge said `Ascend`: Cleanup runs, then the Ascending steps (rulebook, Outcome). */
   readonly ascends: boolean;
@@ -336,6 +465,10 @@ export interface GameState {
 
 export type Command =
   | { readonly type: "FLIP_ROOM" }
+  /** Enter `roomId`; `bottom` is every other revealed room, in the order they go under the floor deck. */
+  | { readonly type: "CHOOSE_ROOM"; readonly roomId: RoomId; readonly bottom: readonly RoomId[] }
+  /** Answers a `ChooseExhaust`: a card from hand or the discard pile, or null for the top of the deck. */
+  | { readonly type: "EXHAUST_CARD"; readonly cardId: CardId | null }
   | {
       readonly type: "PLAY_CARD";
       readonly character: Character;
@@ -343,17 +476,12 @@ export type Command =
       readonly payWith: readonly CardId[];
     }
   | { readonly type: "END_PLAY" }
-  | {
-      /** Bio-Hazard Containment Vault, while active: Scrap a Good Stuff card from hand for +3 to one stat. */
-      readonly type: "SCRAP_FOR_STATS";
-      readonly character: Character;
-      readonly cardId: CardId;
-      readonly stat: Stat;
-    }
   | { readonly type: "CHOOSE_CHARACTER"; readonly character: Character }
   | { readonly type: "CHOOSE_PILE"; readonly pile: Pile }
   | { readonly type: "CHOOSE_STAT"; readonly stat: Stat }
-  | { readonly type: "CHOOSE_CARDS"; readonly cardIds: readonly CardId[] }
+  /** Answers a `ChooseOutcome`: the 0-based index of the outcome that resolves next. */
+  | { readonly type: "CHOOSE_OUTCOME"; readonly index: number }
+  | { readonly type: "CHOOSE_CARDS"; readonly cardIds: readonly (CardId | RoomId)[] }
   | {
       /** One of the draws on offer, or `{ character: null, count: 0 }` to draw nothing. */
       readonly type: "CHOOSE_DRAW";
@@ -362,7 +490,7 @@ export type Command =
     }
   | { readonly type: "ORDER_CARDS"; readonly cardIds: readonly (CardId | RoomId)[] }
   | {
-      /** One of the revealed card rewards, or null to take none. */
+      /** One of the revealed Level Up cards, or null to take none. */
       readonly type: "TAKE_REWARD";
       readonly cardId: CardId | null;
     };
@@ -387,7 +515,9 @@ type DomainEventBody =
   | { readonly type: "PHASE_STARTED"; readonly phase: LoggedPhase }
   | { readonly type: "PHASE_ENDED"; readonly phase: LoggedPhase }
   | { readonly type: "FLOOR_BUILT"; readonly floor: number; readonly rooms: number }
+  | { readonly type: "ROOMS_REVEALED"; readonly rooms: readonly Room[] }
   | { readonly type: "ROOM_FLIPPED"; readonly room: Room }
+  | { readonly type: "ROOMS_TO_BOTTOM"; readonly rooms: readonly Room[] }
   | {
       readonly type: "CARD_DRAWN";
       readonly character: Character;
@@ -396,9 +526,17 @@ type DomainEventBody =
       readonly forced?: boolean;
       /** True for one of Turn Start's own automatic draws, as opposed to a card-driven draw during Play. */
       readonly turnStart?: boolean;
+      /** True for the extra draw a held Grav Harness makes. */
+      readonly additional?: boolean;
     }
   | { readonly type: "CARD_PLAYED"; readonly character: Character; readonly card: Card }
-  | { readonly type: "COST_PAID"; readonly character: Character; readonly cards: readonly Card[] }
+  /** `scrapped`: a Corrosive room took the payment to the Scrapyard, not the discard pile. */
+  | {
+      readonly type: "COST_PAID";
+      readonly character: Character;
+      readonly cards: readonly Card[];
+      readonly scrapped: boolean;
+    }
   | {
       readonly type: "CARD_DISCARDED";
       readonly character: Character;
@@ -406,14 +544,6 @@ type DomainEventBody =
       readonly from: DiscardedFrom;
     }
   | { readonly type: "CARD_SCRAPPED"; readonly character: Character | null; readonly card: Card }
-  | {
-      /** Bio-Hazard Containment Vault: one Scrap, one stat, one line — see `narrate.ts`. */
-      readonly type: "CARD_SCRAPPED_FOR_STATS";
-      readonly character: Character;
-      readonly card: Card;
-      readonly stat: Stat;
-      readonly amount: number;
-    }
   | {
       readonly type: "CARD_EXHAUSTED";
       readonly character: Character;
@@ -441,10 +571,17 @@ type DomainEventBody =
       readonly type: "CARD_MOVED";
       readonly character: Character;
       readonly card: Card;
-      readonly to: "deck" | "hand";
+      readonly to: "deck" | "hand" | "discard";
     }
   | {
       readonly type: "CARDS_PEEKED";
+      readonly character: Character;
+      readonly pile: Pile;
+      readonly cards: readonly (Card | Room)[];
+    }
+  | {
+      /** Rulebook, Keywords: `Peek X` — these peeked cards were moved to the bottom of `pile`. */
+      readonly type: "CARDS_TO_BOTTOM";
       readonly character: Character;
       readonly pile: Pile;
       readonly cards: readonly (Card | Room)[];
@@ -458,7 +595,8 @@ type DomainEventBody =
     }
   | { readonly type: "ROOM_CLEARED"; readonly room: Room }
   | { readonly type: "ROOM_FLED"; readonly room: Room }
-  | { readonly type: "FLED_RESHUFFLED"; readonly room: Room }
+  | { readonly type: "FLED_TO_BOTTOM"; readonly room: Room }
+  | { readonly type: "FLED_TO_TOP"; readonly room: Room }
   | { readonly type: "WENT_DOWN"; readonly character: Character; readonly cause: string }
   | { readonly type: "REWARD_REVEALED"; readonly character: Character; readonly cards: readonly Card[] }
   | {
@@ -485,14 +623,14 @@ export type RejectionCode =
   | "NoPendingChoice"
   | "GameIsOver"
   | "CharacterIsDown"
+  | "LockedOut"
+  | "CapReached"
   | "NotInHand"
   | "WrongPayment"
   | "CannotPayWithThat"
   | "NotAnOption"
   | "NotOffered"
-  | "FloorDeckEmpty"
-  | "RoomDoesNotAllow"
-  | "NotGoodStuff";
+  | "FloorDeckEmpty";
 
 /** An illegal command is a value, not a throw. */
 export interface Rejection {

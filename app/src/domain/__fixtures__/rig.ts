@@ -1,7 +1,8 @@
 /* Rigging a state by hand, for the rules tests.
  *
- * Test scaffolding, not content: every card here comes from cards.yaml
- * through the generated module. Nothing invents a card.
+ * Test scaffolding, not content: a printed card comes from cards.yaml through
+ * the generated module. A test that needs only a card's kind, cost or stats
+ * mints a stand-in instead, which no printed card shares a name with.
  */
 
 import { CARD_CONTENT } from "../../content";
@@ -17,7 +18,7 @@ import type {
   PlayerState,
   Room,
 } from "../types";
-import type { CardContent } from "../printed";
+import type { CardContent, CardFace, CardKind } from "../printed";
 
 export const CONTENT = CARD_CONTENT;
 
@@ -47,6 +48,50 @@ export function card(name: string): Card {
   return mintCard(face, counter);
 }
 
+export interface StandInSpec {
+  readonly kind?: CardKind;
+  readonly cost: number;
+  readonly oomph: number;
+  readonly scramble: number;
+}
+
+export const OOMPH_3: StandInSpec = { cost: 0, oomph: 3, scramble: 0 };
+export const SCRAMBLE_3: StandInSpec = { cost: 0, oomph: 0, scramble: 3 };
+
+const KIND_LABEL: Record<CardKind, string> = {
+  player: "Player",
+  good_stuff: "Good Stuff",
+  bad_stuff: "Bad Stuff",
+};
+
+/** The name a stand-in carries: kind, then cost/oomph/scramble. */
+export const standInName = (spec: StandInSpec): string =>
+  `Stand-in ${KIND_LABEL[spec.kind ?? "good_stuff"]} ${spec.cost}/${spec.oomph}/${spec.scramble}`;
+
+/** A test-only card with the given kind (Good Stuff by default), cost and stats, no behaviour and no printed text. */
+export function standIn(spec: StandInSpec): Card {
+  const face: CardFace = {
+    name: standInName(spec),
+    set: "proposed",
+    kind: spec.kind ?? "good_stuff",
+    owner: null,
+    rarity: null,
+    starter: false,
+    count: 1,
+    cost: spec.cost,
+    oomph: spec.oomph,
+    scramble: spec.scramble,
+    conditionalStat: false,
+    text: "",
+    flavor: "",
+  };
+  counter += 1;
+  return mintCard(face, counter);
+}
+
+export const standInPile = (spec: StandInSpec, n: number): Card[] =>
+  Array.from({ length: n }, () => standIn(spec));
+
 export const pile = (name: string, n: number): Card[] =>
   Array.from({ length: n }, () => card(name));
 
@@ -55,6 +100,11 @@ export function room(name: string): Room {
   if (!face) throw new Error(`No room named "${name}" in cards.yaml`);
   counter += 1;
   return mintRoom(face, counter);
+}
+
+/** A printed room without its keywords, for a test of a rule its Lockstep or Cap would get in the way of. */
+export function plainRoom(name: string): Room {
+  return { ...room(name), keywords: [] };
 }
 
 /** Security Turnstile with its Oomph 5 line paying Red Good Stuff, for tests of Good Stuff arriving at Outcome. */
@@ -76,9 +126,12 @@ export function goodStuffTurnstile(): Room {
   };
 }
 
-/** Flooded Ventilation Shaft with its Oomph 3 and Scramble 3 line paying both players Good Stuff. */
+/**
+ * Puzzle Room with its Oomph 3 and Scramble 5 line paying both players Good
+ * Stuff, and without its Lockstep, so one player may play the whole line.
+ */
 export function goodStuffShaft(): Room {
-  const printed = room("Flooded Ventilation Shaft");
+  const printed = plainRoom("Puzzle Room");
   return {
     ...printed,
     challenges: printed.challenges.map((challenge) => ({
@@ -174,14 +227,77 @@ export function must(state: GameState, command: Command): Ran {
   return { state: result.state, events: result.events };
 }
 
-/** Fold commands over a state, collecting every event. */
+/**
+ * Fold commands over a state, collecting every event. An Exhaust the run
+ * stops on is answered off the top of the deck (`exhaustFromDeck`) unless the
+ * next command answers it, so a test about something else reads as it did
+ * when every Exhaust came off the deck.
+ */
 export function play(state: GameState, commands: readonly Command[]): Ran {
   let s = state;
   const events: DomainEvent[] = [];
-  for (const command of commands) {
+  commands.forEach((command, i) => {
     const ran = must(s, command);
-    s = ran.state;
-    events.push(...ran.events);
+    const next = commands[i + 1];
+    const settled = next?.type === "EXHAUST_CARD" ? ran : exhaustFromDeck(ran);
+    s = settled.state;
+    events.push(...settled.events);
+  });
+  return { state: s, events };
+}
+
+/**
+ * Answer every Level Up question the run is waiting on: take the first card
+ * revealed (or none; `null` stops at the next reveal), Scrap the first card
+ * offered, and put the rest on the bottom as shown.
+ */
+export function levelUpThrough(ran: Ran, take: boolean | null): Ran {
+  let s = ran.state;
+  const events = [...ran.events];
+  for (;;) {
+    const p = s.pending;
+    let command: Command;
+    if (p?.kind === "TakeReward") {
+      if (take === null) return { state: s, events };
+      command = { type: "TAKE_REWARD", cardId: take ? (p.cards[0]?.id ?? null) : null };
+    } else if (p?.kind === "ChooseCards" && p.levelUp) {
+      command = { type: "CHOOSE_CARDS", cardIds: p.options[0] ? [p.options[0].id] : [] };
+    } else if (p?.kind === "OrderCards" && p.levelUp) {
+      command = { type: "ORDER_CARDS", cardIds: p.cards.map((c) => c.id) };
+    } else {
+      return { state: s, events };
+    }
+    const next = must(s, command);
+    s = next.state;
+    events.push(...next.events);
+  }
+}
+
+/** Answer every "which outcome resolves next" question with the first one listed, so printed order. */
+export function outcomesInOrder(ran: Ran): Ran {
+  let s = ran.state;
+  const events = [...ran.events];
+  while (s.pending?.kind === "ChooseOutcome") {
+    const next = must(s, { type: "CHOOSE_OUTCOME", index: 0 });
+    s = next.state;
+    events.push(...next.events);
+  }
+  return { state: s, events };
+}
+
+/**
+ * Answer every Exhaust the run is waiting on with the top of the deck, or
+ * with the first card offered once the deck is empty, for a test about
+ * something other than which card goes (rulebook, Keywords: `Exhaust X`).
+ */
+export function exhaustFromDeck(ran: Ran): Ran {
+  let s = ran.state;
+  const events = [...ran.events];
+  while (s.pending?.kind === "ChooseExhaust") {
+    const cardId = s.pending.deck > 0 ? null : (s.pending.options[0]?.id ?? null);
+    const next = must(s, { type: "EXHAUST_CARD", cardId });
+    s = next.state;
+    events.push(...next.events);
   }
   return { state: s, events };
 }
@@ -194,10 +310,19 @@ export function play(state: GameState, commands: readonly Command[]): Ran {
 export function keepFirstGoodStuff(ran: Ran): Ran {
   let s = ran.state;
   const events = [...ran.events];
-  while (s.pending?.kind === "ChooseGoodStuff") {
-    const first = s.pending.options[0];
-    if (!first) throw new Error("rig: a Good Stuff spread with nothing in it");
-    const next = must(s, { type: "CHOOSE_CARDS", cardIds: [first.id] });
+  for (;;) {
+    const p = s.pending;
+    let command: Command;
+    if (p?.kind === "ChooseGoodStuff") {
+      const first = p.options[0];
+      if (!first) throw new Error("rig: a Good Stuff spread with nothing in it");
+      command = { type: "CHOOSE_CARDS", cardIds: [first.id] };
+    } else if (p?.kind === "OrderCards" && p.goodStuff) {
+      command = { type: "ORDER_CARDS", cardIds: p.cards.map((c) => c.id) };
+    } else {
+      break;
+    }
+    const next = must(s, command);
     s = next.state;
     events.push(...next.events);
   }
@@ -234,11 +359,11 @@ export const playing = (over: Partial<GameState> = {}): GameState =>
     ...over,
   });
 
-/** Play phase at Smoldering Armory (Flee: Both players Exhaust 3), both decks and discard piles empty: one Exhaust away from Going Down. */
+/** Play phase at Ticking Time Bomb (Flee: Both players Exhaust 3), both decks and discard piles empty: one Exhaust away from Going Down. */
 export const goingDown = (hand: readonly Card[] = []): GameState =>
   rig({
     phase: "Play",
-    activeRoom: room("Smoldering Armory"),
+    activeRoom: room("Ticking Time Bomb"),
     Red: player({ deck: [], discard: [], hand }),
     Gray: player({ deck: pile("Duck Under", 4) }),
   });

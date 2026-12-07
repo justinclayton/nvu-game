@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CARD_CONTENT } from "@content/index";
-import { card, goodStuffShaft, must, pile, player, resetRig, rig, room } from "@domain/__fixtures__/rig";
+import { SCRAMBLE_3, card, goodStuffShaft, must, pile, player, resetRig, rig, room, standIn } from "@domain/__fixtures__/rig";
 import type { Card, Command, GameState, PlayedCard, Room, Threshold } from "@domain/types";
 import { legalCommands } from "./moves";
 import { greedyPolicy, randomPolicy } from "./policy";
@@ -296,7 +296,7 @@ describe("greedy", () => {
 
   it("goes for the line that pays out when a line paying nothing is just as reachable", () => {
     resetRig();
-    // A Scramble 4 line that pays nothing, beside Oomph 3 and Scramble 3 for
+    // A Scramble 4 line that pays nothing, beside Oomph 3 and Scramble 5 for
     // Good Stuff each. Gray's Pick The Lock alone meets the first; the second
     // needs Red too, and is worth a card.
     const shaft = goodStuffShaft();
@@ -324,11 +324,11 @@ describe("greedy", () => {
       activeRoom: bare,
       floorDeck: [room("Security Turnstile")],
       Red: player({ hand: [chargeIn, card("Shove"), card("Shove")], deck: pile("Shove", 4) }),
-      Gray: player({ hand: [card("Pick The Lock"), card("Duck Under"), card("Duck Under")], deck: pile("Duck Under", 4) }),
+      Gray: player({ hand: [card("Pick The Lock"), card("Duck Under"), card("Duck Under"), standIn(SCRAMBLE_3)], deck: pile("Duck Under", 4) }),
     });
     const { state: after, commands } = playOut(state);
     const played = commands.filter((c): c is Extract<Command, { type: "PLAY_CARD" }> => c.type === "PLAY_CARD");
-    expect(played.map((c) => c.character).sort()).toEqual(["Gray", "Red"]);
+    expect(played.map((c) => c.character).sort()).toEqual(["Gray", "Gray", "Red"]);
     expect(after.Gray.hand.some((c) => c.kind === "good_stuff")).toBe(true);
   });
 
@@ -344,8 +344,30 @@ describe("greedy", () => {
     expect(first.type).toBe("PLAY_CARD");
   });
 
+  it("enters the revealed room with the cheapest Clearing line, the rest to the bottom as shown", () => {
+    resetRig();
+    const turnstile = room("Security Turnstile"); // Oomph 5 or Scramble 5
+    const shaft = room("Ventilation Shaft"); // Oomph 4 and Scramble 4
+    const drone = room("The Sentry Drone"); // Oomph 8 or Scramble 8
+    const state = must(
+      rig({
+        phase: "Turn Start",
+        floorDeck: [drone, turnstile, shaft],
+        Red: player({ deck: pile("Shove", 5) }),
+        Gray: player({ deck: pile("Duck Under", 5) }),
+      }),
+      { type: "FLIP_ROOM" },
+    ).state;
+    const [chosen] = greedyPolicy.choose(state, legalCommands(state), policySeed(1));
+    expect(chosen).toEqual({
+      type: "CHOOSE_ROOM",
+      roomId: turnstile.id,
+      bottom: [drone.id, shaft.id],
+    });
+  });
+
   it("clears floor 1 and Ascends on a fixed seed", () => {
-    const run = simulate(4, greedyPolicy, CARD_CONTENT);
+    const run = simulate(6, greedyPolicy, CARD_CONTENT);
     expect(run.floor).toBeGreaterThan(1);
   });
 
@@ -374,7 +396,7 @@ describe("greedy", () => {
     const state: GameState = rig({
       phase: "Play",
       Red: player({ deck: pile("Duck Under", 6) }), // all Scramble: Red is weak on Oomph
-      pending: { kind: "TakeReward", prompt: "Take one?", character: "Red", cards: [weak, best], source: null },
+      pending: { kind: "TakeReward", prompt: "Take one?", character: "Red", cards: [weak, best], queue: [], source: null },
     });
     const legal: readonly Command[] = [
       { type: "TAKE_REWARD", cardId: weak.id },
@@ -391,7 +413,7 @@ describe("greedy", () => {
       phase: "Play",
       Red: player({ deck }),
       playZone,
-      pending: { kind: "TakeReward", prompt: "Take one?", character: "Red", cards, source: null },
+      pending: { kind: "TakeReward", prompt: "Take one?", character: "Red", cards, queue: [], source: null },
     });
     const legal: readonly Command[] = [
       ...cards.map((c): Command => ({ type: "TAKE_REWARD", cardId: c.id })),

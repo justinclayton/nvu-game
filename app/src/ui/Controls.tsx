@@ -5,28 +5,13 @@
  * the phase's commands, each greyed unless `validate` says it would be legal.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
-import { scrapForStatsCards } from "@domain/queries";
-import type { CardId, Command, GameState, Stat } from "@domain/types";
-import { isLegal, whyNot } from "./legal";
+import { enterableRooms } from "@domain/queries";
+import type { CardId, Command, GameState, RoomId } from "@domain/types";
+import { whyNot } from "./legal";
 import { CardView, RoomCardView } from "./CardView";
 import type { Inspected } from "./Inspector";
-
-const STATS: readonly Stat[] = ["Oomph", "Scramble"];
-
-/** Bio-Hazard Containment Vault, while active: one button per Good Stuff card and stat. */
-function scrapButtons(state: GameState): readonly { label: string; command: Command }[] {
-  if (state.phase !== "Play") return [];
-  return (["Red", "Gray"] as const).flatMap((c) =>
-    scrapForStatsCards(state, c).flatMap((card) =>
-      STATS.map((stat) => ({
-        label: `${c} Scraps ${card.name} for +3 ${stat}`,
-        command: { type: "SCRAP_FOR_STATS", character: c, cardId: card.id, stat } as Command,
-      })),
-    ),
-  );
-}
 
 interface Props {
   readonly state: GameState;
@@ -36,9 +21,49 @@ interface Props {
   /** The zoomed card, and where to send a card the player points at. */
   readonly inspected: Inspected | null;
   readonly onInspect: (item: Inspected | null) => void;
+  /** At a room choice: whether the rooms passed over go to the bottom right one first. */
+  readonly bottomReversed?: boolean | undefined;
+  readonly onSwapBottom?: (() => void) | undefined;
 }
 
-export function Controls({ state, dispatch, hint, inspected, onInspect }: Props) {
+export function Controls({
+  state,
+  dispatch,
+  hint,
+  inspected,
+  onInspect,
+  bottomReversed,
+  onSwapBottom,
+}: Props) {
+  const whyId = useId();
+  if (state.pending?.kind === "ChooseRoom") {
+    const passing = state.pending.options.length - 1;
+    const enterable = enterableRooms(state.pending);
+    const ambush = enterable.length < state.pending.options.length;
+    return (
+      <div className="controls controls--pending">
+        <p className="controls__prompt">
+          {state.pending.prompt} Click a revealed room to enter it.
+        </p>
+        {ambush ? (
+          <p className="controls__hint">
+            Ambush: you must enter {enterable.map((r) => r.name).join(" or ")}.
+          </p>
+        ) : null}
+        {passing > 1 ? (
+          <>
+            <p className="controls__hint">
+              The other two go to the bottom of the floor deck, {bottomReversed ? "right" : "left"}{" "}
+              one first.
+            </p>
+            <button type="button" className="button" onClick={onSwapBottom}>
+              Swap the order
+            </button>
+          </>
+        ) : null}
+      </div>
+    );
+  }
   if (state.pending) {
     return (
       <PendingChoice
@@ -52,37 +77,48 @@ export function Controls({ state, dispatch, hint, inspected, onInspect }: Props)
 
   const buttons: readonly { label: string; command: Command }[] =
     state.phase === "Turn Start"
-      ? [{ label: "Flip the next room", command: { type: "FLIP_ROOM" } }]
+      ? [{ label: "Reveal the top rooms", command: { type: "FLIP_ROOM" } }]
       : state.phase === "Play"
         ? [
-            ...scrapButtons(state),
             { label: "Both of us have stopped — check the room", command: { type: "END_PLAY" } },
           ]
         : [];
 
+  /* Why each greyed button is greyed, printed once per reason: a tooltip never
+   * shows on touch, and many browsers suppress it on a disabled button. */
+  const reasons = [
+    ...new Set(buttons.map(({ command }) => whyNot(state, command)).filter((why) => why !== null)),
+  ];
+  const reasonId = (why: string) => `${whyId}-${String(reasons.indexOf(why))}`;
+
   return (
     <div className="controls">
-      {buttons.map(({ label, command }) => (
-        <button
-          key={label}
-          type="button"
-          className="button button--primary"
-          disabled={!isLegal(state, command)}
-          title={whyNot(state, command) ?? ""}
-          onClick={() => {
-            dispatch(command);
-          }}
-        >
-          {label}
-        </button>
-      ))}
+      {buttons.map(({ label, command }) => {
+        const why = whyNot(state, command);
+        return (
+          <button
+            key={label}
+            type="button"
+            className="button button--primary"
+            disabled={why !== null}
+            aria-describedby={why === null || hint ? undefined : reasonId(why)}
+            onClick={() => {
+              dispatch(command);
+            }}
+          >
+            {label}
+          </button>
+        );
+      })}
       {hint ? (
         <span className="controls__hint">{hint}</span>
-      ) : buttons.length > 0 ? (
-        <span className="controls__why">
-          {whyNot(state, buttons[buttons.length - 1]?.command ?? { type: "END_PLAY" })}
-        </span>
-      ) : null}
+      ) : (
+        reasons.map((why) => (
+          <span key={why} id={reasonId(why)} className="controls__why">
+            {why}
+          </span>
+        ))
+      )}
     </div>
   );
 }
@@ -125,6 +161,25 @@ function PendingChoice({ state, dispatch, inspected, onInspect }: Props) {
               }}
             >
               {p}
+            </button>
+          ))}
+        </div>
+      );
+
+    case "ChooseOutcome":
+      return (
+        <div className="controls controls--pending">
+          <p className="controls__prompt">{pending.prompt}</p>
+          {pending.options.map((text, index) => (
+            <button
+              key={`${String(index)}:${text}`}
+              type="button"
+              className="button button--primary"
+              onClick={() => {
+                dispatch({ type: "CHOOSE_OUTCOME", index });
+              }}
+            >
+              {text}
             </button>
           ))}
         </div>
@@ -200,6 +255,15 @@ function PendingChoice({ state, dispatch, inspected, onInspect }: Props) {
       return (
         <div className="controls controls--pending">
           <p className="controls__prompt">{pending.prompt}</p>
+          <button
+            type="button"
+            className="button"
+            onClick={() => {
+              dispatch({ type: "CHOOSE_CARDS", cardIds: [] });
+            }}
+          >
+            Keep none
+          </button>
         </div>
       );
 
@@ -228,11 +292,105 @@ function PendingChoice({ state, dispatch, inspected, onInspect }: Props) {
         </div>
       );
 
+    case "ChooseBottom":
+      return (
+        <ChooseBottom state={state} dispatch={dispatch} inspected={inspected} onInspect={onInspect} />
+      );
+
     case "ChooseCards":
       return (
         <ChooseCards state={state} dispatch={dispatch} inspected={inspected} onInspect={onInspect} />
       );
+
+    case "ChooseExhaust":
+      return (
+        <div className="controls controls--pending">
+          <p className="controls__prompt">{pending.prompt}</p>
+          <div className="zone">
+            {pending.options.map((card) => (
+              <CardView
+                key={card.id}
+                card={card}
+                inspect={{ inspected, onInspect }}
+                onClick={() => {
+                  dispatch({ type: "EXHAUST_CARD", cardId: card.id });
+                }}
+              />
+            ))}
+          </div>
+          {pending.deck > 0 ? (
+            <button
+              type="button"
+              className="button button--primary"
+              onClick={() => {
+                dispatch({ type: "EXHAUST_CARD", cardId: null });
+              }}
+            >
+              Top of the deck ({pending.deck})
+            </button>
+          ) : null}
+        </div>
+      );
   }
+}
+
+/** Peek: toggle any of the peeked cards, none to all, to send to the bottom of the pile. */
+function ChooseBottom({ state, dispatch, inspected, onInspect }: Props) {
+  const pending = state.pending;
+  const [picked, setPicked] = useState<readonly (CardId | RoomId)[]>([]);
+  const prompt = pending?.kind === "ChooseBottom" ? pending.prompt : "";
+  useEffect(() => {
+    setPicked([]);
+  }, [prompt]);
+
+  if (pending?.kind !== "ChooseBottom") return null;
+
+  const toggle = (id: CardId | RoomId) => {
+    setPicked((current) => (current.includes(id) ? current.filter((x) => x !== id) : [...current, id]));
+  };
+
+  return (
+    <div className="controls controls--pending">
+      <p className="controls__prompt">{pending.prompt}</p>
+      <div className="zone">
+        {pending.cards.map((card) =>
+          "challenges" in card ? (
+            <RoomCardView
+              key={card.id}
+              room={card}
+              selected={picked.includes(card.id)}
+              inspect={{ inspected, onInspect }}
+              onClick={() => {
+                toggle(card.id);
+              }}
+            />
+          ) : (
+            <CardView
+              key={card.id}
+              card={card}
+              selected={picked.includes(card.id)}
+              inspect={{ inspected, onInspect }}
+              onClick={() => {
+                toggle(card.id);
+              }}
+            />
+          ),
+        )}
+      </div>
+      <button
+        type="button"
+        className="button button--primary"
+        onClick={() => {
+          dispatch({ type: "CHOOSE_CARDS", cardIds: picked });
+          setPicked([]);
+        }}
+      >
+        {picked.length === 0
+          ? "Keep all on top"
+          : `Move ${String(picked.length)} to the bottom`}
+      </button>
+    </div>
+  );
 }
 
 function ChooseCards({ state, dispatch, inspected, onInspect }: Props) {

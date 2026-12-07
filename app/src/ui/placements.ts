@@ -18,6 +18,7 @@ export type ZoneId =
   | "scrap"
   | "red-rewards"
   | "gray-rewards"
+  | "revealed"
   | "red-offer"
   | "gray-offer"
   | "red-deck"
@@ -46,6 +47,7 @@ export const ZONE_SHAPE: Readonly<Record<ZoneId, ZoneShape>> = {
   scrap: "stack",
   "red-rewards": "stack",
   "gray-rewards": "stack",
+  revealed: "float",
   "red-offer": "float",
   "gray-offer": "float",
   "red-deck": "stack",
@@ -89,7 +91,7 @@ const zoneOf = (
   part: "deck" | "hand" | "play" | "discard" | "exhaust" | "rewards" | "offer",
 ): ZoneId => `${c.toLowerCase() as "red" | "gray"}-${part}`;
 
-/** The cards held up in front of a character: a card reward, or a Good Stuff spread still to be answered. */
+/** The cards held up in front of a character: a Level Up reveal, or a Good Stuff spread still to be answered. */
 function offeredTo(state: GameState, c: Character): readonly Card[] {
   const pending = state.pending;
   if (pending?.kind === "TakeReward") return pending.character === c ? pending.cards : [];
@@ -164,7 +166,16 @@ export function placements(state: GameState, debug = false): readonly Placement[
     (["Red", "Gray"] as const).flatMap((c) => offeredTo(state, c).map((x) => x.id)),
   );
 
-  rooms(state.floorDeck, "floor", true, false);
+  // Rooms revealed at Turn Start are lifted off the floor deck, face up, until one is entered.
+  const revealed = state.pending?.kind === "ChooseRoom" ? state.pending.options : [];
+  const revealedIds = new Set(revealed.map((r) => r.id));
+  rooms(
+    state.floorDeck.filter((r) => !revealedIds.has(r.id)),
+    "floor",
+    true,
+    false,
+  );
+  rooms(revealed, "revealed", false, true);
   if (state.activeRoom) rooms([state.activeRoom], "room", true, true);
   rooms(state.cleared, "cleared", false, true);
 
@@ -180,7 +191,7 @@ export function placements(state: GameState, debug = false): readonly Placement[
       { topFirst: false, faceUp: true, owner: c },
     );
     // The cards a character is choosing from are picked up off the table and held face up
-    // while they look them over: a revealed card reward (the top
+    // while they look them over: a Level Up reveal (the top
     // 3 of the pool), or their Good Stuff spread. They stay in their pool until chosen.
     const offered = offeredTo(state, c);
     cards(offered, zoneOf(c, "offer"), { topFirst: false, faceUp: true, owner: c });
@@ -195,7 +206,9 @@ export function placements(state: GameState, debug = false): readonly Placement[
   const answered = new Set(
     state.pending?.kind === "ChooseGoodStuff"
       ? state.pending.spreads.flatMap((s) => s.cards.map((x) => x.id))
-      : [],
+      : state.pending?.kind === "OrderCards" && state.pending.goodStuff
+        ? state.pending.goodStuff.spreads.flatMap((s) => s.cards.map((x) => x.id))
+        : [],
   );
   cards(
     state.pools.goodStuff.filter((x) => !offeredIds.has(x.id)),

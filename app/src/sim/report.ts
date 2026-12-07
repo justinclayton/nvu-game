@@ -34,15 +34,15 @@ export interface CardStat {
   readonly played: number;
   /** Taken from a reward pool at Ascend, or dealt as Stuff — either way, into a character's cards. */
   readonly taken: number;
-  /** Exhausted as another card's Play cost — the only way Bad Stuff with no reason to play it ever leaves a hand. */
+  /** Paid (discarded, or Scrapped under Corrosive) as another card's Play cost — the only way Bad Stuff with no reason to play it ever leaves a hand. */
   readonly paid: number;
 }
 
 /**
  * Where one character's cards went on one floor: Exhausted (`CARD_EXHAUSTED`),
- * Scrapped (`CARD_SCRAPPED`), and paid as a Play cost (`COST_PAID` —
- * Exhausted too, but counted apart from the cards a card's own text Exhausts). All
- * three shrink the live deck (deck + hand + discard).
+ * Scrapped (`CARD_SCRAPPED`), and paid as a Play cost (`COST_PAID` — discarded,
+ * or Scrapped under Corrosive, counted apart from the other two). Paid cards that
+ * are discarded stay in the live deck (deck + hand + discard) and come back on a reshuffle.
  */
 export interface FloorLossRow {
   readonly floor: number;
@@ -134,9 +134,6 @@ class Accumulator {
       if (event.type === "COST_PAID") for (const card of event.cards) this.tally(card.name).paid += 1;
       if (event.type === "CARD_EXHAUSTED") this.lossTally(before.floor, event.character).exhausted += 1;
       if (event.type === "CARD_SCRAPPED" && event.character !== null) {
-        this.lossTally(before.floor, event.character).scrapped += 1;
-      }
-      if (event.type === "CARD_SCRAPPED_FOR_STATS") {
         this.lossTally(before.floor, event.character).scrapped += 1;
       }
       if (event.type === "COST_PAID") {

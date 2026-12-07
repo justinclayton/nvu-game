@@ -10,7 +10,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
 import { costOf, handsShared, playableCards } from "@domain/queries";
-import type { Card, Character, GameState } from "@domain/types";
+import type { Card, Character, GameState, Room } from "@domain/types";
 import { CardBack, CardFace, RoomFace, toneOf } from "./CardFace";
 import { inspectHandlers, isInspected, useTouchInspect, type Inspected } from "./Inspector";
 import { FLOAT_SCALE, STACK_STEP_MAX, STACK_STEP_X, STACK_STEP_Y, type Metrics } from "./metrics";
@@ -32,6 +32,8 @@ interface Props {
   readonly paying: Paying | null;
   readonly onPickCard: (character: Character, card: Card) => void;
   readonly onPickReward?: ((character: Character, card: Card) => void) | undefined;
+  /** Enter one of the rooms revealed at Turn Start. */
+  readonly onPickRoom?: ((room: Room) => void) | undefined;
   /** What is zoomed now. On touch, the second tap on it is the one that acts. */
   readonly inspected: Inspected | null;
   readonly onInspect: (item: Inspected | null) => void;
@@ -54,13 +56,29 @@ function leanOf(id: string): number {
   return ((Math.abs(h) % 9) - 4) * 1.1;
 }
 
+/** How far apart the cards in a row sit: a gap between them while they fit, closer once they don't. */
+function rowSpacing(count: number, slot: Rect, m: Metrics): number {
+  if (count <= 1) return 0;
+  const usable = slot.w - 2 * m.slotPad;
+  return Math.min(m.cardW + m.rowGap, (usable - m.cardW) / (count - 1));
+}
+
+/** The share of a card's width the next card in a row can cover before the cost circle,
+ * printed at the top-right, can no longer be read. */
+const COST_COVER_LIMIT = 0.2;
+
+/** A card in a row with the next card laid over its cost. */
+function isCostCovered(p: Placement, slot: Rect, m: Metrics): boolean {
+  if (ZONE_SHAPE[p.zone] !== "row" || p.index === p.count - 1) return false;
+  const covered = m.cardW - rowSpacing(p.count, slot, m);
+  return covered > m.cardW * COST_COVER_LIMIT;
+}
+
 function poseOf(p: Placement, slot: Rect, m: Metrics): Pose {
   const { cardW: CARD_W, cardH: CARD_H, slotPad: SLOT_PAD, rowGap: ROW_GAP } = m;
   const shape = ZONE_SHAPE[p.zone];
   if (shape === "row") {
-    const usable = slot.w - 2 * SLOT_PAD;
-    const spacing =
-      p.count <= 1 ? 0 : Math.min(CARD_W + ROW_GAP, (usable - CARD_W) / (p.count - 1));
+    const spacing = rowSpacing(p.count, slot, m);
     return {
       x: slot.x + SLOT_PAD + p.index * spacing,
       y: slot.y + SLOT_PAD,
@@ -104,6 +122,7 @@ export function CardLayer({
   paying,
   onPickCard,
   onPickReward,
+  onPickRoom,
   inspected,
   onInspect,
   debug,
@@ -172,10 +191,12 @@ export function CardLayer({
         const payingHere = hand ? payingFrom(hand) : null;
         const selected = p.kind === "card" && payingHere?.cardId === p.id;
         const chosen = p.kind === "card" && (payingHere?.chosen.includes(p.card.id) ?? false);
+        const revealedRoom = p.kind === "room" && p.zone === "revealed" && onPickRoom !== undefined;
         const clickable =
-          p.kind === "card" &&
-          ((hand !== null && canClick(hand, p.card)) ||
-            (offer !== null && onPickReward !== undefined && canChooseOffer(state, offer)));
+          revealedRoom ||
+          (p.kind === "card" &&
+            ((hand !== null && canClick(hand, p.card)) ||
+              (offer !== null && onPickReward !== undefined && canChooseOffer(state, offer))));
         const dimmed =
           p.kind === "card" && hand !== null && state.phase === "Play" && !state[hand].down
             ? payingHere
@@ -189,13 +210,14 @@ export function CardLayer({
           p.kind === "card" && p.card.rarity ? `rarity--${p.card.rarity.toLowerCase()}` : "",
           p.kind === "room" ? "sprite--room" : "",
           hand ? "sprite--hand" : "",
-          offer ? "sprite--float" : "",
+          offer || p.zone === "revealed" ? "sprite--float" : "",
           p.faceUp ? "" : "is-down",
           isMoving ? "is-moving" : "",
           selected ? "is-selected" : "",
           chosen ? "is-chosen" : "",
           dimmed && !selected ? "is-dimmed" : "",
           clickable ? "is-clickable" : "",
+          isCostCovered(p, slot, metrics) ? "is-cost-covered" : "",
         ]
           .filter(Boolean)
           .join(" ");
@@ -232,6 +254,31 @@ export function CardLayer({
           </div>
         );
 
+        if (clickable && p.kind === "room") {
+          const room = p.room;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              className={classes}
+              style={style}
+              data-zone={p.zone}
+              title={`Enter ${room.name}`}
+              onClick={() => {
+                /* Touch: the first tap reads the room, the second one enters it. */
+                if (touch && item && !isInspected(inspected, item)) {
+                  onInspect(item);
+                  return;
+                }
+                onPickRoom?.(room);
+              }}
+              {...hover}
+            >
+              <span className="sprite__pose">{inner}</span>
+            </button>
+          );
+        }
+
         if (clickable && p.kind === "card" && (hand || offer)) {
           const card = p.card;
           const title = offer
@@ -239,7 +286,7 @@ export function CardLayer({
             : payingHere
               ? payingHere.cardId === card.id
                 ? "Click again to cancel"
-                : `Exhaust ${card.name} to pay`
+                : `Discard ${card.name} to pay`
               : `Play ${card.name} (costs ${String(costOf(state, hand ?? "Red", card))})`;
           return (
             <button

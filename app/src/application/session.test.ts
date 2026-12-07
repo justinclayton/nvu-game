@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { FULL_CONTENT as CARD_CONTENT, card, pile, player, rig, room } from "@domain/__fixtures__/rig";
-import type { Command } from "@domain/types";
+import {
+  FULL_CONTENT as CARD_CONTENT,
+  OOMPH_3,
+  card,
+  pile,
+  player,
+  rig,
+  standIn,
+  room,
+} from "@domain/__fixtures__/rig";
+import { enterInShownOrder } from "@domain/queries";
 import {
   canUndo,
   createSession,
@@ -23,9 +32,13 @@ function mustSave(session: Session): SavedRun {
   return saved;
 }
 
-/** The command a session needs to get from a new run into the Play phase. */
-function throughATurn(): readonly Command[] {
-  return [{ type: "FLIP_ROOM" }];
+/** Take a new run into the Play phase: flip, then enter the first room revealed. */
+function throughTurnStart(session: Session): void {
+  session.getState().dispatch({ type: "FLIP_ROOM" });
+  const pending = session.getState().state.pending;
+  const first = pending?.kind === "ChooseRoom" ? pending.options[0] : undefined;
+  if (pending?.kind === "ChooseRoom" && first)
+    session.getState().dispatch(enterInShownOrder(pending, first.id));
 }
 
 describe("dispatch", () => {
@@ -67,7 +80,7 @@ describe("dispatch", () => {
 describe("undo", () => {
   it("cannot reach back past a command that revealed hidden information", () => {
     const session = newSession();
-    for (const command of throughATurn()) session.getState().dispatch(command);
+    throughTurnStart(session);
     // The flip drew both hands to 5, all in the one command — that is itself
     // the checkpoint, so there is nothing before it in this run to undo to.
     expect(canUndo(session.getState())).toBe(false);
@@ -76,7 +89,7 @@ describe("undo", () => {
 
   it("takes back a play, and the log with it", () => {
     const session = newSession();
-    for (const command of throughATurn()) session.getState().dispatch(command);
+    throughTurnStart(session);
     const beforePlay = session.getState();
 
     const red = beforePlay.state.Red;
@@ -106,37 +119,37 @@ describe("undo", () => {
 });
 
 describe("a \"you may draw\" question", () => {
-  const stimPack = () => {
+  const synergyLink = () => {
     const state = rig({
       phase: "Play",
       activeRoom: room("Security Turnstile"),
-      Red: player({ deck: pile("Shove", 3), hand: [card("Stim Pack")] }),
-      Gray: player({ deck: pile("Duck Under", 4) }),
+      Red: player({ deck: pile("Shove", 3) }),
+      Gray: player({ deck: pile("Duck Under", 4), hand: [card("Synergy Link"), card("Duck Under")] }),
     });
     const session = createSessionFrom(state);
-    const stim = state.Red.hand[0];
-    if (!stim) throw new Error("rig");
-    session.getState().dispatch({ type: "PLAY_CARD", character: "Red", cardId: stim.id, payWith: [] });
+    const [link, payment] = state.Gray.hand;
+    if (!link || !payment) throw new Error("rig");
+    session.getState().dispatch({ type: "PLAY_CARD", character: "Gray", cardId: link.id, payWith: [payment.id] });
     return session;
   };
 
   it("can be declined, and the decline can be taken back", () => {
-    const session = stimPack();
+    const session = synergyLink();
     const asked = session.getState().state;
     expect(asked.pending?.kind).toBe("ChooseDraw");
 
     session.getState().dispatch({ type: "CHOOSE_DRAW", character: null, count: 0 });
     expect(session.getState().state.pending).toBeNull();
-    expect(session.getState().state.Red.hand).toHaveLength(0);
+    expect(session.getState().state.Gray.hand).toHaveLength(0);
 
     expect(session.getState().undo()).toBe(true);
     expect(session.getState().state).toEqual(asked);
   });
 
   it("cannot be taken back once the card is drawn", () => {
-    const session = stimPack();
-    session.getState().dispatch({ type: "CHOOSE_DRAW", character: "Red", count: 1 });
-    expect(session.getState().state.Red.hand).toHaveLength(1);
+    const session = synergyLink();
+    session.getState().dispatch({ type: "CHOOSE_DRAW", character: "Gray", count: 1 });
+    expect(session.getState().state.Gray.hand).toHaveLength(1);
     expect(session.getState().undo()).toBe(false);
   });
 });
@@ -144,22 +157,23 @@ describe("a \"you may draw\" question", () => {
 describe("save and replay", () => {
   it("a run is its seed plus its command log", () => {
     const session = newSession();
-    for (const command of throughATurn()) session.getState().dispatch(command);
+    throughTurnStart(session);
     const saved = mustSave(session);
     expect(saved.seed).toBe(SEED);
-    expect(saved.commands).toEqual(throughATurn());
+    expect(saved.commands).toEqual(session.getState().commands);
+    expect(saved.commands.map((c) => c.type)).toEqual(["FLIP_ROOM", "CHOOSE_ROOM"]);
   });
 
   it("replays to exactly the same state", () => {
     const session = newSession();
-    for (const command of throughATurn()) session.getState().dispatch(command);
+    throughTurnStart(session);
     const loaded = loadSession(mustSave(session), content);
     expect(loaded.getState().state).toEqual(session.getState().state);
   });
 
   it("loads a saved run into a live session", () => {
     const session = newSession();
-    for (const command of throughATurn()) session.getState().dispatch(command);
+    throughTurnStart(session);
     const loaded = loadSession(mustSave(session), content);
     expect(loaded.getState().state).toEqual(session.getState().state);
     expect(loaded.getState().commands).toEqual(session.getState().commands);
@@ -197,7 +211,7 @@ describe("notes", () => {
 
   it("changes neither log, so a run replays the same with notes or without", () => {
     const session = newSession();
-    for (const command of throughATurn()) session.getState().dispatch(command);
+    throughTurnStart(session);
     const before = session.getState();
     session.getState().note("a thought");
     expect(session.getState().commands).toEqual(before.commands);
@@ -212,16 +226,16 @@ describe("notes", () => {
       rig({
         phase: "Play",
         activeRoom: room("Security Turnstile"),
-        Red: player({ deck: pile("Shove", 4), hand: [card("Pry Bar")] }),
+        Red: player({ deck: pile("Shove", 4), hand: [standIn(OOMPH_3)] }),
         Gray: player({ deck: pile("Duck Under", 4) }),
       }),
     );
-    const pryBar = session.getState().state.Red.hand[0];
-    if (!pryBar) throw new Error("rig");
+    const oomphCard = session.getState().state.Red.hand[0];
+    if (!oomphCard) throw new Error("rig");
     session.getState().dispatch({
       type: "PLAY_CARD",
       character: "Red",
-      cardId: pryBar.id,
+      cardId: oomphCard.id,
       payWith: [],
     });
     session.getState().note("that play should be easy to take back");

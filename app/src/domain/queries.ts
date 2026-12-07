@@ -5,16 +5,18 @@
  */
 
 import { behaviourOf, type HeldModifiers } from "./cards/behaviours";
-import { roomAllowsScrapForStats } from "./cards/rooms";
-import { HAND_CAP } from "./setup";
+import { DIM_HAND_CAP, HAND_CAP } from "./setup";
 import type {
   Card,
   CardId,
   Character,
+  Command,
   DomainEvent,
   GameState,
+  Pending,
   PlayedCard,
   Room,
+  RoomId,
   Stat,
   Threshold,
 } from "./types";
@@ -31,16 +33,14 @@ interface Modifiers {
   readonly costDelta: number;
   readonly ignoresExhaustX: boolean;
   readonly playedPowerDelta: number;
-  readonly stuffPowerDelta: number;
-  readonly drawTargetDelta: number;
+  readonly poolDelta: StatTotals;
 }
 
 const NO_MODIFIERS: Modifiers = {
   costDelta: 0,
   ignoresExhaustX: false,
   playedPowerDelta: 0,
-  stuffPowerDelta: 0,
-  drawTargetDelta: 0,
+  poolDelta: { oomph: 0, scramble: 0 },
 };
 
 const held = (card: Card): HeldModifiers | undefined => behaviourOf(card.name)?.whileHeld;
@@ -51,12 +51,15 @@ export function heldModifiers(state: GameState, c: Character): Modifiers {
   for (const card of playerOf(state, c).hand) {
     const h = held(card);
     if (!h) continue;
+    const delta = typeof h.poolDelta === "function" ? h.poolDelta(state) : h.poolDelta;
     m = {
       costDelta: m.costDelta + (h.costDelta ?? 0),
       ignoresExhaustX: m.ignoresExhaustX || (h.ignoresExhaustX ?? false),
       playedPowerDelta: m.playedPowerDelta + (h.playedPowerDelta ?? 0),
-      stuffPowerDelta: m.stuffPowerDelta + (h.stuffPowerDelta ?? 0),
-      drawTargetDelta: m.drawTargetDelta + (h.drawTargetDelta ?? 0),
+      poolDelta: {
+        oomph: m.poolDelta.oomph + (delta?.oomph ?? 0),
+        scramble: m.poolDelta.scramble + (delta?.scramble ?? 0),
+      },
     };
   }
   return m;
@@ -87,12 +90,9 @@ export function exhaustPreventedBy(state: GameState, c: Character): Card | null 
 export const handsShared = (state: GameState): boolean =>
   state.playZone.some((p) => inPlay(p.card)?.sharesHands === true);
 
-/**
- * Each Turn, Turn Start: draw up to 5. A "draw N fewer" `Holding:` line comes
- * off that target; copies stack, and the target never goes below 0.
- */
-export const drawTargetFor = (state: GameState, c: Character): number =>
-  Math.max(0, HAND_CAP - heldModifiers(state, c).drawTargetDelta);
+/** Each Turn, Turn Start, step 5: draw up to 5, or up to 4 under a Dim Active Room. */
+export const drawTargetFor = (state: GameState): number =>
+  state.activeRoom?.keywords.includes("Dim") ? DIM_HAND_CAP : HAND_CAP;
 
 /* ------------------------------------------------------------- the play zone */
 
@@ -118,11 +118,22 @@ export function contributionOf(state: GameState, played: PlayedCard): StatTotals
     ? behaviour.stats(state, owner, card)
     : { oomph: card.oomph, scramble: card.scramble };
   const m = heldModifiers(state, owner);
-  const stuffDelta = card.kind === "good_stuff" ? m.stuffPowerDelta : 0;
   return {
-    oomph: Math.max(0, base.oomph + m.playedPowerDelta + stuffDelta),
-    scramble: Math.max(0, base.scramble + stuffDelta),
+    oomph: Math.max(0, base.oomph + m.playedPowerDelta),
+    scramble: base.scramble,
   };
+}
+
+/** What the `Holding:` lines in both hands add to the shared pool. */
+function heldPoolDelta(state: GameState): StatTotals {
+  let oomph = 0;
+  let scramble = 0;
+  for (const c of CHARACTERS) {
+    const { poolDelta } = heldModifiers(state, c);
+    oomph += poolDelta.oomph;
+    scramble += poolDelta.scramble;
+  }
+  return { oomph, scramble };
 }
 
 /**
@@ -141,38 +152,27 @@ export function statPool(state: GameState, side?: Character): StatTotals {
     oomph += c.oomph;
     scramble += c.scramble;
   }
-  // System Feedback banks a loss and Bio-Hazard Containment Vault a gain
-  // against the shared pool, not either side's own display-only contribution.
+  // Red's and Gray's Stuff bank a gain against the shared pool, not either
+  // side's own display-only contribution.
   if (side) return { oomph, scramble };
+  const held = heldPoolDelta(state);
   return {
-    oomph: Math.max(0, oomph - state.thisTurn.poolPenalty.oomph + state.thisTurn.poolBonus.oomph),
-    scramble: Math.max(
-      0,
-      scramble - state.thisTurn.poolPenalty.scramble + state.thisTurn.poolBonus.scramble,
-    ),
+    oomph: Math.max(0, oomph + state.thisTurn.poolBonus.oomph + held.oomph),
+    scramble: Math.max(0, scramble + state.thisTurn.poolBonus.scramble + held.scramble),
   };
 }
 
-/** A card that says "ALL rooms require an additional N Scramble" is read from either hand. */
-function thresholdScrambleDelta(state: GameState): number {
-  let delta = 0;
-  for (const c of CHARACTERS) {
-    for (const card of playerOf(state, c).hand) {
-      delta += held(card)?.thresholdScrambleDelta ?? 0;
-    }
-  }
-  return delta;
-}
-
 /**
- * What a printed threshold actually asks of the pool right now: Panic (and
- * anything like it) only ever raises the Scramble side, whether a line
- * already carried one or not (cards.yaml, Panic).
+ * What one player played this turn: their side's total from `statPool`, plus
+ * any gain or loss a card of theirs banked. "The player who played the least
+ * Scramble" reads this; a stat never reads below zero.
  */
-export function thresholdRequirement(state: GameState, threshold: Threshold): StatTotals {
+export function playedStats(state: GameState, side: Character): StatTotals {
+  const own = statPool(state, side);
+  const banked = state.thisTurn.banked[side];
   return {
-    oomph: threshold.requires.oomph,
-    scramble: threshold.requires.scramble + thresholdScrambleDelta(state),
+    oomph: Math.max(0, own.oomph + banked.oomph),
+    scramble: Math.max(0, own.scramble + banked.scramble),
   };
 }
 
@@ -182,43 +182,21 @@ export function thresholdRequirement(state: GameState, threshold: Threshold): St
  */
 export function thresholdIsMet(state: GameState, threshold: Threshold): boolean {
   const pool = statPool(state);
-  const req = thresholdRequirement(state, threshold);
+  const req = threshold.requires;
   return pool.oomph >= req.oomph && pool.scramble >= req.scramble;
 }
 
-/** One stat line a threshold should show right now, whether printed or added by something held. */
+/** One stat line a threshold shows. */
 export interface ThresholdLine {
   readonly stat: Stat;
-  readonly effective: number;
-  readonly printed: number;
+  readonly required: number;
 }
 
-/** The printed stat lines of a threshold, with no state to weigh a held modifier against. */
-export function printedThresholdLines(threshold: Threshold): readonly ThresholdLine[] {
+/** The stat lines a threshold prints, in Oomph then Scramble order. */
+export function thresholdLines(threshold: Threshold): readonly ThresholdLine[] {
   const lines: ThresholdLine[] = [];
-  if (threshold.requires.oomph > 0) {
-    lines.push({ stat: "Oomph", effective: threshold.requires.oomph, printed: threshold.requires.oomph });
-  }
-  if (threshold.requires.scramble > 0) {
-    lines.push({ stat: "Scramble", effective: threshold.requires.scramble, printed: threshold.requires.scramble });
-  }
-  return lines;
-}
-
-/**
- * The stat lines a threshold should display right now — every stat it prints,
- * plus Scramble if something held adds it where none was printed (Panic
- * against an Oomph-only line).
- */
-export function thresholdLines(state: GameState, threshold: Threshold): readonly ThresholdLine[] {
-  const req = thresholdRequirement(state, threshold);
-  const lines: ThresholdLine[] = [];
-  if (threshold.requires.oomph > 0 || req.oomph > 0) {
-    lines.push({ stat: "Oomph", effective: req.oomph, printed: threshold.requires.oomph });
-  }
-  if (threshold.requires.scramble > 0 || req.scramble > 0) {
-    lines.push({ stat: "Scramble", effective: req.scramble, printed: threshold.requires.scramble });
-  }
+  if (threshold.requires.oomph > 0) lines.push({ stat: "Oomph", required: threshold.requires.oomph });
+  if (threshold.requires.scramble > 0) lines.push({ stat: "Scramble", required: threshold.requires.scramble });
   return lines;
 }
 
@@ -326,21 +304,29 @@ export function payOptions(state: GameState, c: Character, cardId: CardId): read
   return pool.filter((x) => x.kind !== "bad_stuff");
 }
 
+/**
+ * Lockstep (no player may play two cards in a row): whoever played the last
+ * card this turn cannot play until their partner does. Passing is unaffected,
+ * and the first card of the turn is open to either player.
+ */
+export function lockedOut(state: GameState, c: Character): boolean {
+  return (state.activeRoom?.keywords.includes("Lockstep") ?? false) && state.thisTurn.lastPlayer === c;
+}
+
+/** Cap: the most cards the play zone holds, both sides together. */
+export const CAP_LIMIT = 3;
+
+/** Cap (at most 3 cards in the play zone, both sides together): once it holds that many, no one plays. */
+export function capReached(state: GameState): boolean {
+  return (state.activeRoom?.keywords.includes("Cap") ?? false) && state.playZone.length >= CAP_LIMIT;
+}
+
 /** The cards this character could play right now, cost and all. */
 export function playableCards(state: GameState, c: Character): readonly Card[] {
   if (state.phase !== "Play" || state.pending !== null) return [];
   const p = playerOf(state, c);
-  if (p.down) return [];
+  if (p.down || lockedOut(state, c) || capReached(state)) return [];
   return p.hand.filter((card) => payOptions(state, c, card.id).length >= costOf(state, c, card));
-}
-
-/** This character's Good Stuff cards eligible for `SCRAP_FOR_STATS` right now — only while the active room's own text allows it (e.g. Bio-Hazard Containment Vault). */
-export function scrapForStatsCards(state: GameState, c: Character): readonly Card[] {
-  if (state.phase !== "Play" || state.pending !== null) return [];
-  if (!state.activeRoom || !roomAllowsScrapForStats(state.activeRoom)) return [];
-  const p = playerOf(state, c);
-  if (p.down) return [];
-  return p.hand.filter((card) => card.kind === "good_stuff");
 }
 
 /** Every non-Stuff card this character owns, across deck, hand and discard pile. */
@@ -349,10 +335,31 @@ export function ownedPlayerCards(state: GameState, c: Character): readonly Card[
   return [...p.deck, ...p.hand, ...p.discard].filter((x) => x.kind === "player");
 }
 
+/* ------------------------------------------------------------ room choice */
+
+export type ChooseRoomPending = Extract<Pending, { kind: "ChooseRoom" }>;
+
+/**
+ * The revealed rooms the players may enter. Ambush ("When revealed, you must
+ * enter this room") takes the choice away: with one Ambush room revealed it is
+ * the only entry, and with more, the players pick among them.
+ */
+export function enterableRooms(pending: ChooseRoomPending): readonly Room[] {
+  const ambush = pending.options.filter((r) => r.keywords.includes("Ambush"));
+  return ambush.length > 0 ? ambush : pending.options;
+}
+
+/** Enter `roomId`, putting the other revealed rooms on the bottom in the order they were revealed. */
+export function enterInShownOrder(pending: ChooseRoomPending, roomId: RoomId): Command {
+  const bottom = pending.options.filter((r) => r.id !== roomId).map((r) => r.id);
+  return { type: "CHOOSE_ROOM", roomId, bottom };
+}
+
 /* -------------------------------------------------------------------- undo */
 
 const REVEALING: ReadonlySet<DomainEvent["type"]> = new Set([
   "FLOOR_BUILT",
+  "ROOMS_REVEALED",
   "ROOM_FLIPPED",
   "CARD_DRAWN",
   "CARD_EXHAUSTED",

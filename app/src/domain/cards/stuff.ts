@@ -392,6 +392,10 @@ export const STUFF: Registry = {
     },
   },
 
+  "Power Glove": { whileHeld: { poolDelta: { oomph: 3, scramble: 0 } } },
+
+  "Springy Boots": { whileHeld: { poolDelta: { oomph: 0, scramble: 3 } } },
+
   "Electric Surge Suit": {
     whileHeld: { poolDelta: { oomph: 3, scramble: 3 } },
     onTurnStart(state, ctx) {

@@ -1227,6 +1227,30 @@ describe("Panic — 'Holding: -2 Scramble.'", () => {
   });
 });
 
+describe("Power Glove and Springy Boots — 'Holding: +3 Oomph.' / 'Holding: +3 Scramble.'", () => {
+  it("add their stat to the pool while held, per copy", () => {
+    const state = playing({
+      Red: player({ hand: [card("Power Glove"), card("Springy Boots")] }),
+      Gray: player({ hand: [card("Power Glove")] }),
+    });
+    expect(statPool(state)).toEqual({ oomph: 6, scramble: 3 });
+  });
+
+  it("add only the printed stat once played, with no held bonus left", () => {
+    const state = playing({
+      Red: player({ hand: [card("Power Glove"), card("Springy Boots")] }),
+    });
+    const glove = play(state, [
+      { type: "PLAY_CARD", character: "Red", cardId: handCard(state, "Red", "Power Glove").id, payWith: [] },
+    ]).state;
+    expect(statPool(glove)).toEqual({ oomph: 3, scramble: 3 });
+    const both = play(glove, [
+      { type: "PLAY_CARD", character: "Red", cardId: handCard(glove, "Red", "Springy Boots").id, payWith: [] },
+    ]).state;
+    expect(statPool(both)).toEqual({ oomph: 3, scramble: 3 });
+  });
+});
+
 describe("Electric Surge Suit — 'Holding: +3 Oomph and +3 Scramble. Start of Turn: Exhaust 1.'", () => {
   it("adds 3 Oomph and 3 Scramble to the pool while held, per copy", () => {
     const state = playing({

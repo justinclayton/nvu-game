@@ -11,10 +11,10 @@
  * and no server.
  */
 var NVU_CARDS = {
-  meta: {"version":"C69","updated":"2026-10-03"},
+  meta: {"version":"C70","updated":"2026-10-03"},
   rulesVersion: "R43",
-  cardsVersion: "C69",
-  cardListId: "f436e0fcc082",
+  cardsVersion: "C70",
+  cardListId: "7c7d30b70cd7",
   cards: [
     {"name":"Shove","set":"official","kind":"player","owner":"Red","starter":true,"cost":1,"oomph":2,"flavor":"'Oomph!', he shouted.","count":4},
     {"name":"Charge","set":"official","kind":"player","owner":"Red","starter":true,"cost":2,"oomph":4,"flavor":"I am bolder, so I lower my shoulder.","count":4},
@@ -112,7 +112,7 @@ var NVU_CARDS = {
     {"name":"The Authorities","set":"proposed","kind":"room","tier":5,"flavor":"If you haven't learned to work together by now, the only other choice is to throw the other one under the bus.","challenges":[{"thresholds":[{"stat":"Oomph","value":15,"outcome":"Red Levels Up. Gray gets Bad Stuff."},{"stat":"Scramble","value":15,"outcome":"Gray Levels Up. Red gets Bad Stuff"}]},{"thresholds":[{"stats":{"Oomph":15,"Scramble":15},"outcome":"Both players get 2 Good Stuff"}]}],"flee":"Both players Exhaust 2.","text":"Relentless (If you Flee, this room goes on top of the Floor deck)"},
     {"name":"The Iron Sentinel","set":"proposed","kind":"stairwell","tier":3,"flavor":"The massive titan guarding the doorway to the upper tower.","challenges":[{"thresholds":[{"stats":{"Oomph":10,"Scramble":10},"outcome":"Ascend, and both players Level Up."}]},{"thresholds":[{"stat":"Oomph","value":18,"outcome":"Ascend; both players Level Up, but both players Exhaust 3."}]}],"flee":"Both players Exhaust 4, and both players get Bad Stuff.","count":1},
     {"name":"The Supreme Commander","set":"proposed","kind":"stairwell","tier":null,"flavor":"The central nexus at the apex of Pyramid Tower. It radiates crackling energy.","challenges":[{"thresholds":[{"stats":{"Oomph":30,"Scramble":30},"outcome":"You Win!"}]}],"flee":"Both players Exhaust 5.","text":"Relentless."},
-    {"name":"Sexy Blob","set":"proposed","kind":"stairwell","tier":4,"challenges":[{"thresholds":[{"stat":"Oomph","value":20,"outcome":"Both players get Good Stuff. Both players get Good Stuff. Ascend."}]},{"thresholds":[{"stat":"Scramble","value":20,"outcome":"Both players Level Up. Both players Level Up. Ascend."}]}],"flee":"Both players Exhaust 2, and both players get Bad Stuff.","text":"Ambush. Relentless."},
+    {"name":"Sexy Blob","set":"proposed","kind":"stairwell","tier":4,"challenges":[{"thresholds":[{"stat":"Oomph","value":20,"outcome":"Both players get Good Stuff. Both players get Good Stuff. Ascend."}]},{"thresholds":[{"stat":"Scramble","value":20,"outcome":"Both players Level Up. Both players Level Up. Ascend."}]}],"flee":"Both players Exhaust 2, and both players get Bad Stuff.","text":"Relentless."},
     {"name":"Comrade Black","set":"proposed","kind":"stairwell","tier":5,"flavor":"I'm not the traitor, you're the traitor","challenges":[{"thresholds":[{"stats":{"Oomph":25,"Scramble":16},"outcome":"Both players Level Up. Both players may Scrap a card from their hand or discard pile. Ascend."}]}],"flee":"Both players Exhaust 1, and both players get Bad Stuff.","text":"Heavy (Whenever you play a card, Exhaust 1 from the top of your deck.)"}
   ]
 };

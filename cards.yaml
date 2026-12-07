@@ -31,7 +31,7 @@
 #   flee    string               room and stairwell only: the printed Flee line
 
 meta:
-  version: C69
+  version: C70
   updated: 2026-10-03
 
 cards:
@@ -1198,7 +1198,7 @@ cards:
     set: proposed
     kind: stairwell
     tier: 4
-    text: "Ambush. Relentless."
+    text: "Relentless."
     challenges:
       - thresholds:
           - stat: Oomph

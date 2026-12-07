@@ -33,7 +33,7 @@ interface Modifiers {
   readonly costDelta: number;
   readonly ignoresExhaustX: boolean;
   readonly playedPowerDelta: number;
-  readonly stuffPowerDelta: number;
+  readonly poolDelta: StatTotals;
   readonly drawTargetDelta: number;
 }
 
@@ -41,7 +41,7 @@ const NO_MODIFIERS: Modifiers = {
   costDelta: 0,
   ignoresExhaustX: false,
   playedPowerDelta: 0,
-  stuffPowerDelta: 0,
+  poolDelta: { oomph: 0, scramble: 0 },
   drawTargetDelta: 0,
 };
 
@@ -57,7 +57,10 @@ export function heldModifiers(state: GameState, c: Character): Modifiers {
       costDelta: m.costDelta + (h.costDelta ?? 0),
       ignoresExhaustX: m.ignoresExhaustX || (h.ignoresExhaustX ?? false),
       playedPowerDelta: m.playedPowerDelta + (h.playedPowerDelta ?? 0),
-      stuffPowerDelta: m.stuffPowerDelta + (h.stuffPowerDelta ?? 0),
+      poolDelta: {
+        oomph: m.poolDelta.oomph + (h.poolDelta?.oomph ?? 0),
+        scramble: m.poolDelta.scramble + (h.poolDelta?.scramble ?? 0),
+      },
       drawTargetDelta: m.drawTargetDelta + (h.drawTargetDelta ?? 0),
     };
   }
@@ -125,11 +128,22 @@ export function contributionOf(state: GameState, played: PlayedCard): StatTotals
     ? behaviour.stats(state, owner, card)
     : { oomph: card.oomph, scramble: card.scramble };
   const m = heldModifiers(state, owner);
-  const stuffDelta = card.kind === "good_stuff" ? m.stuffPowerDelta : 0;
   return {
-    oomph: Math.max(0, base.oomph + m.playedPowerDelta + stuffDelta),
-    scramble: Math.max(0, base.scramble + stuffDelta),
+    oomph: Math.max(0, base.oomph + m.playedPowerDelta),
+    scramble: base.scramble,
   };
+}
+
+/** What the `Holding:` lines in both hands add to the shared pool. */
+function heldPoolDelta(state: GameState): StatTotals {
+  let oomph = 0;
+  let scramble = 0;
+  for (const c of CHARACTERS) {
+    const { poolDelta } = heldModifiers(state, c);
+    oomph += poolDelta.oomph;
+    scramble += poolDelta.scramble;
+  }
+  return { oomph, scramble };
 }
 
 /**
@@ -151,11 +165,12 @@ export function statPool(state: GameState, side?: Character): StatTotals {
   // System Feedback banks a loss and Red's and Gray's Stuff a gain
   // against the shared pool, not either side's own display-only contribution.
   if (side) return { oomph, scramble };
+  const held = heldPoolDelta(state);
   return {
-    oomph: Math.max(0, oomph - state.thisTurn.poolPenalty.oomph + state.thisTurn.poolBonus.oomph),
+    oomph: Math.max(0, oomph - state.thisTurn.poolPenalty.oomph + state.thisTurn.poolBonus.oomph + held.oomph),
     scramble: Math.max(
       0,
-      scramble - state.thisTurn.poolPenalty.scramble + state.thisTurn.poolBonus.scramble,
+      scramble - state.thisTurn.poolPenalty.scramble + state.thisTurn.poolBonus.scramble + held.scramble,
     ),
   };
 }
@@ -174,72 +189,27 @@ export function playedStats(state: GameState, side: Character): StatTotals {
   };
 }
 
-/** A card that says "ALL rooms require an additional N Scramble" is read from either hand. */
-function thresholdScrambleDelta(state: GameState): number {
-  let delta = 0;
-  for (const c of CHARACTERS) {
-    for (const card of playerOf(state, c).hand) {
-      delta += held(card)?.thresholdScrambleDelta ?? 0;
-    }
-  }
-  return delta;
-}
-
-/**
- * What a printed threshold actually asks of the pool right now: Panic (and
- * anything like it) only ever raises the Scramble side, whether a line
- * already carried one or not (cards.yaml, Panic).
- */
-export function thresholdRequirement(state: GameState, threshold: Threshold): StatTotals {
-  return {
-    oomph: threshold.requires.oomph,
-    scramble: threshold.requires.scramble + thresholdScrambleDelta(state),
-  };
-}
-
 /**
  * Is this line's threshold met? A threshold that prints both stats is met
  * only when the pool meets or exceeds both (rulebook.md).
  */
 export function thresholdIsMet(state: GameState, threshold: Threshold): boolean {
   const pool = statPool(state);
-  const req = thresholdRequirement(state, threshold);
+  const req = threshold.requires;
   return pool.oomph >= req.oomph && pool.scramble >= req.scramble;
 }
 
-/** One stat line a threshold should show right now, whether printed or added by something held. */
+/** One stat line a threshold shows. */
 export interface ThresholdLine {
   readonly stat: Stat;
-  readonly effective: number;
-  readonly printed: number;
+  readonly required: number;
 }
 
-/** The printed stat lines of a threshold, with no state to weigh a held modifier against. */
-export function printedThresholdLines(threshold: Threshold): readonly ThresholdLine[] {
+/** The stat lines a threshold prints, in Oomph then Scramble order. */
+export function thresholdLines(threshold: Threshold): readonly ThresholdLine[] {
   const lines: ThresholdLine[] = [];
-  if (threshold.requires.oomph > 0) {
-    lines.push({ stat: "Oomph", effective: threshold.requires.oomph, printed: threshold.requires.oomph });
-  }
-  if (threshold.requires.scramble > 0) {
-    lines.push({ stat: "Scramble", effective: threshold.requires.scramble, printed: threshold.requires.scramble });
-  }
-  return lines;
-}
-
-/**
- * The stat lines a threshold should display right now — every stat it prints,
- * plus Scramble if something held adds it where none was printed (Panic
- * against an Oomph-only line).
- */
-export function thresholdLines(state: GameState, threshold: Threshold): readonly ThresholdLine[] {
-  const req = thresholdRequirement(state, threshold);
-  const lines: ThresholdLine[] = [];
-  if (threshold.requires.oomph > 0 || req.oomph > 0) {
-    lines.push({ stat: "Oomph", effective: req.oomph, printed: threshold.requires.oomph });
-  }
-  if (threshold.requires.scramble > 0 || req.scramble > 0) {
-    lines.push({ stat: "Scramble", effective: req.scramble, printed: threshold.requires.scramble });
-  }
+  if (threshold.requires.oomph > 0) lines.push({ stat: "Oomph", required: threshold.requires.oomph });
+  if (threshold.requires.scramble > 0) lines.push({ stat: "Scramble", required: threshold.requires.scramble });
   return lines;
 }
 

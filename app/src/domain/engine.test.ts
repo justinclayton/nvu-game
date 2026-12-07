@@ -1306,9 +1306,7 @@ describe("Room kinds: Room and Stairwell", () => {
           hand: [card("Overdrive"), card("Overdrive"), card("Overdrive"), standIn(OOMPH_3)],
           ...over.Red,
         }),
-        // Rust, not Panic: a held Panic would itself raise the very
-        // threshold this rig means to meet.
-        Gray: player({ deck: pile("Duck Under", 5), hand: [card("Rust")], ...over.Gray }),
+        Gray: player({ deck: pile("Duck Under", 5), hand: [card("Torn Seal")], ...over.Gray }),
       });
 
     const meetIt = (state: GameState) => {
@@ -1333,15 +1331,15 @@ describe("Room kinds: Room and Stairwell", () => {
       if (!rust) throw new Error("rig");
       const { state: next, events: after } = must(asked, { type: "CHOOSE_CARDS", cardIds: [rust.id] });
       expect(eventTypes(after)).toContain("CARD_SCRAPPED");
-      expect(next.Gray.hand.some((c) => c.name === "Rust")).toBe(false);
-      expect(next.scrapyard.some((c) => c.name === "Rust")).toBe(true);
+      expect(next.Gray.hand.some((c) => c.name === "Torn Seal")).toBe(false);
+      expect(next.scrapyard.some((c) => c.name === "Torn Seal")).toBe(true);
     });
 
     it("or decline, keeping the card", () => {
       const { state: asked } = meetIt(meetsScrapLine());
       const { state: next, events } = must(asked, { type: "CHOOSE_CARDS", cardIds: [] });
       expect(eventTypes(events)).not.toContain("CARD_SCRAPPED");
-      expect(next.Gray.hand.some((c) => c.name === "Rust")).toBe(true);
+      expect(next.Gray.hand.some((c) => c.name === "Torn Seal")).toBe(true);
     });
 
     it("offers a card from the discard pile as well as the hand, Red first and then Gray", () => {
@@ -1360,7 +1358,7 @@ describe("Room kinds: Room and Stairwell", () => {
       const grayOffer = askedGray.pending;
       if (grayOffer?.kind !== "ChooseCards") throw new Error("expected a Scrap offer");
       expect(grayOffer.character).toBe("Gray");
-      expect(grayOffer.options.map((c) => c.name).sort()).toEqual(["Duck Under", "Rust"]);
+      expect(grayOffer.options.map((c) => c.name).sort()).toEqual(["Duck Under", "Torn Seal"]);
     });
 
     it("resolves as declined with no prompt when neither player holds a card to Scrap", () => {
@@ -1401,7 +1399,7 @@ describe("Room kinds: Room and Stairwell", () => {
           deck: pile("Shove", 5),
           hand: [...standInPile(OOMPH_3, 3), ...standInPile(SCRAMBLE_3, 3)],
         }),
-        Gray: player({ deck: pile("Duck Under", 5), hand: [card("Rust")] }),
+        Gray: player({ deck: pile("Duck Under", 5), hand: [card("Torn Seal")] }),
         pools: { Red: pile("Fast Follow", 3), Gray: pile("Quick Vault", 3), goodStuff: [], badStuff: [] },
       });
 
@@ -1661,7 +1659,7 @@ describe("Rules 0.2.5: Good Stuff and card rewards come as a spread of 3", () =>
         phase: "Play",
         activeRoom: levelUpRoom(who),
         Red: player({ deck: pile("Shove", 5), hand: [standIn(OOMPH_3), card("Shove")], discard: [card("Charge")] }),
-        Gray: player({ deck: pile("Duck Under", 5), hand: [card("Rust")], discard: [] }),
+        Gray: player({ deck: pile("Duck Under", 5), hand: [card("Torn Seal")], discard: [] }),
         pools: { Red: pile("Fast Follow", 4), Gray: pile("Quick Vault", 3), goodStuff: [], badStuff: [] },
         ...over,
       });

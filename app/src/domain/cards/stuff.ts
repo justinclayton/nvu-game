@@ -337,7 +337,7 @@ export const STUFF: Registry = {
   },
 
   Rust: {
-    whileHeld: { stuffPowerDelta: -1 },
+    whileHeld: { poolDelta: { oomph: -1, scramble: -1 } },
   },
 
   /* The holder's own choice, from every OTHER card in hand — Spore Cloud
@@ -370,7 +370,7 @@ export const STUFF: Registry = {
   "Torn Seal": {},
 
   Panic: {
-    whileHeld: { thresholdScrambleDelta: 2 },
+    whileHeld: { poolDelta: { oomph: 0, scramble: -2 } },
     exhaustX: 2,
   },
 
@@ -382,6 +382,19 @@ export const STUFF: Registry = {
       if (ctx.zone !== "hand") return nothing(state);
       if (event.type !== "CARD_DRAWN" || event.turnStart) return nothing(state);
       if (event.character !== other(ctx.character)) return nothing(state);
+      const events: DomainEvent[] = [];
+      const stoppedBy = exhaustXPreventedBy(state, ctx.character);
+      if (stoppedBy) {
+        events.push({ type: "EXHAUST_PREVENTED", character: ctx.character, amount: 1, by: stoppedBy });
+        return done(state, events);
+      }
+      return done(oweExhaust(state, ctx.character, 1, ctx.card.name, false), events);
+    },
+  },
+
+  "Electric Surge Suit": {
+    whileHeld: { poolDelta: { oomph: 3, scramble: 3 } },
+    onTurnStart(state, ctx) {
       const events: DomainEvent[] = [];
       const stoppedBy = exhaustXPreventedBy(state, ctx.character);
       if (stoppedBy) {

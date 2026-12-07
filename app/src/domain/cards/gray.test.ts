@@ -405,15 +405,15 @@ describe("One Man's Junk — '+5 Oomph and +5 Scramble for each Bad Stuff in pla
 
   it("adds 5 and 5 for each Bad Stuff in Gray's hand", () => {
     expect(statPool(playJunk([card("Torn Seal")]))).toEqual({ oomph: 5, scramble: 5 });
-    expect(statPool(playJunk([card("Torn Seal"), card("Rust")]))).toEqual({ oomph: 10, scramble: 10 });
+    expect(statPool(playJunk([card("Torn Seal"), card("Torn Seal")]))).toEqual({ oomph: 10, scramble: 10 });
   });
 
   it("adds 5 and 5 for each Bad Stuff in Red's hand", () => {
-    expect(statPool(playJunk([], [card("Torn Seal"), card("Rust")]))).toEqual({ oomph: 10, scramble: 10 });
+    expect(statPool(playJunk([], [card("Torn Seal"), card("Torn Seal")]))).toEqual({ oomph: 10, scramble: 10 });
   });
 
   it("counts both hands together", () => {
-    expect(statPool(playJunk([card("Torn Seal")], [card("Rust")]))).toEqual({ oomph: 10, scramble: 10 });
+    expect(statPool(playJunk([card("Torn Seal")], [card("Torn Seal")]))).toEqual({ oomph: 10, scramble: 10 });
   });
 });
 

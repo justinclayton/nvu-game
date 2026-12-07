@@ -2,7 +2,7 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
 import { execute } from "../engine";
-import { contributionOf, costOf, playedBy, statPool, thresholdIsMet, thresholdRequirement } from "../queries";
+import { contributionOf, costOf, playedBy, statPool, thresholdLines } from "../queries";
 import {
   card,
   drawing,
@@ -1072,46 +1072,36 @@ describe("Faceful Of Slime — 'Holding: During the Draw step, draw 1 fewer card
   });
 });
 
-describe("Rust — 'Holding: Stuff cards you play have -1 Oomph and -1 Scramble'", () => {
-  it("takes 1 off both of a Stuff card's stats, and leaves other cards alone", () => {
+describe("Rust — 'While this is in your hand, -1 Oomph and -1 Scramble.'", () => {
+  it("takes 1 Oomph and 1 Scramble off the pool, floored at 0, and leaves played cards alone", () => {
     const state = playing({
-      Red: player({
-        deck: pile("Shove", 3),
-        hand: [card("Rust"), standIn(SCRAMBLE_3), card("Shove"), card("Shove")],
-      }),
+      Red: player({ deck: pile("Shove", 3), hand: [card("Rust")] }),
+      playZone: [{ owner: "Red", card: card("Shove") }],
     });
-    const r = ids(state, "Red");
-    const withStuff = must(state, free("Red", r[1] as CardId));
-    // a Scramble 3 stand-in is Scramble 3, less 1 while the Rust is held.
-    expect(statPool(withStuff.state)).toEqual({ oomph: 0, scramble: 2 });
-
-    const [toPlay, toPay] = withStuff.state.Red.hand.filter((c) => c.name === "Shove");
-    if (!toPlay || !toPay) throw new Error("Red is not holding two Shoves");
-    const withCard = must(withStuff.state, {
-      type: "PLAY_CARD",
-      character: "Red",
-      cardId: toPlay.id,
-      payWith: [toPay.id],
-    });
-    // Shove is Oomph 2 and is not Stuff.
-    expect(statPool(withCard.state)).toEqual({ oomph: 2, scramble: 2 });
+    expect(contributionOf(state, { owner: "Red", card: standIn(SCRAMBLE_3) })).toEqual({ oomph: 0, scramble: 3 });
+    expect(statPool(state)).toEqual({ oomph: 1, scramble: 0 });
   });
 
-  it("floors a Stuff card's stats at zero rather than going negative", () => {
+  it("counts each copy, from either hand", () => {
     const state = playing({
-      Red: player({
-        deck: pile("Shove", 3),
-        hand: [card("Rust"), standIn(OOMPH_3), standIn(SCRAMBLE_3)],
-      }),
+      Red: player({ hand: [card("Rust")] }),
+      Gray: player({ hand: [card("Rust")] }),
+      playZone: [
+        { owner: "Red", card: card("Shove") },
+        { owner: "Gray", card: standIn(SCRAMBLE_3) },
+      ],
     });
-    const r = ids(state, "Red");
-    // an Oomph 3 stand-in (Oomph 3, Scramble 0) and a Scramble 3 stand-in (Oomph 0, Scramble 3)
-    // each have one stat Rust's -1 would drive negative if not floored.
-    const withPryBar = must(state, free("Red", r[1] as CardId));
-    expect(statPool(withPryBar.state)).toEqual({ oomph: 2, scramble: 0 });
+    expect(statPool(state)).toEqual({ oomph: 0, scramble: 1 });
+  });
 
-    const withBoth = must(withPryBar.state, free("Red", r[2] as CardId));
-    expect(statPool(withBoth.state)).toEqual({ oomph: 2, scramble: 2 });
+  it("stops once it leaves the hand", () => {
+    const state = playing({
+      Red: player({ deck: pile("Shove", 3), hand: [card("Rust"), card("Shove")] }),
+      playZone: [{ owner: "Gray", card: card("Shove") }],
+    });
+    expect(statPool(state)).toEqual({ oomph: 1, scramble: 0 });
+    const withoutRust = { ...state, Red: { ...state.Red, hand: state.Red.hand.filter((c) => c.name !== "Rust") } };
+    expect(statPool(withoutRust)).toEqual({ oomph: 2, scramble: 0 });
   });
 });
 
@@ -1183,87 +1173,40 @@ describe("Spore Cloud — 'Holding: At Cleanup, discard cards other than this on
   });
 });
 
-describe("Panic — 'Holding: every room threshold requires +2 Scramble to be met'", () => {
-  it("raises every Scramble threshold while it is held, in either hand", () => {
+describe("Panic — 'Holding: -2 Scramble.'", () => {
+  it("takes 2 Scramble off the pool, floored at 0, and nothing off Oomph", () => {
     const state = playing({
-      activeRoom: room("The Sentry Drone"),
-      Gray: player({ deck: pile("Duck Under", 4), hand: [card("Panic")] }),
-    });
-    // Challenge 1: Scramble 8.
-    const line = state.activeRoom?.challenges[1]?.thresholds[0];
-    if (!line) throw new Error("rig");
-    expect(line.requires).toEqual({ oomph: 0, scramble: 8 });
-    expect(thresholdRequirement(state, line)).toEqual({ oomph: 0, scramble: 10 });
-  });
-
-  it("adds a Scramble 2 requirement to an Oomph-only line", () => {
-    const state = playing({
-      activeRoom: room("The Sentry Drone"),
-      Gray: player({ deck: pile("Duck Under", 4), hand: [card("Panic")] }),
-    });
-    // Challenge 0: Oomph 8, no printed Scramble.
-    const line = state.activeRoom?.challenges[0]?.thresholds[0];
-    if (!line) throw new Error("rig");
-    expect(line.requires).toEqual({ oomph: 8, scramble: 0 });
-    expect(thresholdRequirement(state, line)).toEqual({ oomph: 8, scramble: 2 });
-  });
-
-  it("adds to a dual threshold's own printed Scramble, not a second floor", () => {
-    const state = playing({
-      activeRoom: room("Puzzle Room"),
-      Gray: player({ deck: pile("Duck Under", 4), hand: [card("Panic")] }),
-    });
-    // Challenge 0: Oomph 3 and Scramble 5 together.
-    const line = state.activeRoom?.challenges[0]?.thresholds[0];
-    if (!line) throw new Error("rig");
-    expect(line.requires).toEqual({ oomph: 3, scramble: 5 });
-    expect(thresholdRequirement(state, line)).toEqual({ oomph: 3, scramble: 7 });
-  });
-
-  it("stacks: two Panics push the Scramble floor to 4", () => {
-    const state = playing({
-      activeRoom: room("The Sentry Drone"),
-      Red: player({ hand: [card("Panic")] }),
-      Gray: player({ deck: pile("Duck Under", 4), hand: [card("Panic")] }),
-    });
-    const line = state.activeRoom?.challenges[0]?.thresholds[0];
-    if (!line) throw new Error("rig");
-    expect(thresholdRequirement(state, line)).toEqual({ oomph: 8, scramble: 4 });
-  });
-
-  it("blocks an Oomph line from clearing on Oomph alone while Panic is held", () => {
-    const state = playing({
-      activeRoom: room("The Sentry Drone"),
       Gray: player({ hand: [card("Panic")] }),
       playZone: [
         { owner: "Red", card: card("Charge") },
-        { owner: "Red", card: card("Charge") },
+        { owner: "Gray", card: standIn(SCRAMBLE_3) },
       ],
     });
-    const line = state.activeRoom?.challenges[0]?.thresholds[0];
-    if (!line) throw new Error("rig");
-    expect(statPool(state).oomph).toBeGreaterThanOrEqual(line.requires.oomph);
-    expect(thresholdIsMet(state, line)).toBe(false);
-
-    const withScramble = {
-      ...state,
-      playZone: [...state.playZone, { owner: "Gray" as const, card: card("Duck Under") }],
-    };
-    expect(thresholdIsMet(withScramble, line)).toBe(true);
+    expect(statPool(state)).toEqual({ oomph: 4, scramble: 1 });
+    const bare = { ...state, Gray: { ...state.Gray, hand: [] } };
+    expect(statPool(bare)).toEqual({ oomph: 4, scramble: 3 });
+    const none = { ...state, playZone: [] };
+    expect(statPool(none)).toEqual({ oomph: 0, scramble: 0 });
   });
 
-  it("leaves an Oomph line unaffected with no Panic held", () => {
+  it("stacks: two Panics take 4 Scramble", () => {
+    const state = playing({
+      Red: player({ hand: [card("Panic")] }),
+      Gray: player({ hand: [card("Panic")] }),
+      playZone: [{ owner: "Gray", card: standIn(SCRAMBLE_3) }, { owner: "Red", card: standIn(SCRAMBLE_3) }],
+    });
+    expect(statPool(state)).toEqual({ oomph: 0, scramble: 2 });
+  });
+
+  it("does not change what a threshold asks", () => {
     const state = playing({
       activeRoom: room("The Sentry Drone"),
-      playZone: [
-        { owner: "Red", card: card("Charge") },
-        { owner: "Red", card: card("Charge") },
-      ],
+      Gray: player({ hand: [card("Panic")] }),
     });
-    const line = state.activeRoom?.challenges[0]?.thresholds[0];
+    const line = state.activeRoom?.challenges[1]?.thresholds[0];
     if (!line) throw new Error("rig");
-    expect(thresholdRequirement(state, line)).toEqual({ oomph: 8, scramble: 0 });
-    expect(thresholdIsMet(state, line)).toBe(true);
+    expect(line.requires).toEqual({ oomph: 0, scramble: 8 });
+    expect(thresholdLines(line)).toEqual([{ stat: "Scramble", required: 8 }]);
   });
 
   it("Exhausts 2 when it is played", () => {
@@ -1281,6 +1224,50 @@ describe("Panic — 'Holding: every room threshold requires +2 Scramble to be me
     ]);
     expect(next.Red.deck).toHaveLength(2);
     expect(next.Red.exhaust).toHaveLength(2);
+  });
+});
+
+describe("Electric Surge Suit — 'Holding: +3 Oomph and +3 Scramble. Start of Turn: Exhaust 1.'", () => {
+  it("adds 3 Oomph and 3 Scramble to the pool while held, per copy", () => {
+    const state = playing({
+      Red: player({ hand: [card("Electric Surge Suit")] }),
+      Gray: player({ hand: [card("Electric Surge Suit")] }),
+    });
+    expect(statPool(state)).toEqual({ oomph: 6, scramble: 6 });
+    const one = { ...state, Gray: { ...state.Gray, hand: [] } };
+    expect(statPool(one)).toEqual({ oomph: 3, scramble: 3 });
+  });
+
+  it("stacks with a Rust and a Panic in the other hand", () => {
+    const state = playing({
+      Red: player({ hand: [card("Electric Surge Suit")] }),
+      Gray: player({ hand: [card("Rust"), card("Panic")] }),
+    });
+    expect(statPool(state)).toEqual({ oomph: 2, scramble: 0 });
+  });
+
+  it("stops once it leaves the hand", () => {
+    const state = playing({
+      Red: player({ deck: pile("Shove", 3), hand: [card("Electric Surge Suit")] }),
+    });
+    expect(statPool(state)).toEqual({ oomph: 3, scramble: 3 });
+    const { state: next } = must(state, free("Red", handCard(state, "Red", "Electric Surge Suit").id));
+    expect(statPool(next)).toEqual({ oomph: 0, scramble: 0 });
+  });
+
+  it("Exhausts 1 at the holder's Turn Start, before the rooms are revealed", () => {
+    const state = rig({
+      phase: "Turn Start",
+      floorDeck: [room("Security Turnstile")],
+      Red: player({ deck: pile("Shove", 6), hand: [card("Electric Surge Suit")] }),
+      Gray: player({ deck: pile("Duck Under", 6) }),
+    });
+    const { state: next, events } = exhaustFromDeck(must(state, { type: "FLIP_ROOM" }));
+    expect(next.Red.exhaust).toHaveLength(1);
+    const types = eventTypes(events);
+    expect(types.indexOf("CARD_EXHAUSTED")).toBeLessThan(types.indexOf("ROOM_FLIPPED"));
+    const exhausted = events.find((e) => e.type === "CARD_EXHAUSTED");
+    expect(exhausted?.source).toBe("Electric Surge Suit");
   });
 });
 

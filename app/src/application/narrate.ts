@@ -8,7 +8,7 @@
  */
 
 import { plural } from "@domain/plural";
-import { printedThresholdLines } from "@domain/queries";
+import { thresholdLines } from "@domain/queries";
 import { floorName } from "@domain/setup";
 import type { DomainEvent } from "@domain/types";
 import type { Note } from "./session";
@@ -59,8 +59,8 @@ function describeWhat(event: DomainEvent): string {
     case "CARDS_TO_BOTTOM":
       return `${event.character} moves ${event.cards.map((c) => c.name).join(", ")} to the bottom of the ${event.pile}.`;
     case "THRESHOLD_MET": {
-      const need = printedThresholdLines(event.threshold)
-        .map((l) => `${l.stat} ${String(l.effective)}`)
+      const need = thresholdLines(event.threshold)
+        .map((l) => `${l.stat} ${String(l.required)}`)
         .join(" and ");
       return `${need} met — ${event.threshold.outcome}`;
     }

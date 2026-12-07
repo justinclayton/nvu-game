@@ -19,7 +19,6 @@ import {
   ownedPlayerCards,
   statPool,
   thresholdIsMet,
-  thresholdRequirement,
   type StatTotals,
 } from "@domain/queries";
 import type {
@@ -65,7 +64,7 @@ function roomIsCleared(state: GameState): boolean {
 /** What the pool still lacks to meet this line, per stat, never below zero. */
 function deficitOf(state: GameState, t: Threshold): StatTotals {
   const pool = statPool(state);
-  const req = thresholdRequirement(state, t);
+  const req = t.requires;
   return { oomph: Math.max(0, req.oomph - pool.oomph), scramble: Math.max(0, req.scramble - pool.scramble) };
 }
 

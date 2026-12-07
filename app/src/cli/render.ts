@@ -104,11 +104,8 @@ function roomLines(state: GameState, room: Room, label = "Room"): string[] {
   for (const t of allThresholds(room)) {
     if (firsts.has(t)) lines.push(CHALLENGE_RULE);
     const mark = met.has(t) ? "✔" : " ";
-    const need = thresholdLines(state, t)
-      .map((l) => {
-        const raised = l.effective !== l.printed ? ` (printed ${String(l.printed)})` : "";
-        return `${l.stat} ${String(l.effective)}${raised}`;
-      })
+    const need = thresholdLines(t)
+      .map((l) => `${l.stat} ${String(l.required)}`)
       .join(" and ");
     lines.push(`  ${mark} ${need}: ${t.outcome}`);
   }

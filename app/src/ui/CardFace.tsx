@@ -10,7 +10,7 @@
  * a field of the type's colour, which is what tells a hand apart at a glance.
  */
 
-import { allThresholds, costOf, printedThresholdLines, thresholdIsMet, thresholdLines } from "@domain/queries";
+import { allThresholds, costOf, thresholdIsMet, thresholdLines } from "@domain/queries";
 import type { Card, Character, GameState, Room } from "@domain/types";
 
 const TYPE_LINE: Record<Card["kind"], string> = {
@@ -158,8 +158,7 @@ export function RoomFace({ room, state }: RoomFaceProps) {
         {allThresholds(room).map((t, i) => {
           const first = room.challenges.slice(1).some((c) => c.thresholds[0] === t);
           const met = state ? thresholdIsMet(state, t) : false;
-          const lines = state ? thresholdLines(state, t) : printedThresholdLines(t);
-          const need = lines.map((l) => `${l.stat} ${l.effective}`).join(" and ");
+          const need = thresholdLines(t).map((l) => `${l.stat} ${l.required}`).join(" and ");
           return (
             <li key={i} className={(met ? "line is-met" : "line") + (first ? " line--new-challenge" : "")}>
               <b>{need}</b>

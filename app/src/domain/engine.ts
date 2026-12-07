@@ -16,6 +16,7 @@ import {
   costOverrideSpentBy,
   drawTargetFor,
   enterableRooms,
+  exhaustPreventedBy,
   exhaustXPreventedBy,
   lockedOut,
   payOptions,
@@ -1371,8 +1372,12 @@ function cleanupPiles(state: GameState, run: Run): GameState {
   const draining = s.resolution?.room.keywords.includes("Draining") ?? false;
   for (const c of CHARACTERS) {
     const played = s.playZone.filter((x) => x.owner === c).map((x) => x.card);
+    const stoppedBy = draining ? exhaustPreventedBy(s, c) : null;
+    if (stoppedBy && played.length > 0) {
+      run.events.push({ type: "EXHAUST_PREVENTED", character: c, amount: played.length, by: stoppedBy });
+    }
     for (const card of played) {
-      s = draining
+      s = draining && !stoppedBy
         ? exhaustFromPlay(s, c, card, run.events)
         : discard(s, c, card, "playZone", run.events);
     }

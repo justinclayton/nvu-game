@@ -1,7 +1,7 @@
 /* Red's cards. Keyed by the name cards.yaml makes unique. */
 
 import type { DomainEvent } from "../types";
-import { playedBy } from "../queries";
+import { exhaustPreventedBy, playedBy } from "../queries";
 import {
   CHARACTERS,
   applyPoolBonus,
@@ -214,6 +214,11 @@ export const RED: Registry = {
       const s = drawCards(state, ctx.character, 2, events);
       const options = playerOf(s, ctx.character).hand;
       if (s.phase === "GameOver" || options.length === 0) return done(s, events);
+      const stoppedBy = exhaustPreventedBy(s, ctx.character);
+      if (stoppedBy) {
+        events.push({ type: "EXHAUST_PREVENTED", character: ctx.character, amount: 1, by: stoppedBy });
+        return done(s, events);
+      }
       return ask(
         s,
         {

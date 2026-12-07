@@ -716,6 +716,32 @@ describe("Zen Mode — 'While this is in play, you don't exhaust cards'", () => 
     expect(next.state.Red.exhaust).toEqual([]);
   });
 
+  it("stops Momentum Shift's Exhaust: Red draws 2 and nothing is asked", () => {
+    const armed = zen([card("Momentum Shift"), card("Shove")]);
+    const next = must(armed, {
+      type: "PLAY_CARD",
+      character: "Red",
+      cardId: handCard(armed, "Red", "Momentum Shift").id,
+      payWith: [handCard(armed, "Red", "Shove").id],
+    });
+    expect(next.events.filter((e) => e.type === "CARD_DRAWN")).toHaveLength(2);
+    expect(next.state.pending).toBeNull();
+    expect(next.state.Red.exhaust).toEqual([]);
+    expect(eventTypes(next.events)).toContain("EXHAUST_PREVENTED");
+  });
+
+  it("stops Draining: Red's played cards are discarded at Cleanup, Gray's are Exhausted", () => {
+    const armed = { ...zen([standIn(OOMPH_3)], [standIn(SCRAMBLE_3)]), activeRoom: room("Vacuum Chamber") };
+    const next = play(armed, [
+      free("Red", handCard(armed, "Red", standInName(OOMPH_3)).id),
+      free("Gray", handCard(armed, "Gray", standInName(SCRAMBLE_3)).id),
+      { type: "END_PLAY" },
+    ]).state;
+    expect(names(next.Red.discard)).toEqual(expect.arrayContaining(["Zen Mode", standInName(OOMPH_3)]));
+    expect(next.Red.exhaust).toEqual([]);
+    expect(names(next.Gray.exhaust)).toContain(standInName(SCRAMBLE_3));
+  });
+
   it("does not stop an Exhaust of Gray's cards", () => {
     const armed = zen([], [card("Overdrive")]);
     const next = must(armed, free("Gray", handCard(armed, "Gray", "Overdrive").id));

@@ -244,12 +244,12 @@ describe("playing a card is heard after the card's own effect", () => {
       Red: player({ deck: pile("Shove", 3), hand: [standIn(OOMPH_3)] }),
       Gray: player({
         deck: pile("Duck Under", 3),
-        hand: [card("Grav Harness"), ...pile("Duck Under", 2)],
+        hand: [card("Synergy Link"), card("Duck Under")],
       }),
     });
     const played = must(
       state,
-      playPaying(state, "Gray", "Grav Harness", ["Duck Under", "Duck Under"]),
+      playPaying(state, "Gray", "Synergy Link", ["Duck Under"]),
     );
     expect(playedHeard()).toEqual([]);
     must(played.state, drawing("Gray", 1));
@@ -280,12 +280,12 @@ describe("playing a card is heard after the card's own effect", () => {
       Red: player({ deck: pile("Shove", 3) }),
       Gray: player({
         deck: [standIn(OOMPH_3)],
-        hand: [card("Grav Harness"), ...pile("Duck Under", 2)],
+        hand: [card("Synergy Link"), card("Duck Under")],
       }),
     });
     const played = must(
       state,
-      playPaying(state, "Gray", "Grav Harness", ["Duck Under", "Duck Under"]),
+      playPaying(state, "Gray", "Synergy Link", ["Duck Under"]),
     );
     const { state: next } = must(played.state, drawing("Gray", 1));
     expect(names(next.Gray.hand)).toEqual([probe.name]);

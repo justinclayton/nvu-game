@@ -41,25 +41,6 @@ function playing(): GameState {
   return next;
 }
 
-/** A pending `ChooseDraw`: Grav Harness asks who may draw, or neither. */
-function gravHarnessDraw(): GameState {
-  const state = rig({
-    phase: "Play",
-    activeRoom: room(CLEARED_ROOM),
-    Red: player({ deck: pile("Shove", 4), hand: [card("Grav Harness"), ...pile("Shove", 5)] }),
-    Gray: player({ deck: pile("Duck Under", 6) }),
-  });
-  const grav = state.Red.hand[0];
-  if (!grav) throw new Error("rig");
-  const { state: asked } = must(state, {
-    type: "PLAY_CARD",
-    character: "Red",
-    cardId: grav.id,
-    payWith: state.Red.hand.slice(1, 3).map((c) => c.id),
-  });
-  return asked;
-}
-
 /** Sharing Is Caring in play: Red can pay for Charge from Gray's hand. */
 function sharingIsCaring(): GameState {
   const state = rig({
@@ -348,11 +329,6 @@ export const FIXTURES: readonly Fixture[] = [
     name: "play",
     description: "Play phase, just flipped: both hands drawn to 5.",
     build: stable(playing),
-  },
-  {
-    name: "grav-harness-draw",
-    description: "Grav Harness pending a ChooseDraw answer: Red, Gray or neither.",
-    build: stable(gravHarnessDraw),
   },
   {
     name: "sharing-is-caring",

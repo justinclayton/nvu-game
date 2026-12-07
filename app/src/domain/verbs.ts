@@ -262,6 +262,9 @@ export function discardFromHand(
  * card-driven draw during Play — see `My Head Is Quantum Spinning`, which
  * only hears the latter.
  *
+ * `additional` marks the extra draw a held `Grav Harness` makes, which does
+ * not trigger another.
+ *
  * Rulebook, Going Down: a draw with the deck, discard pile and hand all empty puts that
  * character Down, which ends the run; with cards in hand it takes nothing. Every
  * draw goes through here, so this is the one place that needs to know.
@@ -272,6 +275,7 @@ export function drawOne(
   events: DomainEvent[],
   forced = false,
   turnStart = false,
+  additional = false,
 ): GameState {
   const p = playerOf(state, c);
   if (p.down) return state;
@@ -283,7 +287,7 @@ export function drawOne(
   const [after, card] = takeTopOfDeck(state, c, "drew from an empty deck and discard pile", events);
   if (!card) return after; // Went Down — the run is over.
   const drawing = playerOf(after, c);
-  events.push({ type: "CARD_DRAWN", character: c, card, forced, turnStart });
+  events.push({ type: "CARD_DRAWN", character: c, card, forced, turnStart, additional });
   return withPlayer(after, c, {
     ...drawing,
     hand: [...drawing.hand, card],

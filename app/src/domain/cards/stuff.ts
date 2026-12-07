@@ -9,6 +9,7 @@ import {
   applyPoolPenalty,
   CHARACTERS,
   discardFromHand,
+  drawOne,
   drawCards,
   grantFreePlay,
   hasFired,
@@ -26,7 +27,6 @@ import {
 import {
   ask,
   done,
-  drawnAs,
   nothing,
   source,
   type BehaviourContext,
@@ -106,25 +106,14 @@ export const STUFF: Registry = {
     },
   },
 
-  /* One question: Red draws 1, Gray draws 1, or neither. A Down character is not offered —
-   * a card cannot put anything in a Down character's hand. Drawing from an empty deck and
-   * discard pile is on offer like any other draw: it puts that character Down, and the team
-   * may decline (rulebook, Keywords: Empty deck). */
   "Grav Harness": {
-    onPlay(state, ctx) {
-      const options = CHARACTERS.filter((c) => !playerOf(state, c).down).map((character) => ({
-        character,
-        count: 1,
-      }));
-      if (options.length === 0) return nothing(state);
-      return ask(state, {
-        kind: "ChooseDraw",
-        prompt: "Who may draw a card?",
-        options,
-        source: source(ctx, "grav-harness"),
-      });
+    onEvent(event, state, ctx) {
+      if (ctx.zone !== "hand") return nothing(state);
+      if (event.type !== "CARD_DRAWN" || event.turnStart || event.additional) return nothing(state);
+      if (event.character !== ctx.character) return nothing(state);
+      const events: DomainEvent[] = [];
+      return done(drawOne(state, ctx.character, events, false, false, true), events);
     },
-    onChoice: (answer, state) => drawnAs(answer, state),
   },
 
   "Riot Shield": {

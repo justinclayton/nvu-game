@@ -136,11 +136,6 @@ describe("a 'you may draw' question", () => {
     expect(labels()).toEqual(expect.arrayContaining(["Draw 1", "Draw 2", "Don't draw"]));
   });
 
-  it("names who draws when either may", () => {
-    ask("grav-harness-draw");
-    expect(labels()).toEqual(expect.arrayContaining(["Red draws 1", "Gray draws 1", "Don't draw"]));
-  });
-
   it("declining leaves the hand as it was and clears the question", () => {
     const state = buildFixture("synergy-link-draw");
     if (!state) throw new Error("no fixture");

@@ -511,6 +511,8 @@ type DomainEventBody =
       readonly forced?: boolean;
       /** True for one of Turn Start's own automatic draws, as opposed to a card-driven draw during Play. */
       readonly turnStart?: boolean;
+      /** True for the extra draw a held Grav Harness makes. */
+      readonly additional?: boolean;
     }
   | { readonly type: "CARD_PLAYED"; readonly character: Character; readonly card: Card }
   /** `scrapped`: a Corrosive room took the payment to the Scrapyard, not the discard pile. */

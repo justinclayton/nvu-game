@@ -189,6 +189,8 @@ describe("parseRequest", () => {
       from: 1,
       policy: "greedy",
       json: false,
+      limit: 60_000,
+      turns: 8,
     });
     expect(parseRequest(["sim", "--seeds", "5", "--from", "100", "--policy", "random", "--json"])).toEqual({
       command: "sim",
@@ -196,10 +198,54 @@ describe("parseRequest", () => {
       from: 100,
       policy: "random",
       json: true,
+      limit: 60_000,
+      turns: 8,
     });
     expect(() => parseRequest(["sim"])).toThrow(UsageError);
     expect(() => parseRequest(["sim", "--seeds", "0"])).toThrow(UsageError);
     expect(() => parseRequest(["sim", "--seeds", "5", "--policy", "clever"])).toThrow(UsageError);
+  });
+
+  it("reads the capacity search limit and turns per floor on sim", () => {
+    expect(parseRequest(["sim", "--seeds", "5", "--limit", "1000", "--turns", "3"])).toMatchObject({
+      command: "sim",
+      limit: 1000,
+      turns: 3,
+    });
+    expect(() => parseRequest(["sim", "--seeds", "5", "--limit", "0"])).toThrow(UsageError);
+    expect(() => parseRequest(["sim", "--seeds", "5", "--turns=-1"])).toThrow(UsageError);
+    expect(() => parseRequest(["sim", "--seeds", "5", "--limit", "many"])).toThrow(UsageError);
+  });
+
+  it("reads compare from two files or from two refs", () => {
+    expect(parseRequest(["compare", "a.json", "b.json"])).toEqual({
+      command: "compare",
+      json: false,
+      source: { kind: "files", before: "a.json", after: "b.json" },
+    });
+    expect(
+      parseRequest(["compare", "--before", "main", "--after", "claude/x", "--seeds", "20", "--limit", "500", "--json"]),
+    ).toEqual({
+      command: "compare",
+      json: true,
+      source: {
+        kind: "refs",
+        before: "main",
+        after: "claude/x",
+        seeds: 20,
+        from: 1,
+        policy: "greedy",
+        limit: 500,
+        turns: 8,
+      },
+    });
+    expect(() => parseRequest(["compare"])).toThrow(UsageError);
+    expect(() => parseRequest(["compare", "a.json"])).toThrow(UsageError);
+    expect(() => parseRequest(["compare", "--before", "main", "--seeds", "5"])).toThrow(UsageError);
+    expect(() => parseRequest(["compare", "--before", "main", "--after", "x"])).toThrow(UsageError);
+    expect(() => parseRequest(["compare", "a.json", "b.json", "--before", "x", "--after", "y", "--seeds", "5"])).toThrow(
+      UsageError,
+    );
   });
 
   it("asks for help with nothing, help, or an unknown command", () => {

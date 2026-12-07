@@ -20,6 +20,7 @@ import { costOf, enterInShownOrder, enterableRooms, payOptions, playableCards } 
 import type { Card, CardId, Character, Command, GameState, RoomId, Stat } from "@domain/types";
 import { CHARACTERS, playerOf } from "@domain/verbs";
 import { POLICIES, randomPolicy } from "@sim/policy";
+import { compareReports } from "@sim/compare";
 import { buildReport, type BalanceReport } from "@sim/report";
 import { seedsFrom, simulate, type RunResult, type StopReason } from "@sim/run";
 import {
@@ -27,12 +28,15 @@ import {
   USAGE,
   UsageError,
   type CardRequest,
+  type CompareRequest,
   type FuzzRequest,
   type PlayAction,
   type PlayRequest,
   type ReplayRequest,
   type SimRequest,
 } from "./args";
+import { renderCapacity, renderComparison } from "./capacityRender";
+import { reportsForRefs } from "./compare";
 import { answerDraw } from "./draw";
 import { cardLine, moveHint, printedFaceLine, printedRoomLines, renderTable, shortStatusLines } from "./render";
 
@@ -654,19 +658,52 @@ function renderReport(report: BalanceReport): string {
       );
     }
   }
+  if (report.capacity) {
+    lines.push("");
+    lines.push(renderCapacity(report.capacity));
+  }
   return lines.join("\n");
 }
 
 function sim(request: SimRequest): number {
   const policy = POLICIES[request.policy];
-  const report = buildReport(policy, content, request.from, request.seeds);
+  const report = buildReport(policy, content, request.from, request.seeds, {
+    limit: request.limit,
+    turns: request.turns,
+  });
   out(request.json ? JSON.stringify(report, null, 2) : renderReport(report));
+  return 0;
+}
+
+async function compare(request: CompareRequest): Promise<number> {
+  const { source } = request;
+  let before: BalanceReport;
+  let after: BalanceReport;
+  if (source.kind === "files") {
+    const read = (file: string): BalanceReport => {
+      if (!existsSync(file)) throw new UsageError(`No report file at ${file}.`);
+      return JSON.parse(readFileSync(file, "utf8")) as BalanceReport;
+    };
+    before = read(source.before);
+    after = read(source.after);
+  } else {
+    const root = process.env.NVU_ROOT;
+    if (!root) throw new UsageError("compare --before/--after runs through bin/nvu, which sets NVU_ROOT.");
+    [before, after] = await reportsForRefs(root, source);
+  }
+  let comparison;
+  try {
+    comparison = compareReports(before, after);
+  } catch (error) {
+    throw new UsageError(error instanceof Error ? error.message : String(error));
+  }
+  out(request.json ? JSON.stringify(comparison, null, 2) : renderComparison(comparison));
   return 0;
 }
 
 /* ----------------------------------------------------------------- main */
 
-function main(argv: readonly string[]): number {
+async function main(argv: readonly string[]): Promise<number> {
   const request = parseRequest(argv);
   switch (request.command) {
     case "help":
@@ -682,11 +719,13 @@ function main(argv: readonly string[]): number {
       return fuzz(request);
     case "sim":
       return sim(request);
+    case "compare":
+      return compare(request);
   }
 }
 
 try {
-  process.exitCode = main(process.argv.slice(2));
+  process.exitCode = await main(process.argv.slice(2));
 } catch (error) {
   if (error instanceof UsageError) {
     out(`${error.message}\n`);

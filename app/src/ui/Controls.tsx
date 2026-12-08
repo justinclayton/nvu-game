@@ -50,7 +50,13 @@ export function Controls({
             Ambush: you must enter {enterable.map((r) => r.name).join(" or ")}.
           </p>
         ) : null}
-        {passing > 1 ? (
+        {passing > 0 && !state.pending.ordersRest ? (
+          <p className="controls__hint">
+            {passing > 1 ? "The others go" : "The other goes"} to the bottom of the floor deck
+            {passing > 1 ? " in a random order" : ""}.
+          </p>
+        ) : null}
+        {passing > 1 && state.pending.ordersRest ? (
           <>
             <p className="controls__hint">
               The other two go to the bottom of the floor deck, {bottomReversed ? "right" : "left"}{" "}

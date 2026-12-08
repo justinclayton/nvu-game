@@ -11,7 +11,7 @@ import { createStore } from "zustand/vanilla";
 
 import { execute } from "@domain/engine";
 import { revealsHiddenInfo } from "@domain/queries";
-import { createInitialState } from "@domain/setup";
+import { createInitialState, type GameSetup } from "@domain/setup";
 import type { CardContent } from "@domain/printed";
 import type { Command, DomainEvent, GameState, Rejection, Result } from "@domain/types";
 
@@ -61,6 +61,8 @@ export interface SessionState {
 /** Saving a run is the seed plus the command log; loading is a fold. */
 export interface SavedRun {
   readonly seed: number;
+  /** Missing on a run saved before the option existed, which was played with it off. */
+  readonly simplified?: boolean;
   readonly commands: readonly Command[];
 }
 
@@ -147,8 +149,8 @@ export function createSessionFrom(
 /** The store, with `subscribeWithSelector`'s extra `subscribe` overload intact. */
 export type Session = ReturnType<typeof createSessionFrom>;
 
-export function createSession(seed: number, content: CardContent): Session {
-  const [initial, events] = createInitialState(seed, content);
+export function createSession(seed: number, content: CardContent, setup: GameSetup = {}): Session {
+  const [initial, events] = createInitialState(seed, content, setup);
   return createSessionFrom(initial, events, seed);
 }
 
@@ -156,7 +158,9 @@ export const canUndo = (session: SessionState): boolean => session.history.lengt
 
 /** The run as replayable data, or null for a session with no seed to replay from. */
 export const saveOf = (session: SessionState): SavedRun | null =>
-  session.seed === null ? null : { seed: session.seed, commands: session.commands };
+  session.seed === null
+    ? null
+    : { seed: session.seed, simplified: session.state.simplified, commands: session.commands };
 
 /**
  * Load a saved run into a live session by replaying its commands into it. The
@@ -169,7 +173,7 @@ export function loadSession(
   content: CardContent,
   notes: readonly Note[] = [],
 ): Session {
-  const session = createSession(saved.seed, content);
+  const session = createSession(saved.seed, content, { simplified: saved.simplified ?? false });
   for (const [index, command] of saved.commands.entries()) {
     const result = session.getState().dispatch(command);
     if (!result.ok) {

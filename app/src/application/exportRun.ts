@@ -18,9 +18,9 @@
 
 import { CARD_LIST_ID, RULES_VERSION } from "@content/index";
 import { plural } from "@domain/plural";
-import type { Character, Command, DomainEvent } from "@domain/types";
+import type { Character, DomainEvent } from "@domain/types";
 import { describeEvent } from "./narrate";
-import { saveOf, type Note, type SessionState } from "./session";
+import { saveOf, type Note, type SavedRun, type SessionState } from "./session";
 
 /** A file for the browser to hand the playtester. */
 export interface ExportFile {
@@ -296,7 +296,7 @@ export interface RunFile {
   readonly phase: string;
   readonly outcome: string | null;
   /** The seed and the command log: a fold of `execute` over this is the run. */
-  readonly run: { readonly seed: number; readonly commands: readonly Command[] } | null;
+  readonly run: SavedRun | null;
   /** `at` indexes into `log`, so a note reads back between the same two lines. */
   readonly notes: readonly Note[];
   readonly log: readonly string[];
@@ -326,7 +326,7 @@ export function runData(session: SessionState, at: Date, kit?: string): ExportFi
     turn: session.state.turn,
     phase: session.state.phase,
     outcome: session.state.outcome,
-    run: saved === null ? null : { seed: saved.seed, commands: saved.commands },
+    run: saved,
     notes: session.notes,
     log: session.events.map(describeEvent),
   };

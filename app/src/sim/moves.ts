@@ -126,7 +126,7 @@ function answers(pending: Pending): readonly Command[] {
       ];
     case "ChooseRoom":
       return enterableRooms(pending).flatMap((room) =>
-        permutations(pending.options.filter((r) => r.id !== room.id)).map((rest): Command => ({
+        (pending.ordersRest ? permutations(pending.options.filter((r) => r.id !== room.id)) : [[]]).map((rest): Command => ({
           type: "CHOOSE_ROOM",
           roomId: room.id,
           bottom: rest.map((r) => r.id),

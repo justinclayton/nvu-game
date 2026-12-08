@@ -353,6 +353,8 @@ export type Pending =
       readonly kind: "ChooseRoom";
       readonly prompt: string;
       readonly options: readonly Room[];
+      /** Whether the answer names the order the other rooms go to the bottom; when false its `bottom` is empty. */
+      readonly ordersRest: boolean;
       readonly source: null;
     }
   | {
@@ -435,6 +437,8 @@ export interface UnfinishedPlay {
 export interface GameState {
   /** Randomness is data: same seed and commands, same game. */
   readonly seed: number;
+  /** The simplified playthrough option: an order the players would name is picked from the seed instead. */
+  readonly simplified: boolean;
   readonly floor: number;
   readonly turn: number;
   readonly phase: Phase;

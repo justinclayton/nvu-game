@@ -164,6 +164,7 @@ export function Mat({
     "--cw": `${String(metrics.cardW)}px`,
     "--ch": `${String(metrics.cardH)}px`,
     "--pad": `${String(metrics.slotPad)}px`,
+    "--fw": `${String(metrics.floatW)}px`,
     "--fh": `${String(metrics.floatH)}px`,
   };
 

@@ -12,6 +12,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { costOf, handsShared, playableCards } from "@domain/queries";
 import type { Card, Character, GameState, Room } from "@domain/types";
 import { CardBack, CardFace, RoomFace, toneOf } from "./CardFace";
+import { CardView, RoomCardView } from "./CardView";
 import { inspectHandlers, isInspected, useTouchInspect, type Inspected } from "./Inspector";
 import { STACK_STEP_MAX, STACK_STEP_X, STACK_STEP_Y, type Metrics } from "./metrics";
 import {
@@ -97,7 +98,7 @@ function poseOf(p: Placement, slot: Rect, m: Metrics): Pose {
   }
   if (shape === "float") {
     const { x, y } = floatPlace(p.index, p.count, slot, m);
-    return { x, y, z: 300 + p.index, rot: 0, scale: m.floatW / m.cardW };
+    return { x, y, z: 300 + p.index, rot: 0, scale: 1 };
   }
   const step = Math.min(p.index, STACK_STEP_MAX);
   return {
@@ -241,9 +242,17 @@ export function CardLayer({
             ? { kind: "card", card: p.card, owner: p.owner }
             : { kind: "room", room: p.room }
           : null;
-        const hover = item ? inspectHandlers(onInspect, item, touch) : {};
+        const hover = item && !floats ? inspectHandlers(onInspect, item, touch) : {};
 
-        const inner = (
+        const inner = floats ? (
+          <div className="sprite__in">
+            {p.kind === "card" ? (
+              <CardView card={p.card} state={state} owner={p.owner} size="large" />
+            ) : (
+              <RoomCardView room={p.room} state={state} size="large" />
+            )}
+          </div>
+        ) : (
           <div className="sprite__in">
             {p.faceUp ? (
               p.kind === "card" ? (
@@ -271,7 +280,7 @@ export function CardLayer({
               title={`Enter ${room.name}`}
               onClick={() => {
                 /* Touch: the first tap reads the room, the second one enters it. */
-                if (touch && item && !isInspected(inspected, item)) {
+                if (!floats && touch && item && !isInspected(inspected, item)) {
                   onInspect(item);
                   return;
                 }
@@ -303,7 +312,7 @@ export function CardLayer({
               title={title}
               onClick={() => {
                 /* Touch: the first tap reads the card, the second one plays it. */
-                if (touch && item && !isInspected(inspected, item)) {
+                if (!floats && touch && item && !isInspected(inspected, item)) {
                   onInspect(item);
                   return;
                 }
@@ -323,7 +332,7 @@ export function CardLayer({
             className={classes}
             style={style}
             data-zone={p.zone}
-            {...(item
+            {...(item && !floats
               ? {
                   ...hover,
                   /* A row is all reachable; a pile only by its top card. */

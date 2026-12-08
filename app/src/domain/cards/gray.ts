@@ -3,6 +3,7 @@
 import { playedBy } from "../queries";
 import {
   PILES,
+  type Card,
   type DomainEvent,
   type GameState,
   type Pile,
@@ -11,6 +12,7 @@ import {
   CHARACTERS,
   drawCards,
   grantPlayDiscount,
+  inRandomOrder,
   moveToBottomOfDeck,
   moveToHand,
   pileCards,
@@ -54,6 +56,11 @@ function peek(depth: number): Required<Pick<CardBehaviour, "onPlay" | "onChoice"
     events: DomainEvent[],
   ) => {
     if (staying < 2) return done(state, events);
+    if (state.simplified) {
+      const all = pileCards(state, pile);
+      const [top, advanced] = inRandomOrder(state, all.slice(0, staying));
+      return done(withPile(advanced, pile, [...top, ...all.slice(staying)]), events);
+    }
     return ask(
       state,
       {
@@ -105,16 +112,15 @@ function peek(depth: number): Required<Pick<CardBehaviour, "onPlay" | "onChoice"
         const moved = new Set(answer.cards.map((c) => c.id));
         const shown = all.slice(0, depth);
         const stay = shown.filter((c) => !moved.has(c.id));
+        const [bottom, advanced] = state.simplified ? inRandomOrder(state, answer.cards) : [answer.cards, state];
         const events: DomainEvent[] =
-          answer.cards.length === 0
-            ? []
-            : [{ type: "CARDS_TO_BOTTOM", character: ctx.character, pile, cards: answer.cards }];
-        const next = withPile(state, pile, [
+          bottom.length === 0 ? [] : [{ type: "CARDS_TO_BOTTOM", character: ctx.character, pile, cards: bottom }];
+        const next = withPile(advanced, pile, [
           ...stay,
           ...all.slice(shown.length),
-          ...answer.cards,
+          ...bottom,
         ]);
-        if (answer.cards.length > 1) {
+        if (answer.cards.length > 1 && !state.simplified) {
           return ask(
             next,
             {
@@ -188,6 +194,13 @@ function packMule(state: GameState, ctx: BehaviourContext, events: readonly Doma
   );
 }
 
+function toBottomOfDeck(state: GameState, ctx: BehaviourContext, cards: readonly Card[]) {
+  const [ordered, advanced] = state.simplified ? inRandomOrder(state, cards) : [cards, state];
+  const events: DomainEvent[] = [];
+  const lifted = takeFrom(advanced, ctx.character, "exhaust", ordered);
+  return done(moveToBottomOfDeck(lifted, ctx.character, ordered, events), events);
+}
+
 export const GRAY: Registry = {
   "Peek Around Corner": {
     onPlay(state, ctx) {
@@ -202,11 +215,7 @@ export const GRAY: Registry = {
       if (playedBy(state, ctx.character) !== 1) return nothing(state);
       const exhaust = playerOf(state, ctx.character).exhaust;
       if (exhaust.length === 0) return nothing(state);
-      if (exhaust.length <= 3) {
-        const events: DomainEvent[] = [];
-        const lifted = takeFrom(state, ctx.character, "exhaust", exhaust);
-        return done(moveToBottomOfDeck(lifted, ctx.character, exhaust, events), events);
-      }
+      if (exhaust.length <= 3) return toBottomOfDeck(state, ctx, exhaust);
       return done(
         askLater(state, {
           kind: "ChooseCards",
@@ -221,9 +230,7 @@ export const GRAY: Registry = {
     },
     onChoice(answer, state, ctx) {
       if (answer.kind !== "cards") return nothing(state);
-      const events: DomainEvent[] = [];
-      const lifted = takeFrom(state, ctx.character, "exhaust", answer.cards);
-      return done(moveToBottomOfDeck(lifted, ctx.character, answer.cards, events), events);
+      return toBottomOfDeck(state, ctx, answer.cards);
     },
   },
 

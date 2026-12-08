@@ -370,6 +370,13 @@ export function scrapFromHand(
   return scrap(takeFrom(state, c, "hand", [card]), c, card, events);
 }
 
+/** The items in an order picked from the seed. Returns them and the state with the seed advanced. */
+export function inRandomOrder<T>(state: GameState, items: readonly T[]): readonly [readonly T[], GameState] {
+  if (items.length < 2) return [items, state];
+  const [shuffled, seed] = shuffle(items, state.seed);
+  return [shuffled, { ...state, seed }];
+}
+
 /** Shuffle cards into a character's deck. Returns the state with the seed advanced. */
 export function shuffleIntoDeck(
   state: GameState,

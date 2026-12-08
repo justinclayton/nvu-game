@@ -83,6 +83,16 @@ reach past a revealed card. "Take over" drops the rest of the script and the ses
 from there. A file recorded on another card list or rules version is refused, as `replay` refuses
 it in the CLI.
 
+## Simplified playthrough
+
+A new game picks some orders from the seed instead of asking the players for them: the order of
+rooms and cards going back to a deck (the rooms not entered, the cards not taken from a Level Up or
+a Good Stuff reveal, the cards a Peek moves or puts back), and the order of effects that happen at
+the same time (two held cards' lines, two met challenges, both players getting Good Stuff). It is
+`simplified` in `GameState`, set at setup and saved in the run file, so a run replays the same
+picks. `bin/nvu play new --ask-order` and the "Random order" box in the web game's header turn it
+off for the next new run. A run file saved without the field replays with the option off.
+
 ## The CLI
 
 The same engine, driven from a terminal instead of a browser. The plan is
@@ -90,7 +100,7 @@ The same engine, driven from a terminal instead of a browser. The plan is
 it installs and regenerates whatever it needs on first use.
 
 ```
-bin/nvu play new  --seed N [--run FILE]
+bin/nvu play new  --seed N [--ask-order] [--run FILE]
 bin/nvu play move N        [--run FILE]
 bin/nvu play undo          [--run FILE]
 bin/nvu play note "text"   [--run FILE]

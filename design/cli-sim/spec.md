@@ -49,7 +49,7 @@ The layer rules hold as in the web game's ADR: `sim` may import domain, content 
 
 ```
 bin/nvu web
-bin/nvu play new --seed N [--run FILE]
+bin/nvu play new --seed N [--ask-order] [--run FILE]
 bin/nvu play <move>            one named move; see below
 bin/nvu play undo
 bin/nvu play note "text"
@@ -100,7 +100,7 @@ The moves, one per engine command: `[agent, accepted]`
 | `play choose Floor deck` | `CHOOSE_PILE` |
 | `play choose Rope Flare`, `play choose none` | `CHOOSE_CARDS`; also which piece of a Good Stuff spread to keep |
 | `play choose 2`, `play choose Red 1`, `play choose none` | `CHOOSE_DRAW`: a card's "you may draw", with who and how many left out when only one answer is on offer; `none` draws nothing `[agent]` rules 0.2.10 |
-| `play order Rope Flare Shove` | `ORDER_CARDS`, top first |
+| `play order Rope Flare Shove` | `ORDER_CARDS`, top first. Only a run started with `--ask-order` asks for one; any other run picks these orders at random |
 | `play take Zen Mode`, `play take none`, `play skip` | a card reward, from a Room or a Stairwell: `TAKE_REWARD`, one of the 3 revealed or none. A bare `play take` works when only one was revealed. `[agent]` rules 0.2.5 |
 
 There is no Draw phase and no draw move. `[agent]` Rulebook 0.2 folded Draw up to five into Turn

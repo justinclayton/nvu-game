@@ -3,7 +3,7 @@
 
 import type { Replay } from "@application/replay";
 import type { Session } from "@application/session";
-import { Table } from "./Table";
+import { Table, type SimplifiedSetting } from "./Table";
 import { SessionProvider } from "./useSession";
 /* The three faces the table prints in, served with the app rather than from a
  * font host, so the first paint and an offline playtest use them too. */
@@ -21,12 +21,13 @@ interface Props {
   /** Opens a run file to replay; returns why it was refused, or null. */
   readonly onOpenRun: (text: string) => string | null;
   readonly replay?: Replay | undefined;
+  readonly simplified?: SimplifiedSetting | undefined;
 }
 
-export function App({ session, onNewRun, onOpenRun, replay }: Props) {
+export function App({ session, onNewRun, onOpenRun, replay, simplified }: Props) {
   return (
     <SessionProvider value={session}>
-      <Table onNewRun={onNewRun} onOpenRun={onOpenRun} replay={replay} />
+      <Table onNewRun={onNewRun} onOpenRun={onOpenRun} replay={replay} simplified={simplified} />
     </SessionProvider>
   );
 }

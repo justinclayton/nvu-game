@@ -5,13 +5,21 @@ describe("parseRequest", () => {
   it("starts a new run from a seed, with no run file by default", () => {
     expect(parseRequest(["play", "new", "--seed", "7"])).toEqual({
       command: "play",
-      action: { kind: "new", seed: 7 },
+      action: { kind: "new", seed: 7, simplified: true },
       run: null,
     });
     expect(parseRequest(["play", "new", "--seed", "7", "--run", "runs/x.json"])).toEqual({
       command: "play",
-      action: { kind: "new", seed: 7 },
+      action: { kind: "new", seed: 7, simplified: true },
       run: "runs/x.json",
+    });
+  });
+
+  it("starts a run that asks for every order with --ask-order", () => {
+    expect(parseRequest(["play", "new", "--seed", "7", "--ask-order"])).toEqual({
+      command: "play",
+      action: { kind: "new", seed: 7, simplified: false },
+      run: null,
     });
   });
 

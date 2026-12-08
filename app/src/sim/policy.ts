@@ -466,13 +466,9 @@ function choosePending(state: GameState, legal: readonly Command[]): Command {
 
   if (pending.kind === "ChooseRoom") {
     const wanted = easiestRoom(enterableRooms(pending));
+    const rest = pending.ordersRest ? pending.options.filter((r) => r.id !== wanted.id).map((r) => r.id) : [];
     const enter = legal.find(
-      (c) =>
-        c.type === "CHOOSE_ROOM" &&
-        cardsDeepEqual(
-          [c.roomId, ...c.bottom],
-          [wanted.id, ...pending.options.filter((r) => r.id !== wanted.id).map((r) => r.id)],
-        ),
+      (c) => c.type === "CHOOSE_ROOM" && cardsDeepEqual([c.roomId, ...c.bottom], [wanted.id, ...rest]),
     );
     if (enter) return enter;
   }

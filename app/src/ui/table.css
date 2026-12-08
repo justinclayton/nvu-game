@@ -344,41 +344,54 @@ body {
 .well--hand {
   flex: none;
 }
-/* The band at the centre of the mat that every card offered for a choice is
- * held up in: a reward, a Good Stuff spread, the revealed rooms, and the cards
- * a Scrap, Exhaust, Peek or ordering prompt asks about. Two lanes tall, for
- * both players' Good Stuff spreads at once. `.picker` is measured, not drawn;
- * `.picker--stage` holds the pickers drawn as cards, at the same size the
- * sprites float at. */
+/* The band over a character's side of the play zone, under the header, where
+ * their Good Stuff spread waits while the other character chooses. Measured,
+ * not drawn. */
+.float {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 28px;
+  height: calc(var(--ch) + 2 * var(--pad));
+  pointer-events: none;
+}
+
+/* The band at the centre of the mat that the cards offered for a choice are
+ * held up in, at the size the inspector zooms to: a reward, a Good Stuff
+ * spread, or the rooms revealed at Turn Start. Measured, not drawn. */
 .picker {
   position: absolute;
   left: 0;
   right: 0;
   top: 50%;
-  height: calc(2 * var(--ph) + 2 * var(--pad) * 2 + 8px);
+  height: calc(var(--fh) + 2 * var(--pad));
   transform: translateY(-50%);
   pointer-events: none;
 }
-.picker--stage {
+/* Who is choosing, over the cards held up for them. */
+.picker-banner {
+  position: absolute;
+  left: 50%;
+  bottom: calc(50% + var(--fh) / 2 + 14px);
   z-index: 400;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  align-content: center;
-  gap: calc(var(--pad) * 2);
-  padding: 0 24px;
+  transform: translateX(-50%);
+  padding: 6px 28px;
+  border-radius: 999px;
+  background: rgba(23, 31, 33, 0.88);
+  text-align: center;
+  font-family: var(--display);
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  pointer-events: none;
 }
-.picker--stage > * {
-  pointer-events: auto;
+.picker-banner--red {
+  color: var(--red-light);
 }
-.picker--stage .card {
-  --cw: var(--pw);
-  --ch: var(--ph);
-  filter: drop-shadow(0 18px 18px rgba(0, 0, 0, 0.55));
-}
-.picker--stage .zone {
-  display: contents;
+.picker-banner--gray {
+  color: var(--gray-light);
 }
 
 /* The rooms revealed at Turn Start are held up in the picker band at the
@@ -1483,6 +1496,9 @@ body {
     gap: 6px;
     height: 24px;
     padding: 0 4px;
+  }
+  .float {
+    top: 24px;
   }
   .slot__title {
     font-size: 13px;

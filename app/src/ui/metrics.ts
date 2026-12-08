@@ -17,18 +17,42 @@ export interface Metrics {
   readonly slotPad: number;
   /** The gap between cards laid out in a row, before they have to overlap. */
   readonly rowGap: number;
+  /** A card held up for a choice, at the size the inspector zooms to on this table. */
+  readonly floatW: number;
+  readonly floatH: number;
 }
 
-export const FULL: Metrics = { cardW: 88, cardH: 123, slotPad: 8, rowGap: 12 };
+export const FULL: Metrics = {
+  cardW: 88,
+  cardH: 123,
+  slotPad: 8,
+  rowGap: 12,
+  floatW: 190,
+  floatH: 266,
+};
 
 /** Small enough that the whole table fits an iPhone held sideways, ~870px across,
  * and so it also fits every width the full table cannot (up to `COMPACT_BELOW`). */
-export const COMPACT: Metrics = { cardW: 62, cardH: 87, slotPad: 6, rowGap: 8 };
+export const COMPACT: Metrics = {
+  cardW: 62,
+  cardH: 87,
+  slotPad: 6,
+  rowGap: 8,
+  floatW: 150,
+  floatH: 210,
+};
 
 /** A screen with room to spare draws bigger cards instead of more empty felt
  * around the same ones. A flat 1.25× of `FULL`, so every number is still a
  * clean whole one. */
-export const WIDE: Metrics = { cardW: 110, cardH: 154, slotPad: 10, rowGap: 15 };
+export const WIDE: Metrics = {
+  cardW: 110,
+  cardH: 154,
+  slotPad: 10,
+  rowGap: 15,
+  floatW: 245,
+  floatH: 343,
+};
 
 /** The viewport width below which the compact table is used. Matches table.css. */
 export const COMPACT_BELOW = 1180;
@@ -56,6 +80,3 @@ export const WIDE_QUERY = `(min-width: ${String(WIDE_ABOVE)}px)`;
 export const STACK_STEP_X = -0.6;
 export const STACK_STEP_Y = -0.8;
 export const STACK_STEP_MAX = 14;
-
-/** How much larger a card offered at a Level Up is drawn while it floats above the mat. */
-export const FLOAT_SCALE = 1.22;

@@ -102,10 +102,10 @@ describe("on touch", () => {
   });
 });
 
-/* The cards of a choice, held up at the centre of the mat, zoom the same way. */
+/* The cards in a choice panel in the dock zoom the same way. */
 describe("in a choice panel", () => {
-  const choice = () => document.querySelector(".picker--stage .card") as HTMLElement;
-  const picked = () => document.querySelectorAll(".picker--stage .is-selected").length;
+  const choice = () => document.querySelector(".dock .card") as HTMLElement;
+  const picked = () => document.querySelectorAll(".dock .is-selected").length;
 
   it("previews a card on hover and focus, and one click picks it", () => {
     table(false, "choose-cards");

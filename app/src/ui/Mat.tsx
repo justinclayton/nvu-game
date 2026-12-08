@@ -22,7 +22,7 @@ import { plural } from "@domain/plural";
 import type { Card, Character, GameState, Room } from "@domain/types";
 import { CardLayer, type Paying } from "./CardLayer";
 import { Inspector, useTouchInspect, type Inspected } from "./Inspector";
-import { COMPACT, FLOAT_SCALE, type Metrics } from "./metrics";
+import { COMPACT, type Metrics } from "./metrics";
 import type { ZoneId } from "./placements";
 import { RoomBrief } from "./RoomBrief";
 import { useSlotRects } from "./useSlotRects";
@@ -42,8 +42,6 @@ interface Props {
   /** Debug mode: every pile is face up, and a stacked one can be opened for a full read. */
   readonly debug?: boolean | undefined;
   readonly onOpenPile?: ((zone: ZoneId) => void) | undefined;
-  /** Receives the element the pickers drawn as cards are put in. */
-  readonly onStage?: ((el: HTMLDivElement | null) => void) | undefined;
 }
 
 interface SlotProps {
@@ -126,6 +124,9 @@ function HandSlot({
         ) : null}
       </header>
       <div className="well well--hand" data-slot={`${tone}-hand`} />
+      {/* The band over this character's side of the play zone, where a Good Stuff
+          spread waits for its turn. Measured only. */}
+      <div className="float" data-slot={`${tone}-waiting`} aria-hidden="true" />
     </section>
   );
 }
@@ -143,9 +144,13 @@ export function Mat({
   onInspect,
   debug,
   onOpenPile,
-  onStage,
 }: Props) {
   const matRef = useRef<HTMLDivElement>(null);
+  const pending = state.pending;
+  const chooser =
+    pending?.kind === "TakeReward" || pending?.kind === "ChooseGoodStuff"
+      ? pending.character
+      : null;
   const touch = useTouchInspect();
   const rects = useSlotRects(matRef, state, metrics);
   // Only offered in debug mode, and only for piles that stack more than one
@@ -159,8 +164,7 @@ export function Mat({
     "--cw": `${String(metrics.cardW)}px`,
     "--ch": `${String(metrics.cardH)}px`,
     "--pad": `${String(metrics.slotPad)}px`,
-    "--pw": `${String(metrics.cardW * FLOAT_SCALE)}px`,
-    "--ph": `${String(metrics.cardH * FLOAT_SCALE)}px`,
+    "--fh": `${String(metrics.floatH)}px`,
   };
 
   return (
@@ -261,8 +265,18 @@ export function Mat({
       </div>
 
       <aside className="mat__rail" aria-label="The pools at the side of the table">
-        <Slot id="good" label="Good Stuff" count={state.pools.goodStuff.length} onOpenPile={openPile} />
-        <Slot id="bad" label="Bad Stuff" count={state.pools.badStuff.length} onOpenPile={openPile} />
+        <Slot
+          id="good"
+          label="Good Stuff"
+          count={state.pools.goodStuff.length}
+          onOpenPile={openPile}
+        />
+        <Slot
+          id="bad"
+          label="Bad Stuff"
+          count={state.pools.badStuff.length}
+          onOpenPile={openPile}
+        />
         <Slot
           id="red-rewards"
           label="Red rewards"
@@ -280,11 +294,12 @@ export function Mat({
         <Slot id="scrap" label="Scrapyard" count={state.scrapyard.length} onOpenPile={openPile} />
       </aside>
 
-      {/* The band at the centre of the mat where every card offered for a choice
-          is held up at full size. Measured only; `stage` holds the pickers that
-          are drawn as cards rather than sprites. */}
+      {/* The band at the centre of the mat where the cards offered for a choice
+          are held up, under a banner naming who is choosing. Measured only. */}
       <div className="picker" data-slot="picker" aria-hidden="true" />
-      <div className="picker picker--stage" ref={onStage} />
+      {chooser ? (
+        <div className={`picker-banner picker-banner--${chooser.toLowerCase()}`}>{chooser}</div>
+      ) : null}
 
       <CardLayer
         state={state}
@@ -300,12 +315,7 @@ export function Mat({
         debug={debug}
       />
 
-      <Inspector
-        inspected={inspected}
-        state={state}
-        overlay={metrics === COMPACT}
-        touch={touch}
-      />
+      <Inspector inspected={inspected} state={state} overlay={metrics === COMPACT} touch={touch} />
     </div>
   );
 }

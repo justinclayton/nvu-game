@@ -125,6 +125,28 @@ function goodStuffSpread(): GameState {
   return asked;
 }
 
+/** The same Good Stuff choice once Red has kept a card: Gray's spread is the one being answered. */
+function goodStuffSecond(): GameState {
+  const asked = goodStuffSpread();
+  const p = asked.pending;
+  const first = p?.kind === "ChooseGoodStuff" ? p.options[0] : undefined;
+  if (!first) throw new Error("rig");
+  const kept = must(asked, { type: "CHOOSE_CARDS", cardIds: [first.id] }).state;
+  if (kept.pending?.kind !== "OrderCards") return kept;
+  return must(kept, { type: "ORDER_CARDS", cardIds: kept.pending.cards.map((c) => c.id) }).state;
+}
+
+/** A pending `ChooseRoom`: Turn Start has revealed three rooms to enter one of. */
+function roomReveal(): GameState {
+  const state = rig({
+    phase: "Turn Start",
+    floorDeck: [room(SORTING_ROOM), room(CLEARED_ROOM), room("Maintenance"), room("Gears & Glitch")],
+    Red: player({ deck: pile("Shove", 8) }),
+    Gray: player({ deck: pile("Duck Under", 8) }),
+  });
+  return play(state, [{ type: "FLIP_ROOM" }]).state;
+}
+
 /** A pending `TakeReward`: Maintenance revealed the top 3 of Red's reward pool. */
 function cardReward(): GameState {
   const state = rig({
@@ -364,6 +386,16 @@ export const FIXTURES: readonly Fixture[] = [
     name: "good-stuff-spread",
     description: "Both players' Good Stuff spreads face up, Red choosing first.",
     build: stable(goodStuffSpread),
+  },
+  {
+    name: "good-stuff-second",
+    description: "Red has kept a Good Stuff card and ordered the rest; Gray's spread is up next.",
+    build: stable(goodStuffSecond),
+  },
+  {
+    name: "room-reveal",
+    description: "Turn Start has revealed three rooms to enter one of.",
+    build: stable(roomReveal),
   },
   {
     name: "card-reward",

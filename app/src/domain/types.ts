@@ -529,6 +529,13 @@ type DomainEventBody =
       /** True for the extra draw a held Grav Harness makes. */
       readonly additional?: boolean;
     }
+  /** A draw took fewer cards than asked because the deck and discard pile ran out; the character had cards in hand, so did not go Down. */
+  | {
+      readonly type: "DRAW_CAME_UP_SHORT";
+      readonly character: Character;
+      readonly asked: number;
+      readonly took: number;
+    }
   | { readonly type: "CARD_PLAYED"; readonly character: Character; readonly card: Card }
   /** `scrapped`: a Corrosive room took the payment to the Scrapyard, not the discard pile. */
   | {

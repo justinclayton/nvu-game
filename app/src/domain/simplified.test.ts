@@ -246,6 +246,48 @@ describe("simultaneous effects resolve in a random order", () => {
     expect(firsts.size).toBe(2);
   });
 
+  it("when both players Level Up, who reveals and takes first is random", () => {
+    const firsts = outcomesOver((seed) => {
+      const state = rig({
+        seed,
+        simplified: true,
+        activeRoom: {
+          ...room("Security Turnstile"),
+          keywords: [],
+          challenges: [line(1, "Both players Level Up.", [{ type: "LevelUp", who: "both" }])],
+        },
+        Red: player({ deck: pile("Shove", 5) }),
+        Gray: player({ deck: pile("Duck Under", 5), hand: [standIn(SCRAMBLE_3)] }),
+      });
+      const { state: next } = play(state, [free("Gray", ids(state, "Gray")[0] as CardId), { type: "END_PLAY" }]);
+      if (next.pending?.kind !== "TakeReward") throw new Error("expected a Level Up reveal");
+      return next.pending.character;
+    });
+    expect(firsts).toEqual(new Set(["Red", "Gray"]));
+  });
+
+  it("when both players get Bad Stuff, who takes the top card is random", () => {
+    const firsts = outcomesOver((seed) => {
+      const state = rig({
+        seed,
+        simplified: true,
+        activeRoom: {
+          ...room("Security Turnstile"),
+          keywords: [],
+          challenges: [line(1, "Both players get Bad Stuff.", [{ type: "DealBadStuff", who: "both", count: 1 }])],
+        },
+        Red: player({ deck: pile("Shove", 5) }),
+        Gray: player({ deck: pile("Duck Under", 5), hand: [standIn(SCRAMBLE_3)] }),
+      });
+      const top = state.pools.badStuff[0];
+      const { events } = play(state, [free("Gray", ids(state, "Gray")[0] as CardId), { type: "END_PLAY" }]);
+      const taken = events.find((e) => e.type === "STUFF_TAKEN" && e.card.id === top?.id);
+      if (taken?.type !== "STUFF_TAKEN") throw new Error("nobody took the top Bad Stuff");
+      return taken.character;
+    });
+    expect(firsts).toEqual(new Set(["Red", "Gray"]));
+  });
+
   it("when both players Get Good Stuff, who reveals and chooses first is random", () => {
     const firsts = outcomesOver((seed) => {
       const pool = [

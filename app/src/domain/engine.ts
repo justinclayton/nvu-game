@@ -720,8 +720,9 @@ function queuePlayStart(state: GameState): GameState {
 function enterToxic(state: GameState, room: Room, run: Run): GameState {
   if (!room.keywords.includes("Toxic")) return state;
   const from = run.events.length;
-  let s = state;
-  for (const c of CHARACTERS) s = dealBadStuff(s, c, 1, run.events);
+  const [order, shuffled] = bothInOrder(state);
+  let s = shuffled;
+  for (const c of order) s = dealBadStuff(s, c, 1, run.events);
   attribute(run, from, room.name);
   return s;
 }
@@ -736,6 +737,10 @@ interface HeldEffect {
   readonly card: Card;
   readonly character: Character;
 }
+
+/** Red then Gray, or either order from the seed in a simplified game. */
+const bothInOrder = (state: GameState): readonly [readonly Character[], GameState] =>
+  state.simplified ? inRandomOrder(state, CHARACTERS) : [CHARACTERS, state];
 
 /** Held cards whose line for this moment is still to resolve, Red's hand then Gray's. */
 function heldEffects(state: GameState, moment: HeldMoment): readonly HeldEffect[] {
@@ -792,8 +797,8 @@ function heldLines(state: GameState, moment: HeldMoment, run: Run): GameState {
       seen.add(e.card.name);
       return true;
     });
-    if (options.length > 1 && s.simplified) {
-      const [[next], advanced] = inRandomOrder(s, options);
+    if (effects.length > 1 && s.simplified) {
+      const [[next], advanced] = inRandomOrder(s, effects);
       if (!next) throw new CorruptStateError("No held effect is waiting to fire.");
       s = fireHeld(advanced, moment, next, run);
       if (s.phase === "GameOver" || s.pending) return s;
@@ -1095,8 +1100,9 @@ function unstablePenalty(state: GameState, room: Room, outcome: RoomOutcome, run
   );
   if (met) return state;
   const from = run.events.length;
-  let s = state;
-  for (const c of CHARACTERS) s = printedExhaust(s, c, 2, room.name, run);
+  const [order, shuffled] = bothInOrder(state);
+  let s = shuffled;
+  for (const c of order) s = printedExhaust(s, c, 2, room.name, run);
   attribute(run, from, room.name);
   return s;
 }
@@ -1243,14 +1249,16 @@ function drain(state: GameState, run: Run): GameState {
     }
 
     if (head.type === "LevelUp" && head.who === "both") {
-      s = withEffects(s, rest);
-      const reveals = CHARACTERS.flatMap((c) => revealLevelUp(s, c, resolution.room.name, run));
+      const [order, advanced] = bothInOrder(withEffects(s, rest));
+      s = advanced;
+      const reveals = order.flatMap((c) => revealLevelUp(s, c, resolution.room.name, run));
       if (reveals.length === 0) continue;
       return askLevelUp(s, reveals, run);
     }
 
     if (head.who === "both") {
-      s = withEffects(s, [...CHARACTERS.map((c) => retarget(head, c)), ...rest]);
+      const [order, advanced] = bothInOrder(s);
+      s = withEffects(advanced, [...order.map((c) => retarget(head, c)), ...rest]);
       continue;
     }
     if (head.who === "other") {

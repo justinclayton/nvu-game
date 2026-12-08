@@ -88,7 +88,7 @@ it in the CLI.
 A new game picks some orders from the seed instead of asking the players for them: the order of
 rooms and cards going back to a deck (the rooms not entered, the cards not taken from a Level Up or
 a Good Stuff reveal, the cards a Peek moves or puts back), and the order of effects that happen at
-the same time (two held cards' lines, two met challenges, both players getting Good Stuff). It is
+the same time (two held cards' lines, two met challenges, an effect that reaches both players). It is
 `simplified` in `GameState`, set at setup and saved in the run file, so a run replays the same
 picks. `bin/nvu play new --ask-order` and the "Random order" box in the web game's header turn it
 off for the next new run. A run file saved without the field replays with the option off.

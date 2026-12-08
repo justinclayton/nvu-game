@@ -7,6 +7,8 @@
  * out. Nothing here knows about pixels or React.
  */
 
+import type { Metrics } from "./metrics";
+import type { Rect } from "./useSlotRects";
 import type { Card, Character, DomainEvent, GameState, Room } from "@domain/types";
 
 export type ZoneId =
@@ -21,6 +23,8 @@ export type ZoneId =
   | "revealed"
   | "red-offer"
   | "gray-offer"
+  | "red-waiting"
+  | "gray-waiting"
   | "red-deck"
   | "gray-deck"
   | "red-hand"
@@ -50,6 +54,8 @@ export const ZONE_SHAPE: Readonly<Record<ZoneId, ZoneShape>> = {
   revealed: "float",
   "red-offer": "float",
   "gray-offer": "float",
+  "red-waiting": "row",
+  "gray-waiting": "row",
   "red-deck": "stack",
   "gray-deck": "stack",
   "red-hand": "row",
@@ -88,7 +94,7 @@ export type Placement =
 
 const zoneOf = (
   c: Character,
-  part: "deck" | "hand" | "play" | "discard" | "exhaust" | "rewards" | "offer",
+  part: "deck" | "hand" | "play" | "discard" | "exhaust" | "rewards" | "offer" | "waiting",
 ): ZoneId => `${c.toLowerCase() as "red" | "gray"}-${part}`;
 
 /** The cards held up in front of a character: a Level Up reveal, or a Good Stuff spread still to be answered. */
@@ -141,7 +147,8 @@ export function placements(state: GameState, debug = false): readonly Placement[
         zone,
         index,
         count,
-        faceUp: debug || (typeof opts.faceUp === "function" ? opts.faceUp(card, isTop) : opts.faceUp),
+        faceUp:
+          debug || (typeof opts.faceUp === "function" ? opts.faceUp(card, isTop) : opts.faceUp),
         owner: opts.owner ?? card.owner,
       });
     });
@@ -194,7 +201,11 @@ export function placements(state: GameState, debug = false): readonly Placement[
     // while they look them over: a Level Up reveal (the top
     // 3 of the pool), or their Good Stuff spread. They stay in their pool until chosen.
     const offered = offeredTo(state, c);
-    cards(offered, zoneOf(c, "offer"), { topFirst: false, faceUp: true, owner: c });
+    cards(offered, zoneOf(c, canChooseOffer(state, c) ? "offer" : "waiting"), {
+      topFirst: false,
+      faceUp: true,
+      owner: c,
+    });
     cards(
       state.pools[c].filter((x) => !offeredIds.has(x.id)),
       zoneOf(c, "rewards"),
@@ -257,4 +268,22 @@ export function moveDelays(
   const delays = new Map<string, number>();
   for (const [id, i] of order) delays.set(id, Math.min(i, 8) * stepMs);
   return delays;
+}
+
+/**
+ * Where the top-left of a card held up for a choice sits: the cards are spread
+ * so they never overlap and centred on `slot`. The card is scaled about its
+ * centre, so it is placed by where that centre should land.
+ */
+export function floatPlace(
+  index: number,
+  count: number,
+  slot: Rect,
+  m: Metrics,
+): { readonly x: number; readonly y: number } {
+  const gap = m.rowGap * 2;
+  const total = count * m.floatW + (count - 1) * gap;
+  const cx = slot.x + (slot.w - total) / 2 + index * (m.floatW + gap) + m.floatW / 2;
+  const cy = slot.y + slot.h / 2;
+  return { x: cx - m.cardW / 2, y: cy - m.cardH / 2 };
 }

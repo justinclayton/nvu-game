@@ -124,9 +124,9 @@ function HandSlot({
         ) : null}
       </header>
       <div className="well well--hand" data-slot={`${tone}-hand`} />
-      {/* The band over this character's side of the play zone, where the cards
-          they are offered a Level Up card are held up for a look. Measured only. */}
-      <div className="float" data-slot={`${tone}-offer`} aria-hidden="true" />
+      {/* The band over this character's side of the play zone, where a Good Stuff
+          spread waits for its turn. Measured only. */}
+      <div className="float" data-slot={`${tone}-waiting`} aria-hidden="true" />
     </section>
   );
 }
@@ -146,6 +146,11 @@ export function Mat({
   onOpenPile,
 }: Props) {
   const matRef = useRef<HTMLDivElement>(null);
+  const pending = state.pending;
+  const chooser =
+    pending?.kind === "TakeReward" || pending?.kind === "ChooseGoodStuff"
+      ? pending.character
+      : null;
   const touch = useTouchInspect();
   const rects = useSlotRects(matRef, state, metrics);
   // Only offered in debug mode, and only for piles that stack more than one
@@ -159,6 +164,8 @@ export function Mat({
     "--cw": `${String(metrics.cardW)}px`,
     "--ch": `${String(metrics.cardH)}px`,
     "--pad": `${String(metrics.slotPad)}px`,
+    "--fw": `${String(metrics.floatW)}px`,
+    "--fh": `${String(metrics.floatH)}px`,
   };
 
   return (
@@ -185,9 +192,6 @@ export function Mat({
             <Slot id="room" label="Active room" />
           </div>
           <RoomBrief state={state} />
-          {/* The band over the brief where the rooms revealed at Turn Start are
-              held up to choose from. Measured only. */}
-          <div className="float float--revealed" data-slot="revealed" aria-hidden="true" />
         </div>
 
         <div className="mat-row mat-row--table">
@@ -262,8 +266,18 @@ export function Mat({
       </div>
 
       <aside className="mat__rail" aria-label="The pools at the side of the table">
-        <Slot id="good" label="Good Stuff" count={state.pools.goodStuff.length} onOpenPile={openPile} />
-        <Slot id="bad" label="Bad Stuff" count={state.pools.badStuff.length} onOpenPile={openPile} />
+        <Slot
+          id="good"
+          label="Good Stuff"
+          count={state.pools.goodStuff.length}
+          onOpenPile={openPile}
+        />
+        <Slot
+          id="bad"
+          label="Bad Stuff"
+          count={state.pools.badStuff.length}
+          onOpenPile={openPile}
+        />
         <Slot
           id="red-rewards"
           label="Red rewards"
@@ -281,6 +295,13 @@ export function Mat({
         <Slot id="scrap" label="Scrapyard" count={state.scrapyard.length} onOpenPile={openPile} />
       </aside>
 
+      {/* The band at the centre of the mat where the cards offered for a choice
+          are held up, under a banner naming who is choosing. Measured only. */}
+      <div className="picker" data-slot="picker" aria-hidden="true" />
+      {chooser ? (
+        <div className={`picker-banner picker-banner--${chooser.toLowerCase()}`}>{chooser}</div>
+      ) : null}
+
       <CardLayer
         state={state}
         metrics={metrics}
@@ -295,12 +316,7 @@ export function Mat({
         debug={debug}
       />
 
-      <Inspector
-        inspected={inspected}
-        state={state}
-        overlay={metrics === COMPACT}
-        touch={touch}
-      />
+      <Inspector inspected={inspected} state={state} overlay={metrics === COMPACT} touch={touch} />
     </div>
   );
 }

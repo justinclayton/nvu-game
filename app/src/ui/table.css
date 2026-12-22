@@ -344,10 +344,9 @@ body {
 .well--hand {
   flex: none;
 }
-/* The band the offered cards are held up in: over this character's hand,
- * under the header. Nothing in the hand can be played while a card is on
- * offer, while the play zone above holds what the room was just scored on.
- * Measured, not drawn. */
+/* The band over a character's side of the play zone, under the header, where
+ * their Good Stuff spread waits while the other character chooses. Measured,
+ * not drawn. */
 .float {
   position: absolute;
   left: 0;
@@ -357,15 +356,48 @@ body {
   pointer-events: none;
 }
 
-/* The rooms revealed at Turn Start, held up over the brief to the right of the
- * floor piles while the players choose one to enter. */
+/* The band at the centre of the mat that the cards offered for a choice are
+ * held up in, at the size the inspector zooms to: a reward, a Good Stuff
+ * spread, or the rooms revealed at Turn Start. Measured, not drawn. */
+.picker {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: calc(var(--fh) + 2 * var(--pad));
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+/* Who is choosing, over the cards held up for them. */
+.picker-banner {
+  position: absolute;
+  left: 50%;
+  bottom: calc(50% + var(--fh) / 2 + 14px);
+  z-index: 400;
+  transform: translateX(-50%);
+  padding: 6px 28px;
+  border-radius: 999px;
+  background: rgba(23, 31, 33, 0.88);
+  text-align: center;
+  font-family: var(--display);
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.picker-banner--red {
+  color: var(--red-light);
+}
+.picker-banner--gray {
+  color: var(--gray-light);
+}
+
+/* The rooms revealed at Turn Start are held up in the picker band at the
+ * centre of the mat while the players choose one to enter. */
 .mat-row--floor {
   position: relative;
-}
-.float--revealed {
-  top: 16px;
-  left: calc(3 * (var(--cw) + 2 * var(--pad)) + 36px);
-  height: calc(var(--ch) + 2 * var(--pad));
 }
 
 /* The room at reading size, beside the room card. */
@@ -559,6 +591,17 @@ body {
  * shadow, and a slow bob. The chosen one is ringed and lifted higher. */
 .sprite--float .sprite__pose {
   --shadow: drop-shadow(0 18px 18px rgba(0, 0, 0, 0.55));
+}
+.sprite.sprite--float {
+  container-type: normal;
+}
+.sprite--float .card--large {
+  --cw: var(--fw);
+  --ch: var(--fh);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
 }
 .sprite--float .sprite__in {
   animation: bob 3.2s ease-in-out infinite;
@@ -1550,7 +1593,6 @@ body {
   .log__exports {
     gap: 4px;
   }
-
 }
 
 /* ---------------------------------------------------------- phone, upright

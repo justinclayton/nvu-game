@@ -217,7 +217,7 @@ describe("the run itself (.json)", () => {
     const run = file.run;
     if (!run) throw new Error("a run played from a seed exported no seed");
 
-    const loaded = loadSession({ seed: run.seed, commands: run.commands }, content, file.notes);
+    const loaded = loadSession(run, content, file.notes);
 
     expect(loaded.getState().state).toEqual(session.getState().state);
     expect(loaded.getState().events).toEqual(session.getState().events);

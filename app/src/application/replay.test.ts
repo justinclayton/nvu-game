@@ -44,6 +44,8 @@ function nextCommand(state: GameState): Command {
         const first = pending.options[0];
         return { type: "CHOOSE_DRAW", character: first?.character ?? null, count: first?.count ?? 0 };
       }
+      case "ChooseBottom":
+        return { type: "CHOOSE_CARDS", cardIds: [] };
       case "OrderCards":
         return { type: "ORDER_CARDS", cardIds: pending.cards.map((c) => c.id) };
       case "TakeReward":
@@ -94,7 +96,7 @@ function affordablePlay(state: GameState, character: Character): Command | null 
 
 describe("stepping", () => {
   it("starts at the seed with nothing taken", () => {
-    const replay = createReplay(SEED, recorded(), [], content);
+    const replay = createReplay({ seed: SEED, simplified: true, commands: recorded() }, [], content);
     const r = replay.getState();
     expect(r.cursor).toBe(0);
     expect(r.session.getState().commands).toHaveLength(0);
@@ -103,7 +105,7 @@ describe("stepping", () => {
 
   it("forward dispatches the next scripted command into the session", () => {
     const script = recorded();
-    const replay = createReplay(SEED, script, [], content);
+    const replay = createReplay({ seed: SEED, simplified: true, commands: script }, [], content);
     expect(replay.getState().stepForward()).toBe(true);
     expect(replay.getState().cursor).toBe(1);
     expect(replay.getState().session.getState().commands).toEqual([script[0]]);
@@ -111,7 +113,7 @@ describe("stepping", () => {
 
   it("back rebuilds the position it left, state and log alike", () => {
     const script = recorded();
-    const replay = createReplay(SEED, script, [], content);
+    const replay = createReplay({ seed: SEED, simplified: true, commands: script }, [], content);
     for (let i = 0; i < 5; i++) replay.getState().stepForward();
     const at5 = replay.getState().session.getState();
     replay.getState().stepForward();
@@ -125,7 +127,7 @@ describe("stepping", () => {
 
   it("stops at both ends", () => {
     const script = recorded();
-    const replay = createReplay(SEED, script, [], content);
+    const replay = createReplay({ seed: SEED, simplified: true, commands: script }, [], content);
     expect(replay.getState().stepBack()).toBe(false);
     replay.getState().seek(script.length);
     expect(replay.getState().cursor).toBe(script.length);
@@ -134,7 +136,7 @@ describe("stepping", () => {
 
   it("next turn stops just before the next flip", () => {
     const script = recorded();
-    const replay = createReplay(SEED, script, [], content);
+    const replay = createReplay({ seed: SEED, simplified: true, commands: script }, [], content);
     replay.getState().nextTurn();
     const cursor = replay.getState().cursor;
     expect(cursor).toBeGreaterThan(1);
@@ -146,7 +148,7 @@ describe("stepping", () => {
     const script = recorded();
     const whole = createSession(SEED, content);
     for (const c of script) whole.getState().dispatch(c);
-    const replay = createReplay(SEED, script, [], content);
+    const replay = createReplay({ seed: SEED, simplified: true, commands: script }, [], content);
     replay.getState().seek(script.length);
     expect(replay.getState().session.getState().state).toEqual(whole.getState().state);
   });
@@ -159,7 +161,7 @@ describe("notes", () => {
       { at: 0, text: "before anything" },
       { at: 10_000, text: "at the very end" },
     ];
-    const replay = createReplay(SEED, script, notes, content);
+    const replay = createReplay({ seed: SEED, simplified: true, commands: script }, notes, content);
     expect(
       replay
         .getState()
@@ -174,7 +176,7 @@ describe("notes", () => {
 describe("taking over", () => {
   it("drops the script and leaves the session live", () => {
     const script = recorded();
-    const replay = createReplay(SEED, script, [], content);
+    const replay = createReplay({ seed: SEED, simplified: true, commands: script }, [], content);
     replay.getState().stepForward();
     replay.getState().takeOver();
     expect(replay.getState().live).toBe(true);

@@ -70,6 +70,7 @@ import {
   playerOf,
   scrap,
   scrapFromHand,
+  inRandomOrder,
   shuffleIntoDeck,
   spendFreePlay,
   spendPlayDiscount,
@@ -268,6 +269,11 @@ function validateAnswer(pending: Pending, command: Command): Rejection | null {
       const enterable = enterableRooms(pending);
       if (!enterable.some((r) => r.id === command.roomId)) {
         return reject("NotAnOption", `Ambush: enter ${enterable.map((r) => r.name).join(" or ")}.`);
+      }
+      if (!pending.ordersRest) {
+        return command.bottom.length === 0
+          ? null
+          : reject("NotAnOption", "The other revealed rooms go to the bottom in a random order: name only the room to enter.");
       }
       const want = pending.options
         .filter((r) => r.id !== command.roomId)
@@ -644,7 +650,13 @@ function revealRooms(started: GameState, run: Run): GameState {
   run.events.push({ type: "ROOMS_REVEALED", rooms: revealed });
   return {
     ...started,
-    pending: { kind: "ChooseRoom", prompt: "Enter which room?", options: revealed, source: null },
+    pending: {
+      kind: "ChooseRoom",
+      prompt: "Enter which room?",
+      options: revealed,
+      ordersRest: !started.simplified,
+      source: null,
+    },
   };
 }
 
@@ -663,16 +675,19 @@ function enterRoom(
   const revealed = state.floorDeck.slice(0, revealedCount);
   const room = revealed.find((r) => r.id === roomId);
   if (!room) throw new CorruptStateError("Entered a room that was not revealed.");
-  const toBottom = bottom.map((id) => {
+  const named = bottom.map((id) => {
     const r = revealed.find((x) => x.id === id);
     if (!r) throw new CorruptStateError("Put a room on the bottom that was not revealed.");
     return r;
   });
+  const [toBottom, ordered] = state.simplified
+    ? inRandomOrder(state, revealed.filter((r) => r.id !== roomId))
+    : [named, state];
 
   run.events.push({ type: "ROOM_FLIPPED", room });
   if (toBottom.length > 0) run.events.push({ type: "ROOMS_TO_BOTTOM", rooms: toBottom });
   const entered: GameState = {
-    ...state,
+    ...ordered,
     pending: null,
     floorDeck: [...state.floorDeck.slice(revealedCount), ...toBottom],
     activeRoom: room,
@@ -705,8 +720,9 @@ function queuePlayStart(state: GameState): GameState {
 function enterToxic(state: GameState, room: Room, run: Run): GameState {
   if (!room.keywords.includes("Toxic")) return state;
   const from = run.events.length;
-  let s = state;
-  for (const c of CHARACTERS) s = dealBadStuff(s, c, 1, run.events);
+  const [order, shuffled] = bothInOrder(state);
+  let s = shuffled;
+  for (const c of order) s = dealBadStuff(s, c, 1, run.events);
   attribute(run, from, room.name);
   return s;
 }
@@ -721,6 +737,10 @@ interface HeldEffect {
   readonly card: Card;
   readonly character: Character;
 }
+
+/** Red then Gray, or either order from the seed in a simplified game. */
+const bothInOrder = (state: GameState): readonly [readonly Character[], GameState] =>
+  state.simplified ? inRandomOrder(state, CHARACTERS) : [CHARACTERS, state];
 
 /** Held cards whose line for this moment is still to resolve, Red's hand then Gray's. */
 function heldEffects(state: GameState, moment: HeldMoment): readonly HeldEffect[] {
@@ -777,6 +797,13 @@ function heldLines(state: GameState, moment: HeldMoment, run: Run): GameState {
       seen.add(e.card.name);
       return true;
     });
+    if (effects.length > 1 && s.simplified) {
+      const [[next], advanced] = inRandomOrder(s, effects);
+      if (!next) throw new CorruptStateError("No held effect is waiting to fire.");
+      s = fireHeld(advanced, moment, next, run);
+      if (s.phase === "GameOver" || s.pending) return s;
+      continue;
+    }
     if (options.length > 1) {
       const names = options.map((e) => `${e.card.name} (${e.character})`).join(", ");
       return {
@@ -1073,8 +1100,9 @@ function unstablePenalty(state: GameState, room: Room, outcome: RoomOutcome, run
   );
   if (met) return state;
   const from = run.events.length;
-  let s = state;
-  for (const c of CHARACTERS) s = printedExhaust(s, c, 2, room.name, run);
+  const [order, shuffled] = bothInOrder(state);
+  let s = shuffled;
+  for (const c of order) s = printedExhaust(s, c, 2, room.name, run);
   attribute(run, from, room.name);
   return s;
 }
@@ -1198,6 +1226,11 @@ function drain(state: GameState, run: Run): GameState {
         s = startOutcome(s, 0);
         continue;
       }
+      if (s.simplified) {
+        const [[first], advanced] = inRandomOrder(s, resolution.waiting);
+        s = startOutcome(advanced, first ? resolution.waiting.indexOf(first) : 0);
+        continue;
+      }
       const options = resolution.waiting.map((t) => t.outcome);
       const list = options.map((o, i) => `${String(i + 1)}) ${o}`).join(" ");
       return {
@@ -1216,14 +1249,16 @@ function drain(state: GameState, run: Run): GameState {
     }
 
     if (head.type === "LevelUp" && head.who === "both") {
-      s = withEffects(s, rest);
-      const reveals = CHARACTERS.flatMap((c) => revealLevelUp(s, c, resolution.room.name, run));
+      const [order, advanced] = bothInOrder(withEffects(s, rest));
+      s = advanced;
+      const reveals = order.flatMap((c) => revealLevelUp(s, c, resolution.room.name, run));
       if (reveals.length === 0) continue;
       return askLevelUp(s, reveals, run);
     }
 
     if (head.who === "both") {
-      s = withEffects(s, [...CHARACTERS.map((c) => retarget(head, c)), ...rest]);
+      const [order, advanced] = bothInOrder(s);
+      s = withEffects(advanced, [...order.map((c) => retarget(head, c)), ...rest]);
       continue;
     }
     if (head.who === "other") {
@@ -1706,6 +1741,10 @@ function answerLevelUpScrap(
 function orderLevelUp(state: GameState, tail: LevelUpTail, run: Run): GameState {
   const rest = tail.revealed.filter((x) => x.id !== tail.taken?.id);
   if (rest.length < 2) return finishLevelUp(state, tail, rest, run);
+  if (state.simplified) {
+    const [bottom, advanced] = inRandomOrder(state, rest);
+    return finishLevelUp(advanced, tail, bottom, run);
+  }
   return {
     ...state,
     pending: {
@@ -1758,8 +1797,9 @@ const REVEALED = 3;
  */
 function offerGoodStuff(state: GameState, run: Run): GameState {
   if (state.pending || state.phase === "GameOver") return state;
-  const owing = standing(state).filter((c) => state.thisTurn.goodStuffOwed[c] > 0);
-  if (owing.length === 0) return state;
+  const owedTo = standing(state).filter((c) => state.thisTurn.goodStuffOwed[c] > 0);
+  if (owedTo.length === 0) return state;
+  const [owing, advanced] = state.simplified ? inRandomOrder(state, owedTo) : [owedTo, state];
 
   const owed = { ...state.thisTurn.goodStuffOwed };
   const sources = { ...state.thisTurn.goodStuffSources };
@@ -1779,7 +1819,7 @@ function offerGoodStuff(state: GameState, run: Run): GameState {
     spreads.push({ character: c, cards });
   }
   const s: GameState = {
-    ...state,
+    ...advanced,
     thisTurn: { ...state.thisTurn, goodStuffOwed: owed, goodStuffSources: sources },
   };
   if (spreads.length === 0) return offerGoodStuff(s, run);
@@ -1827,10 +1867,12 @@ function answerGoodStuff(state: GameState, cardId: CardId | null, run: Run): Gam
   if (cardId !== null && !card) throw new CorruptStateError("Kept a card that was not revealed.");
   const picked = [...pending.picked, card];
   const rest = pending.options.filter((x) => x.id !== card?.id);
-  const cleared: GameState = { ...state, pending: null };
+  const [returned, cleared] = state.simplified
+    ? inRandomOrder<Card>({ ...state, pending: null }, rest)
+    : [rest, { ...state, pending: null }];
   const s =
-    rest.length < 2
-      ? askGoodStuff(cleared, pending.spreads, picked, [...pending.bottom, ...rest], run)
+    rest.length < 2 || state.simplified
+      ? askGoodStuff(cleared, pending.spreads, picked, [...pending.bottom, ...returned], run)
       : {
           ...cleared,
           pending: {

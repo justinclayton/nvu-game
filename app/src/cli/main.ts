@@ -296,6 +296,9 @@ function buildChoose(state: GameState, action: Extract<PlayAction, { kind: "choo
     if (!entered) {
       throw new MoveRefused(`Enter one of: ${enterableRooms(pending).map((r) => r.name).join(", ")}.`);
     }
+    if (bottom.length > 0 && !pending.ordersRest) {
+      throw new MoveRefused("The other rooms go to the bottom in a random order: name only the room to enter.");
+    }
     if (bottom.length === 0) return enterInShownOrder(pending, entered.id);
     return { type: "CHOOSE_ROOM", roomId: entered.id, bottom: bottom.map((r) => r.id) };
   }
@@ -439,7 +442,7 @@ function play(request: PlayRequest): number {
   if (action.kind === "new") {
     path = runPathFor("new", request.run, action.seed);
     rememberRun(path);
-    session = createSession(action.seed, content);
+    session = createSession(action.seed, content, { simplified: action.simplified });
     before = 0;
   } else {
     ({ path, session } = openRun(action.kind, request.run));

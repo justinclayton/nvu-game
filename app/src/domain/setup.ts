@@ -156,6 +156,12 @@ const freshPlayer = (deck: readonly Card[]): PlayerState => ({
   drewThisTurn: 0,
 });
 
+/** What the players settle before a game starts. */
+export interface GameSetup {
+  /** On unless turned off: the engine picks orders at random instead of asking for them. */
+  readonly simplified?: boolean;
+}
+
 /**
  * The only place content enters the domain.
  *
@@ -166,6 +172,7 @@ const freshPlayer = (deck: readonly Card[]): PlayerState => ({
 export function createInitialState(
   seed: number,
   content: CardContent,
+  setup: GameSetup = {},
 ): readonly [GameState, DomainEvent[]] {
   const players = content.cards.filter((c) => c.kind === "player");
   const starterFaces = (owner: Character) => players.filter((c) => c.owner === owner && c.starter);
@@ -185,6 +192,7 @@ export function createInitialState(
 
   const base: GameState = {
     seed: s6,
+    simplified: setup.simplified ?? true,
     floor: 1,
     turn: 0,
     phase: "Turn Start",

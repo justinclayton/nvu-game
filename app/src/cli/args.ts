@@ -11,7 +11,7 @@
 import { parseArgs } from "node:util";
 
 export type PlayAction =
-  | { readonly kind: "new"; readonly seed: number }
+  | { readonly kind: "new"; readonly seed: number; readonly simplified: boolean }
   | { readonly kind: "flip" }
   | { readonly kind: "end" }
   | { readonly kind: "card"; readonly character: string; readonly name: string; readonly pay: readonly string[] }
@@ -75,18 +75,19 @@ export class UsageError extends Error {}
 
 export const USAGE = `North vs Up — the CLI. The same rules engine as the web game, one shell call at a time.
 
-  bin/nvu play new  --seed N [--run FILE]
+  bin/nvu play new  --seed N [--ask-order] [--run FILE]
   bin/nvu play flip                                  FLIP_ROOM (Turn Start: reveal the top 3 rooms)
   bin/nvu play end                                    END_PLAY
   bin/nvu play card Red Charge [pay Rope Flare]     PLAY_CARD
-  bin/nvu play choose Turret [Shaft Drone]             CHOOSE_ROOM: enter one, the rest to the bottom in this order
+  bin/nvu play choose Turret                           CHOOSE_ROOM: enter one
+  bin/nvu play choose Turret Shaft Drone               CHOOSE_ROOM in an --ask-order run: the rest to the bottom in this order
   bin/nvu play choose Red                              CHOOSE_CHARACTER
   bin/nvu play choose Floor deck                       CHOOSE_PILE
   bin/nvu play choose 2                                CHOOSE_OUTCOME: which met challenge resolves next
   bin/nvu play choose Rope Flare | play choose none     CHOOSE_CARDS
   bin/nvu play choose 2 | play choose Red 1 | play choose none   CHOOSE_DRAW: a "you may draw" (none declines)
   bin/nvu play choose deck | play choose discard Shove   EXHAUST_CARD: one card for an Exhaust
-  bin/nvu play order Rope Flare Shove                  ORDER_CARDS, top first
+  bin/nvu play order Rope Flare Shove                  ORDER_CARDS, top first (an --ask-order run only)
   bin/nvu play take Zen Mode | play take none          a Level Up card
   bin/nvu play skip                                    a Level Up: take none
   bin/nvu play undo           [--run FILE]
@@ -107,6 +108,8 @@ case-insensitively; quote a name with a space in it.
 play    the run file is the only state; every call loads it, applies one move, writes it back
         (--run defaults to runs/<seed>.json for "new"; later calls default to the run
         "new" last started, recorded in runs/current)
+        a new run picks orders at random: rooms and cards going back to a deck, and effects
+        that happen at the same time. --ask-order starts a run that asks for each order instead
 card    print a card's or Room's face from the content — no run needed
 replay  fold a run file back through the engine and print its transcript
 fuzz    play N seeds of uniformly random legal play under a command budget; prints failures only
@@ -197,6 +200,7 @@ function parseMove(action: string, actionRest: readonly string[]): PlayAction {
 const PLAY_OPTIONS = {
   run: { type: "string" },
   seed: { type: "string" },
+  "ask-order": { type: "boolean" },
   events: { type: "string" },
   table: { type: "boolean" },
   moves: { type: "boolean" },
@@ -217,7 +221,11 @@ function parsePlay(rest: readonly string[]): PlayRequest {
     case "new":
       return {
         command: "play",
-        action: { kind: "new", seed: requiredInteger("seed", values.seed) },
+        action: {
+          kind: "new",
+          seed: requiredInteger("seed", values.seed),
+          simplified: values["ask-order"] !== true,
+        },
         run,
       };
     case "undo":

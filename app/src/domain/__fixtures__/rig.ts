@@ -187,6 +187,7 @@ const rewardPool = (owner: Character): Card[] =>
 export function rig(over: Partial<GameState> = {}): GameState {
   const base: GameState = {
     seed: 1,
+    simplified: false,
     floor: 1,
     turn: 1,
     phase: "Play",

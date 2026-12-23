@@ -349,9 +349,9 @@ export function enterableRooms(pending: ChooseRoomPending): readonly Room[] {
   return ambush.length > 0 ? ambush : pending.options;
 }
 
-/** Enter `roomId`, putting the other revealed rooms on the bottom in the order they were revealed. */
+/** Enter `roomId`, putting the other revealed rooms on the bottom in the order they were revealed, where the answer names one. */
 export function enterInShownOrder(pending: ChooseRoomPending, roomId: RoomId): Command {
-  const bottom = pending.options.filter((r) => r.id !== roomId).map((r) => r.id);
+  const bottom = pending.ordersRest ? pending.options.filter((r) => r.id !== roomId).map((r) => r.id) : [];
   return { type: "CHOOSE_ROOM", roomId, bottom };
 }
 

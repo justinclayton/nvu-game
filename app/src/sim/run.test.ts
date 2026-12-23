@@ -29,7 +29,7 @@ describe("simulate", () => {
   it("replays through the session layer to the same final state", () => {
     for (const seed of SEEDS.slice(0, 4)) {
       const run = simulate(seed, randomPolicy, CARD_CONTENT);
-      const replayed = loadSession({ seed, commands: run.commands }, CARD_CONTENT).getState().state;
+      const replayed = loadSession({ seed, simplified: run.final.simplified, commands: run.commands }, CARD_CONTENT).getState().state;
       expect(replayed).toEqual(run.final);
     }
   });

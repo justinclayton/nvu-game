@@ -29,6 +29,8 @@ make -s -C "$root" build
 # engine count comes from git, so it is read here, outside the engine.
 NVU_KIT_REVISION=$(sh "$root/tools/kit-revision.sh")
 export NVU_KIT_REVISION
+NVU_ROOT=$root
+export NVU_ROOT
 
 if [ "$1" = "revision" ]; then
   echo "$NVU_KIT_REVISION"

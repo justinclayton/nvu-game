@@ -10,17 +10,25 @@ import { openRunFile } from "@application/replay";
 import { createSession } from "@application/session";
 import { CARD_CONTENT } from "@content/index";
 import { freshSeed } from "@infrastructure/seed";
+import { readSimplified, writeSimplified } from "@infrastructure/settings";
 import { App } from "@ui/App";
 
 const container = document.getElementById("root");
 if (!container) throw new Error("index.html is missing #root");
 const root: Root = createRoot(container);
 
+const simplifiedSetting = () => ({ initial: readSimplified(), onChange: writeSimplified });
+
 function startFresh(): void {
-  const session = createSession(freshSeed(), CARD_CONTENT);
+  const session = createSession(freshSeed(), CARD_CONTENT, { simplified: readSimplified() });
   root.render(
     <StrictMode>
-      <App session={session} onNewRun={startFresh} onOpenRun={startReplay} />
+      <App
+        session={session}
+        onNewRun={startFresh}
+        onOpenRun={startReplay}
+        simplified={simplifiedSetting()}
+      />
     </StrictMode>,
   );
 }
@@ -41,6 +49,7 @@ function startReplay(text: string): string | null {
         onNewRun={startFresh}
         onOpenRun={startReplay}
         replay={opened.replay}
+        simplified={simplifiedSetting()}
       />
     </StrictMode>,
   );

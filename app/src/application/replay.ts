@@ -14,7 +14,7 @@ import { createStore } from "zustand/vanilla";
 import type { CardContent } from "@domain/printed";
 import type { Command } from "@domain/types";
 import { mismatchedField, type RunFile } from "./exportRun";
-import { createSession, loadSession, type Note, type Session } from "./session";
+import { loadSession, type Note, type SavedRun, type Session } from "./session";
 
 export interface ReplayState {
   readonly session: Session;
@@ -44,13 +44,9 @@ export interface ReplayState {
 const notesUpTo = (notes: readonly Note[], events: number): readonly Note[] =>
   notes.filter((n) => n.at <= events);
 
-export function createReplay(
-  seed: number,
-  script: readonly Command[],
-  notes: readonly Note[],
-  content: CardContent,
-) {
-  const session = createSession(seed, content);
+export function createReplay(run: SavedRun, notes: readonly Note[], content: CardContent) {
+  const { seed, commands: script } = run;
+  const session = loadSession({ ...run, commands: [] }, content);
   session.setState({ notes: notesUpTo(notes, session.getState().events.length) });
 
   return createStore<ReplayState>()(
@@ -58,7 +54,7 @@ export function createReplay(
       /* Put the session at `cursor` by folding the script from the seed. A
        * rebuilt session has no undo history: nothing here was played. */
       const rebuild = (cursor: number): void => {
-        const fresh = loadSession({ seed, commands: script.slice(0, cursor) }, content);
+        const fresh = loadSession({ ...run, commands: script.slice(0, cursor) }, content);
         const s = fresh.getState();
         session.setState({
           state: s.state,
@@ -154,6 +150,6 @@ export function openRunFile(text: string, content: CardContent): Opened {
   }
   return {
     ok: true,
-    replay: createReplay(file.run.seed, file.run.commands, file.notes ?? [], content),
+    replay: createReplay(file.run, file.notes ?? [], content),
   };
 }

@@ -10,8 +10,10 @@
 
 import { parseArgs } from "node:util";
 
+import { DEFAULT_SEARCH_LIMIT, DEFAULT_TURNS_PER_FLOOR } from "@sim/capacity";
+
 export type PlayAction =
-  | { readonly kind: "new"; readonly seed: number }
+  | { readonly kind: "new"; readonly seed: number; readonly simplified: boolean }
   | { readonly kind: "flip" }
   | { readonly kind: "end" }
   | { readonly kind: "card"; readonly character: string; readonly name: string; readonly pay: readonly string[] }
@@ -63,30 +65,53 @@ export interface SimRequest {
   readonly from: number;
   readonly policy: PolicyName;
   readonly json: boolean;
+  /** Engine calls one capacity search may spend. */
+  readonly limit: number;
+  /** Turn-starts measured per floor, per run. */
+  readonly turns: number;
+}
+
+/** Compare two saved sim reports, or run both sides for two refs. */
+export interface CompareRequest {
+  readonly command: "compare";
+  readonly json: boolean;
+  readonly source:
+    | { readonly kind: "files"; readonly before: string; readonly after: string }
+    | {
+        readonly kind: "refs";
+        readonly before: string;
+        readonly after: string;
+        readonly seeds: number;
+        readonly from: number;
+        readonly policy: PolicyName;
+        readonly limit: number;
+        readonly turns: number;
+      };
 }
 
 export interface HelpRequest {
   readonly command: "help";
 }
 
-export type Request = PlayRequest | CardRequest | ReplayRequest | FuzzRequest | SimRequest | HelpRequest;
+export type Request = PlayRequest | CardRequest | ReplayRequest | FuzzRequest | SimRequest | CompareRequest | HelpRequest;
 
 export class UsageError extends Error {}
 
 export const USAGE = `North vs Up — the CLI. The same rules engine as the web game, one shell call at a time.
 
-  bin/nvu play new  --seed N [--run FILE]
+  bin/nvu play new  --seed N [--ask-order] [--run FILE]
   bin/nvu play flip                                  FLIP_ROOM (Turn Start: reveal the top 3 rooms)
   bin/nvu play end                                    END_PLAY
   bin/nvu play card Red Charge [pay Rope Flare]     PLAY_CARD
-  bin/nvu play choose Turret [Shaft Drone]             CHOOSE_ROOM: enter one, the rest to the bottom in this order
+  bin/nvu play choose Turret                           CHOOSE_ROOM: enter one
+  bin/nvu play choose Turret Shaft Drone               CHOOSE_ROOM in an --ask-order run: the rest to the bottom in this order
   bin/nvu play choose Red                              CHOOSE_CHARACTER
   bin/nvu play choose Floor deck                       CHOOSE_PILE
   bin/nvu play choose 2                                CHOOSE_OUTCOME: which met challenge resolves next
   bin/nvu play choose Rope Flare | play choose none     CHOOSE_CARDS
   bin/nvu play choose 2 | play choose Red 1 | play choose none   CHOOSE_DRAW: a "you may draw" (none declines)
   bin/nvu play choose deck | play choose discard Shove   EXHAUST_CARD: one card for an Exhaust
-  bin/nvu play order Rope Flare Shove                  ORDER_CARDS, top first
+  bin/nvu play order Rope Flare Shove                  ORDER_CARDS, top first (an --ask-order run only)
   bin/nvu play take Zen Mode | play take none          a Level Up card
   bin/nvu play skip                                    a Level Up: take none
   bin/nvu play undo           [--run FILE]
@@ -96,7 +121,9 @@ export const USAGE = `North vs Up — the CLI. The same rules engine as the web 
   bin/nvu card "Charge"
   bin/nvu replay FILE [--quiet]
   bin/nvu fuzz --seeds N [--from SEED]
-  bin/nvu sim --seeds N [--from SEED] [--policy random|greedy] [--json]
+  bin/nvu sim --seeds N [--from SEED] [--policy random|greedy] [--limit CALLS] [--turns N] [--json]
+  bin/nvu compare BEFORE.json AFTER.json [--json]
+  bin/nvu compare --before REF --after REF --seeds N [--from SEED] [--policy random|greedy] [--limit CALLS] [--turns N] [--json]
   bin/nvu web
   bin/nvu revision
   bin/nvu help
@@ -107,13 +134,37 @@ case-insensitively; quote a name with a space in it.
 play    the run file is the only state; every call loads it, applies one move, writes it back
         (--run defaults to runs/<seed>.json for "new"; later calls default to the run
         "new" last started, recorded in runs/current)
+        a new run picks orders at random: rooms and cards going back to a deck, and effects
+        that happen at the same time. --ask-order starts a run that asks for each order instead
 card    print a card's or Room's face from the content — no run needed
 replay  fold a run file back through the engine and print its transcript
 fuzz    play N seeds of uniformly random legal play under a command budget; prints failures only
-sim     play N seeds with a policy and print a balance report (win rate, floors, per-card stats)
+sim     play N seeds with a policy and print a balance report (win rate, floors, per-card stats, and what each
+        turn could have done by floor); --limit is the engine calls one search may spend (default 60000),
+        --turns the turn-starts measured per floor (default 8); searches that hit the limit are lower bounds
+compare print before, after and the difference for every capacity number: from two saved \`sim --json\`
+        files, or by running the sim on two branches or commits (this checkout's sim code, each ref's rules)
 web     run the web game's dev server
 revision  print the kit revision, R29.C43-v1: rules, card list, engine build (design/loop/spec.md)
 `;
+
+const policyName = (raw: string | undefined): PolicyName => {
+  const name = raw ?? "greedy";
+  if (name !== "random" && name !== "greedy") {
+    throw new UsageError(`--policy wants "random" or "greedy", not "${name}".`);
+  }
+  return name;
+};
+
+const capacityOptions = (limit: string | undefined, turns: string | undefined): { limit: number; turns: number } => {
+  const out = {
+    limit: integer("limit", limit, DEFAULT_SEARCH_LIMIT),
+    turns: integer("turns", turns, DEFAULT_TURNS_PER_FLOOR),
+  };
+  if (out.limit < 1) throw new UsageError("--limit wants at least 1.");
+  if (out.turns < 0) throw new UsageError("--turns wants 0 or more.");
+  return out;
+};
 
 const integer = (name: string, raw: string | undefined, fallback: number): number => {
   if (raw === undefined) return fallback;
@@ -197,6 +248,7 @@ function parseMove(action: string, actionRest: readonly string[]): PlayAction {
 const PLAY_OPTIONS = {
   run: { type: "string" },
   seed: { type: "string" },
+  "ask-order": { type: "boolean" },
   events: { type: "string" },
   table: { type: "boolean" },
   moves: { type: "boolean" },
@@ -217,7 +269,11 @@ function parsePlay(rest: readonly string[]): PlayRequest {
     case "new":
       return {
         command: "play",
-        action: { kind: "new", seed: requiredInteger("seed", values.seed) },
+        action: {
+          kind: "new",
+          seed: requiredInteger("seed", values.seed),
+          simplified: values["ask-order"] !== true,
+        },
         run,
       };
     case "undo":
@@ -297,22 +353,64 @@ export function parseRequest(argv: readonly string[]): Request {
           from: { type: "string" },
           policy: { type: "string" },
           json: { type: "boolean" },
+          limit: { type: "string" },
+          turns: { type: "string" },
         },
         strict: true,
       });
       const seeds = requiredInteger("seeds", values.seeds);
       if (seeds < 1) throw new UsageError("--seeds wants at least 1.");
-      const policyRaw = values.policy ?? "greedy";
-      if (policyRaw !== "random" && policyRaw !== "greedy") {
-        throw new UsageError(`--policy wants "random" or "greedy", not "${policyRaw}".`);
-      }
       return {
         command: "sim",
         seeds,
         from: integer("from", values.from, 1),
-        policy: policyRaw,
+        policy: policyName(values.policy),
         json: values.json ?? false,
+        ...capacityOptions(values.limit, values.turns),
       };
+    }
+
+    case "compare": {
+      const { values, positionals } = parseArgs({
+        args: [...rest],
+        options: {
+          before: { type: "string" },
+          after: { type: "string" },
+          seeds: { type: "string" },
+          from: { type: "string" },
+          policy: { type: "string" },
+          json: { type: "boolean" },
+          limit: { type: "string" },
+          turns: { type: "string" },
+        },
+        allowPositionals: true,
+        strict: true,
+      });
+      const json = values.json ?? false;
+      if (values.before !== undefined || values.after !== undefined) {
+        if (!values.before || !values.after) throw new UsageError("compare wants both --before and --after.");
+        if (positionals.length > 0) throw new UsageError("compare takes two files or --before and --after, not both.");
+        const seeds = requiredInteger("seeds", values.seeds);
+        if (seeds < 1) throw new UsageError("--seeds wants at least 1.");
+        return {
+          command: "compare",
+          json,
+          source: {
+            kind: "refs",
+            before: values.before,
+            after: values.after,
+            seeds,
+            from: integer("from", values.from, 1),
+            policy: policyName(values.policy),
+            ...capacityOptions(values.limit, values.turns),
+          },
+        };
+      }
+      const [before, after] = positionals;
+      if (!before || !after || positionals.length > 2) {
+        throw new UsageError("compare wants two report files, or --before REF --after REF --seeds N.");
+      }
+      return { command: "compare", json, source: { kind: "files", before, after } };
     }
 
     default:

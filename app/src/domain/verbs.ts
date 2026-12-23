@@ -278,6 +278,21 @@ export function drawOne(
   additional = false,
 ): GameState {
   const p = playerOf(state, c);
+  const takesNothing = !p.down && p.hand.length > 0 && p.deck.length === 0 && p.discard.length === 0;
+  const next = attemptDraw(state, c, events, forced, turnStart, additional);
+  if (takesNothing) events.push({ type: "DRAW_CAME_UP_SHORT", character: c, asked: 1, took: 0 });
+  return next;
+}
+
+function attemptDraw(
+  state: GameState,
+  c: Character,
+  events: DomainEvent[],
+  forced: boolean,
+  turnStart: boolean,
+  additional: boolean,
+): GameState {
+  const p = playerOf(state, c);
   if (p.down) return state;
   if (p.deck.length === 0 && p.discard.length === 0) {
     // Rulebook, Going Down: only a character out of cards goes Down. With cards
@@ -303,7 +318,15 @@ export function drawCards(
   events: DomainEvent[],
 ): GameState {
   let next = state;
-  for (let i = 0; i < count; i++) next = drawOne(next, c, events);
+  let took = 0;
+  for (let i = 0; i < count; i++) {
+    const before = playerOf(next, c).drewThisTurn;
+    next = attemptDraw(next, c, events, false, false, false);
+    took += playerOf(next, c).drewThisTurn - before;
+  }
+  if (took < count && !playerOf(next, c).down) {
+    events.push({ type: "DRAW_CAME_UP_SHORT", character: c, asked: count, took });
+  }
   return next;
 }
 
@@ -345,6 +368,13 @@ export function scrapFromHand(
 ): GameState {
   if (!playerOf(state, c).hand.some((x) => x.id === card.id)) return state;
   return scrap(takeFrom(state, c, "hand", [card]), c, card, events);
+}
+
+/** The items in an order picked from the seed. Returns them and the state with the seed advanced. */
+export function inRandomOrder<T>(state: GameState, items: readonly T[]): readonly [readonly T[], GameState] {
+  if (items.length < 2) return [items, state];
+  const [shuffled, seed] = shuffle(items, state.seed);
+  return [shuffled, { ...state, seed }];
 }
 
 /** Shuffle cards into a character's deck. Returns the state with the seed advanced. */

@@ -34,6 +34,10 @@ function describeWhat(event: DomainEvent): string {
       return `To the bottom of the Floor deck: ${event.rooms.map((r) => r.name).join(", ")}.`;
     case "CARD_DRAWN":
       return `${event.character} draws ${event.card.name}.`;
+    case "DRAW_CAME_UP_SHORT":
+      return event.took === 0
+        ? `${event.character} draws nothing: the deck and discard pile are empty.`
+        : `${event.character} draws ${String(event.took)} of ${String(event.asked)}: the deck and discard pile ran out.`;
     case "CARD_PLAYED":
       return `${event.character} plays ${event.card.name}.`;
     case "COST_PAID":

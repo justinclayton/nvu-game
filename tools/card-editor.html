@@ -277,10 +277,10 @@ const CLAUSES = [
   /^you win$/i,
   /^(?:and )?flee this room for free$/i,
   /^(?:and )?leave empty-handed$/i,
-  /^(both players|one player|red|gray) exhausts? (\d+)$/i,
+  /^(both players|one player|red|gray|the player who played the least (?:oomph|scramble) this turn) exhausts? (\d+)$/i,
   /^(both players|one player|red|gray) (?:gets?|takes?) (?:(\d+) )?bad stuff$/i,
   /^(both players|one player|red|gray) (?:gets?|takes?) (?:(\d+) )?good stuff$/i,
-  /^(both players|one player|red|gray) reveals? (?:a |the )?(?:card )?reward$/i,
+  /^(both players|one player|red|gray) levels? up( twice)?$/i,
   /^(both players|one player|the other|red|gray) may scrap a card from (?:your|their) hand or discard pile$/i,
 ];
 function clausesOf(prose) {
@@ -415,7 +415,7 @@ function thresholdHTML(t, ci, ti) {
       <option value="Oomph" ${mode === "Oomph" ? "selected" : ""}>Oomph</option>
       <option value="Scramble" ${mode === "Scramble" ? "selected" : ""}>Scramble</option>
       <option value="both" ${mode === "both" ? "selected" : ""}>Both</option></select>${req}:</div>
-    <div class="outcome">${ta(base + ".outcome", t.outcome || "", "Outcome, e.g. Both players reveal a card reward.")}</div>
+    <div class="outcome">${ta(base + ".outcome", t.outcome || "", "Outcome, e.g. Both players Level Up.")}</div>
   </div>
   <div class="line-tools"><button class="mini" data-act="add-or" data-ci="${ci}" data-ti="${ti}" type="button" title="Add an OR line to this challenge">+ or</button><button class="mini x" data-act="del-line" data-ci="${ci}" data-ti="${ti}" type="button" title="Remove this line">×</button></div>`;
 }

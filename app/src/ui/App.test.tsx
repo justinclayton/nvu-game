@@ -237,7 +237,9 @@ describe("the end of a run", () => {
     expect(screen.getAllByText("Game Over")).toHaveLength(2);
     const room = state.activeRoom ? ` in ${state.activeRoom.name}` : "";
     expect(
-      screen.getByText(`Red went Down${room}. Floor ${String(state.floor)}, turn ${String(state.turn)}.`),
+      screen.getByText(
+        `Red went Down${room}. Floor ${String(state.floor)}, turn ${String(state.turn)}.`,
+      ),
     ).toBeDefined();
   });
 });
@@ -255,5 +257,25 @@ describe("opening a run file", () => {
     expect(screen.getByRole("heading", { name: "Red" })).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("cards held up for a choice", () => {
+  it("are drawn as the large face with all their text, and do not open the inspector", () => {
+    cleanup();
+    const state = buildFixture("card-reward");
+    if (state?.pending?.kind !== "TakeReward") throw new Error("fixture lost its reward");
+    render(<App session={createSessionFrom(state)} onNewRun={noop} onOpenRun={() => null} />);
+    const withText = state.pending.cards.filter((c) => c.text !== "");
+    expect(withText.length).toBeGreaterThan(0);
+    for (const card of withText) {
+      const face = screen.getByTitle(`Take ${card.name}`).querySelector(".card--large");
+      expect(face).not.toBeNull();
+      expect(face?.textContent).toContain(card.text);
+    }
+    const button = screen.getByTitle(`Take ${state.pending.cards[0]?.name ?? ""}`);
+    fireEvent.mouseEnter(button);
+    fireEvent.focus(button);
+    expect(document.querySelector(".inspector")).toBeNull();
   });
 });

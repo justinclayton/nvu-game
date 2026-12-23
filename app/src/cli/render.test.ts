@@ -88,12 +88,20 @@ describe("moveHint — a room choice", () => {
   const revealing = (names: string[]) =>
     rig({
       phase: "Turn Start",
-      pending: { kind: "ChooseRoom", prompt: "Enter which room?", options: names.map(room), source: null },
+      pending: { kind: "ChooseRoom", prompt: "Enter which room?", options: names.map(room), ordersRest: true, source: null },
     });
 
   it("offers every revealed room", () => {
     const hint = moveHint(revealing(["Security Turnstile", "Ventilation Shaft", "Puzzle Room"]));
     expect(hint).toContain("enter one of: Security Turnstile, Ventilation Shaft, Puzzle Room;");
+  });
+
+  it("asks only for the room to enter when the rest go to the bottom in a random order", () => {
+    const state = revealing(["Security Turnstile", "Ventilation Shaft", "Puzzle Room"]);
+    if (state.pending?.kind !== "ChooseRoom") throw new Error("rig");
+    const hint = moveHint({ ...state, pending: { ...state.pending, ordersRest: false } });
+    expect(hint).toContain("choose <Room> — enter one of: Security Turnstile, Ventilation Shaft, Puzzle Room;");
+    expect(hint).toContain("random order");
   });
 
   it("names Ambush when it leaves one room to enter", () => {

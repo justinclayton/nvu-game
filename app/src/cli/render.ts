@@ -262,8 +262,10 @@ export function moveHint(state: GameState): string {
             ? `Ambush: you must enter ${enterable}`
             : `enter one of: ${enterable}`;
         lines.push(
-          `choose <Room> [<Room>...] — ${which}; ` +
-            "name the rest to set the order they go to the bottom (default: as shown)",
+          pending.ordersRest
+            ? `choose <Room> [<Room>...] — ${which}; ` +
+                "name the rest to set the order they go to the bottom (default: as shown)"
+            : `choose <Room> — ${which}; the rest go to the bottom in a random order`,
         );
         break;
       }

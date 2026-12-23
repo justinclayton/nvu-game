@@ -30,13 +30,21 @@ import { KIT_REVISION } from "./kit";
 
 interface Props {
   readonly onNewRun: () => void;
+  /** Whether the next new run picks orders at random, and how to change that. Left out, the table offers no setting. */
+  readonly simplified?: SimplifiedSetting | undefined;
   /** A run file's text, dropped or picked, to replay; returns why it was refused, or null. */
   readonly onOpenRun: (text: string) => string | null;
   /** Set while a recording is being stepped through; the table is view-only until taken over. */
   readonly replay?: Replay | undefined;
 }
 
-export function Table({ onNewRun, onOpenRun, replay }: Props) {
+export interface SimplifiedSetting {
+  readonly initial: boolean;
+  readonly onChange: (on: boolean) => void;
+}
+
+export function Table({ onNewRun, onOpenRun, replay, simplified }: Props) {
+  const [nextSimplified, setNextSimplified] = useState(simplified?.initial ?? true);
   const session = useSession();
   const replaying = useStore(replay ?? NO_REPLAY, (r) => r !== null && !r.live);
   const state = useSessionState((s: SessionState) => s.state);
@@ -62,6 +70,7 @@ export function Table({ onNewRun, onOpenRun, replay }: Props) {
    * the order revealed, or reversed. Back to revealed order for each new reveal. */
   const [bottomReversed, setBottomReversed] = useState(false);
   const revealed = state.pending?.kind === "ChooseRoom" ? state.pending.options : [];
+  const ordersRest = state.pending?.kind === "ChooseRoom" && state.pending.ordersRest;
   const revealedKey = revealed.map((r) => r.id).join(",");
   useEffect(() => {
     setBottomReversed(false);
@@ -85,7 +94,7 @@ export function Table({ onNewRun, onOpenRun, replay }: Props) {
   );
 
   const enterRoom = (room: Room) => {
-    const passed = revealed.filter((r) => r.id !== room.id).map((r) => r.id);
+    const passed = ordersRest ? revealed.filter((r) => r.id !== room.id).map((r) => r.id) : [];
     dispatch({
       type: "CHOOSE_ROOM",
       roomId: room.id,
@@ -209,6 +218,22 @@ export function Table({ onNewRun, onOpenRun, replay }: Props) {
               />
               Debug
             </label>
+            {simplified ? (
+              <label
+                className="debug-toggle"
+                title="Rooms and cards going back to a deck, and effects that happen at the same time, take a random order instead of asking. Applies from the next new run."
+              >
+                <input
+                  type="checkbox"
+                  checked={nextSimplified}
+                  onChange={(e) => {
+                    setNextSimplified(e.target.checked);
+                    simplified.onChange(e.target.checked);
+                  }}
+                />
+                Random order
+              </label>
+            ) : null}
             <OpenRun onOpen={openRun} />
             <button
               type="button"

@@ -118,6 +118,33 @@ describe("Quick Vault — 'Draw 2 cards'", () => {
     expect(next.Gray.deck).toHaveLength(2);
     expect(next.Gray.hand).toHaveLength(2);
   });
+
+  it("with one card left to draw and cards in hand, takes 1 of 2 and says so", () => {
+    const state = playing({
+      Gray: player({ deck: pile("Duck Under", 1), discard: [], hand: [card("Quick Vault"), card("Duck Under")] }),
+    });
+    const { next, events } = (() => {
+      const r = must(state, free("Gray", handCard(state, "Gray", "Quick Vault").id));
+      return { next: r.state, events: r.events };
+    })();
+    expect(events.filter((e) => e.type === "CARD_DRAWN")).toHaveLength(1);
+    expect(events.filter((e) => e.type === "DRAW_CAME_UP_SHORT")).toEqual([
+      { type: "DRAW_CAME_UP_SHORT", character: "Gray", asked: 2, took: 1, source: "Quick Vault" },
+    ]);
+    expect(next.Gray.down).toBe(false);
+  });
+
+  it("with an empty deck and discard pile and cards in hand, takes nothing and says so", () => {
+    const state = playing({
+      Gray: player({ deck: [], discard: [], hand: [card("Quick Vault"), card("Duck Under")] }),
+    });
+    const { state: next, events } = must(state, free("Gray", handCard(state, "Gray", "Quick Vault").id));
+    expect(events.filter((e) => e.type === "CARD_DRAWN")).toHaveLength(0);
+    expect(events.filter((e) => e.type === "DRAW_CAME_UP_SHORT")).toEqual([
+      { type: "DRAW_CAME_UP_SHORT", character: "Gray", asked: 2, took: 0, source: "Quick Vault" },
+    ]);
+    expect(next.Gray.down).toBe(false);
+  });
 });
 
 describe("Hack the Doors — 'Peek 3'", () => {

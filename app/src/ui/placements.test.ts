@@ -4,7 +4,8 @@ import { createSession } from "@application/session";
 import { CARD_CONTENT } from "@content/index";
 import type { DomainEvent } from "@domain/types";
 import { buildFixture } from "@domain/__fixtures__/scenarios";
-import { moveDelays, pileOf, placements } from "./placements";
+import { FULL } from "./metrics";
+import { floatPlace, moveDelays, pileOf, placements } from "./placements";
 
 /* The card layer draws one sprite per placement, so the placements have to
  * account for every physical card exactly once, and put the top of each pile on
@@ -120,15 +121,65 @@ describe("card reward choices", () => {
     expect(floating.every((p) => p.faceUp)).toBe(true);
   });
 
-  it("float each character's Good Stuff spread", () => {
+  it("show both Good Stuff spreads face up, each in front of its character", () => {
     const state = buildFixture("good-stuff-spread");
     if (state?.pending?.kind !== "ChooseGoodStuff") throw new Error("fixture lost its spread");
     const placed = placements(state);
     for (const spread of state.pending.spreads) {
-      const zone = `${spread.character.toLowerCase()}-offer`;
-      expect(placed.filter((p) => p.zone === zone).map((p) => p.id)).toEqual(
-        spread.cards.map((c) => c.id),
-      );
+      const ours = placed.filter((p) => p.kind === "card" && p.owner === spread.character);
+      for (const card of spread.cards) {
+        expect(ours.find((p) => p.id === card.id)?.faceUp).toBe(true);
+      }
     }
+  });
+});
+
+describe("floating card pickers", () => {
+  const slot = { x: 100, y: 200, w: 1000, h: 300 };
+  const centreOf = (pos: { x: number; y: number }) => ({
+    x: pos.x + FULL.cardW / 2,
+    y: pos.y + FULL.cardH / 2,
+  });
+
+  it("draw the cards at the size the inspector zooms to", () => {
+    expect(FULL.floatW).toBeGreaterThan(FULL.cardW);
+  });
+
+  it("centre one row of cards on the slot, however many there are", () => {
+    for (const count of [1, 3, 4]) {
+      const cs = Array.from({ length: count }, (_, i) =>
+        centreOf(floatPlace(i, count, slot, FULL)),
+      );
+      const first = cs[0];
+      const last = cs[count - 1];
+      if (!first || !last) throw new Error("no cards");
+      expect((first.x + last.x) / 2).toBeCloseTo(slot.x + slot.w / 2);
+      expect(first.y).toBeCloseTo(slot.y + slot.h / 2);
+    }
+  });
+
+  it("hold a pending card reward in the floating zone", () => {
+    const state = buildFixture("card-reward");
+    if (!state) throw new Error("no fixture card-reward");
+    const zones = new Set(
+      placements(state)
+        .filter((p) => p.faceUp && p.zone.endsWith("-offer"))
+        .map((p) => p.zone),
+    );
+    expect(zones.size).toBe(1);
+  });
+
+  it("float only the spread of the character choosing, and hold the other's by their hand", () => {
+    const zonesOf = (name: string) => {
+      const state = buildFixture(name);
+      if (!state) throw new Error(`no fixture ${name}`);
+      return new Set(
+        placements(state)
+          .filter((p) => p.zone.endsWith("-offer") || p.zone.endsWith("-waiting"))
+          .map((p) => p.zone),
+      );
+    };
+    expect(zonesOf("good-stuff-spread")).toEqual(new Set(["red-offer", "gray-waiting"]));
+    expect(zonesOf("good-stuff-second")).toEqual(new Set(["gray-offer"]));
   });
 });

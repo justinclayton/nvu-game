@@ -38,6 +38,17 @@ describe("logLines", () => {
   });
 });
 
+describe("a draw that came up short", () => {
+  it("names the character and the card that asked, and how many it took", () => {
+    expect(
+      describeEvent({ type: "DRAW_CAME_UP_SHORT", character: "Gray", asked: 2, took: 0, source: "Quick Vault" }),
+    ).toBe("Quick Vault triggers: Gray draws nothing: the deck and discard pile are empty.");
+    expect(
+      describeEvent({ type: "DRAW_CAME_UP_SHORT", character: "Gray", asked: 2, took: 1, source: "Quick Vault" }),
+    ).toBe("Quick Vault triggers: Gray draws 1 of 2: the deck and discard pile ran out.");
+  });
+});
+
 describe("tailEvents", () => {
   it("counts only event lines toward N, not notes among them", () => {
     // A long note sits among the last 2 events; it must not spend one of

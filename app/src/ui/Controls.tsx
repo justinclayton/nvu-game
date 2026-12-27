@@ -43,7 +43,7 @@ export function Controls({
     return (
       <div className="controls controls--pending">
         <p className="controls__prompt">
-          {state.pending.prompt} Click a revealed room to enter it.
+          {state.pending.prompt}
         </p>
         {ambush ? (
           <p className="controls__hint">
@@ -51,17 +51,17 @@ export function Controls({
           </p>
         ) : null}
         {passing > 0 && !state.pending.ordersRest ? (
-          <p className="controls__hint">
-            {passing > 1 ? "The others go" : "The other goes"} to the bottom of the floor deck
-            {passing > 1 ? " in a random order" : ""}.
-          </p>
+          <p className="controls__hint"><em>
+            {passing > 1 ? "The other cards go" : "The other goes"} to the bottom of the Floor deck
+            {passing > 1 ? " in a random order" : ""}
+          </em></p>
         ) : null}
         {passing > 1 && state.pending.ordersRest ? (
           <>
-            <p className="controls__hint">
-              The other two go to the bottom of the floor deck, {bottomReversed ? "right" : "left"}{" "}
+            <p className="controls__hint"><em>
+              The other two go to the bottom of the Floor deck, {bottomReversed ? "right" : "left"}{" "}
               one first.
-            </p>
+            </em></p>
             <button type="button" className="button" onClick={onSwapBottom}>
               Swap the order
             </button>
@@ -83,10 +83,10 @@ export function Controls({
 
   const buttons: readonly { label: string; command: Command }[] =
     state.phase === "Turn Start"
-      ? [{ label: "Reveal the top rooms", command: { type: "FLIP_ROOM" } }]
+      ? [{ label: "Start Next Turn", command: { type: "FLIP_ROOM" } }]
       : state.phase === "Play"
         ? [
-            { label: "Both of us have stopped — check the room", command: { type: "END_PLAY" } },
+            { label: "End Turn", command: { type: "END_PLAY" } },
           ]
         : [];
 
@@ -423,7 +423,7 @@ function ChooseCards({ state, dispatch, inspected, onInspect }: Props) {
   return (
     <div className="controls controls--pending">
       <p className="controls__prompt">
-        {pending.prompt} — {pending.character} chooses {wanted}
+        {pending.prompt} ({pending.character} chooses {pending.optional ? "up to " : ""}{wanted})
       </p>
       <div className="zone">
         {pending.options.map((card) => (

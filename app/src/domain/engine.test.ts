@@ -986,7 +986,7 @@ describe("Room kinds: Room and Stairwell", () => {
     const scrapOffer = asksScrap.pending;
     if (scrapOffer?.kind !== "ChooseCards") throw new Error("expected a Scrap offer");
     expect(scrapOffer.character).toBe("Gray");
-    expect(scrapOffer.optional).toBe(false);
+    expect(scrapOffer.optional).toBe(true);
     const [scrapped] = scrapOffer.options;
     if (!scrapped) throw new Error("rig");
     expect(scrapOffer.options.map((c) => c.id).sort()).toEqual(
@@ -1630,7 +1630,7 @@ describe("Rules 0.2.5: Good Stuff and card rewards come as a spread of 3", () =>
     expect(next.Red.deck.some((x) => rewards.includes(x))).toBe(false);
   });
 
-  describe("Level Up exchanges a card from hand or discard pile", () => {
+  describe("Level Up may Scrap a card from hand, discard pile or play zone", () => {
     const levelUpRoom = (who: "Red" | "both"): Room => {
       const printed = room("Scrap Pile");
       return {
@@ -1676,7 +1676,7 @@ describe("Rules 0.2.5: Good Stuff and card rewards come as a spread of 3", () =>
       const scrapOffer = asksScrap.pending;
       if (scrapOffer?.kind !== "ChooseCards") throw new Error("expected a Scrap offer");
       expect(scrapOffer.prompt).toContain("Levels Up");
-      expect(scrapOffer.options.map((c) => c.name).sort()).toEqual(["Charge", "Shove"]);
+      expect(scrapOffer.options.map((c) => c.name).sort()).toEqual(["Charge", "Shove", standInName(OOMPH_3)]);
       expect(asksScrap.Red.discard.map((c) => c.id)).not.toContain(taken.id);
 
       const charge = scrapOffer.options.find((c) => c.name === "Charge");
@@ -1687,19 +1687,63 @@ describe("Rules 0.2.5: Good Stuff and card rewards come as a spread of 3", () =>
       expect(afterRed.pending?.kind).toBe("OrderCards");
     });
 
-    it("refuses an answer that scraps nothing while a card could be scrapped", () => {
+    it("a player may scrap nothing and still gain the card", () => {
       const { state: asked } = atOutcome({}, "Red");
       const taken = asked.pending?.kind === "TakeReward" ? asked.pending.cards[0] : undefined;
       if (!taken) throw new Error("rig");
-      const { state: asksScrap } = must(asked, { type: "TAKE_REWARD", cardId: taken.id });
-      expect(execute(asksScrap, { type: "CHOOSE_CARDS", cardIds: [] }).ok).toBe(false);
+      const { state: next } = play(asked, [
+        { type: "TAKE_REWARD", cardId: taken.id },
+        { type: "CHOOSE_CARDS", cardIds: [] },
+      ]);
+      expect(next.scrapyard).toEqual([]);
+      expect(next.Red.discard.map((c) => c.name).sort()).toEqual(["Charge", taken.name]);
     });
 
-    it("a player with nothing in hand or discard pile takes the card and scraps nothing", () => {
-      const { state: asked } = atOutcome(
-        { Red: player({ deck: pile("Shove", 5), hand: [standIn(OOMPH_3)], discard: [] }) },
-        "Red",
-      );
+    it("two Level Ups in one outcome can each scrap a played card, and keep the card the first one took", () => {
+      const printed = levelUpRoom("Red");
+      const twice: Room = {
+        ...printed,
+        challenges: printed.challenges.map((c) => ({
+          thresholds: c.thresholds.map((t) => ({ ...t, effects: [...t.effects, ...t.effects] })),
+        })),
+      };
+      const state = rig({
+        phase: "Play",
+        activeRoom: twice,
+        Red: player({ deck: pile("Shove", 5), hand: standInPile(OOMPH_3, 2) }),
+        Gray: player({ deck: pile("Duck Under", 5) }),
+        pools: { Red: pile("Fast Follow", 6), Gray: [], goodStuff: [], badStuff: [] },
+      });
+      const played = state.Red.hand.map((c) => c.id);
+      let s = play(state, [...played.map((id) => playFree("Red", id)), { type: "END_PLAY" }]).state;
+      const taken: CardId[] = [];
+      for (const scrapId of played) {
+        const offered = s.pending?.kind === "TakeReward" ? s.pending.cards[0] : undefined;
+        if (!offered) throw new Error("expected a Level Up");
+        taken.push(offered.id);
+        s = play(s, [
+          { type: "TAKE_REWARD", cardId: offered.id },
+          { type: "CHOOSE_CARDS", cardIds: [scrapId] },
+        ]).state;
+        if (s.pending?.kind !== "OrderCards") throw new Error("expected the cards left to order");
+        s = must(s, { type: "ORDER_CARDS", cardIds: s.pending.cards.map((c) => c.id) }).state;
+      }
+      // Cleanup has run: the scrapped cards left the play zone, so it did not discard them.
+      expect(s.phase).toBe("Turn Start");
+      expect(s.cleared).toHaveLength(1);
+      expect(s.scrapyard.map((c) => c.id)).toEqual(played);
+      expect(s.Red.discard.map((c) => c.id)).toEqual(taken);
+    });
+
+    it("a player with no cards in hand, discard pile or their side of the play zone takes the card and scraps nothing", () => {
+      const state = rig({
+        phase: "Play",
+        activeRoom: levelUpRoom("Red"),
+        Red: player({ deck: pile("Shove", 5) }),
+        Gray: player({ deck: pile("Duck Under", 5), hand: [standIn(OOMPH_3)] }),
+        pools: { Red: pile("Fast Follow", 4), Gray: [], goodStuff: [], badStuff: [] },
+      });
+      const { state: asked } = play(state, [playFree("Gray", ids(state, "Gray")[0] as CardId), { type: "END_PLAY" }]);
       const taken = asked.pending?.kind === "TakeReward" ? asked.pending.cards[0] : undefined;
       if (!taken) throw new Error("rig");
       const { state: next, events } = must(asked, { type: "TAKE_REWARD", cardId: taken.id });
@@ -1712,11 +1756,11 @@ describe("Rules 0.2.5: Good Stuff and card rewards come as a spread of 3", () =>
       const state = rig({
         phase: "Play",
         activeRoom: levelUpRoom("Red"),
-        Red: player({ deck: pile("Shove", 5), hand: [standIn(OOMPH_3)], discard: [] }),
-        Gray: player({ deck: pile("Duck Under", 5) }),
+        Red: player({ deck: pile("Shove", 5) }),
+        Gray: player({ deck: pile("Duck Under", 5), hand: [standIn(OOMPH_3)] }),
         pools: { Red: pile("Fast Follow", 2), Gray: [], goodStuff: [], badStuff: [] },
       });
-      const { state: asked } = play(state, [playFree("Red", ids(state, "Red")[0] as CardId), { type: "END_PLAY" }]);
+      const { state: asked } = play(state, [playFree("Gray", ids(state, "Gray")[0] as CardId), { type: "END_PLAY" }]);
       const [first, second] = state.pools.Red;
       if (!first || !second) throw new Error("rig");
       const { state: next } = must(asked, { type: "TAKE_REWARD", cardId: first.id });

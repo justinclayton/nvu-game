@@ -39,12 +39,12 @@ describe("the table", () => {
   });
 
   it("offers the flip, and nothing else, at the start of a turn", () => {
-    expect(screen.getByRole("button", { name: /Reveal the top rooms/ })).toBeDefined();
-    expect(screen.queryByRole("button", { name: /check the room/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Start Next Turn" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: "End Turn" })).toBeNull();
   });
 
   it("reveals 3 rooms, names the one entered, and draws both hands to 5", () => {
-    fireEvent.click(screen.getByRole("button", { name: /Reveal the top rooms/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Start Next Turn" }));
     fireEvent.click(firstRevealedRoom());
     const room = session.getState().state.activeRoom;
     expect(room).not.toBeNull();
@@ -54,9 +54,9 @@ describe("the table", () => {
   });
 
   it("offers the room check once the flip has drawn both hands — there is no Draw phase to wait in", () => {
-    fireEvent.click(screen.getByRole("button", { name: /Reveal the top rooms/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Start Next Turn" }));
     fireEvent.click(firstRevealedRoom());
-    expect(screen.getByRole("button", { name: /check the room/ }).hasAttribute("disabled")).toBe(
+    expect(screen.getByRole("button", { name: "End Turn" }).hasAttribute("disabled")).toBe(
       false,
     );
   });
@@ -86,7 +86,7 @@ describe("the table", () => {
     expect(sprites()).toHaveLength(onTable);
     expect(sprites().every((s) => s.classList.contains("is-down"))).toBe(true);
 
-    fireEvent.click(screen.getByRole("button", { name: /Reveal the top rooms/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Start Next Turn" }));
     expect(sprites()).toHaveLength(onTable);
     const revealedUp = sprites().filter((s) => !s.classList.contains("is-down"));
     expect(revealedUp.map((s) => s.getAttribute("data-zone"))).toEqual([
@@ -108,7 +108,7 @@ describe("the table", () => {
   });
 
   it("writes the log outside React", () => {
-    fireEvent.click(screen.getByRole("button", { name: /Reveal the top rooms/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Start Next Turn" }));
     fireEvent.click(firstRevealedRoom());
     const log = screen.getByLabelText("Log");
     expect(log.textContent).toContain("You are in:");
@@ -190,7 +190,7 @@ describe("the playtester's notes", () => {
   const log = () => document.querySelector(".log__lines") as HTMLElement;
 
   it("lands a typed note in the log, at the point it was typed", () => {
-    fireEvent.click(screen.getByRole("button", { name: /Reveal the top rooms/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Start Next Turn" }));
     const before = log().textContent ?? "";
 
     const field = screen.getByLabelText("Note");

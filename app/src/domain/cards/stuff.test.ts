@@ -460,6 +460,20 @@ describe("Riot Shield — 'If the room is Cleared, return this to your hand at t
 
     const { state: done } = levelUpThrough(must(asked, { type: "TAKE_REWARD", cardId: null }), null);
     expect(done.Red.hand.some((c) => c.name === "Riot Shield")).toBe(true);
+
+    // A Level Up may Scrap it from there instead, and then it does not come back.
+    const offered = asked.pending?.kind === "TakeReward" ? asked.pending.cards[0] : undefined;
+    const shield = asked.playZone.find((p) => p.card.name === "Riot Shield");
+    if (!offered || !shield) throw new Error("rig");
+    const { state: scrapped } = levelUpThrough(
+      play(asked, [
+        { type: "TAKE_REWARD", cardId: offered.id },
+        { type: "CHOOSE_CARDS", cardIds: [shield.card.id] },
+      ]),
+      null,
+    );
+    expect(scrapped.scrapyard.map((c) => c.id)).toEqual([shield.card.id]);
+    expect(scrapped.Red.hand.some((c) => c.name === "Riot Shield")).toBe(false);
   });
 
   it("is discarded with the play zone when the room is Fled", () => {

@@ -9,7 +9,7 @@ import { phaseName } from "./phase";
 
 const PHASE_BLURB: Record<GameState["phase"], string> = {
   "Turn Start":
-    "Reveal the top 3 rooms of the floor deck. Choose one to enter and place in the Active Room slot. Then, both players draw to 5.",
+    "Reveal the top 3 rooms of the Floor deck. Choose one to enter and place in the Active Room slot. Then, both players draw to 5.",
   Play: "Play cards from your hand until you Clear the room or decide to Flee",
   Outcome: "Resolve the room's effects and collect your rewards",
   Cleanup: "Discarding the play zone and resolving end-of-turn effects",

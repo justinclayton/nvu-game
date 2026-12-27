@@ -59,7 +59,7 @@ export function Controls({
         {passing > 1 && state.pending.ordersRest ? (
           <>
             <p className="controls__hint"><em>
-              The other two go to the bottom of the floor deck, {bottomReversed ? "right" : "left"}{" "}
+              The other two go to the bottom of the Floor deck, {bottomReversed ? "right" : "left"}{" "}
               one first.
             </em></p>
             <button type="button" className="button" onClick={onSwapBottom}>
@@ -423,7 +423,7 @@ function ChooseCards({ state, dispatch, inspected, onInspect }: Props) {
   return (
     <div className="controls controls--pending">
       <p className="controls__prompt">
-        {pending.prompt} (choose {wanted})
+        {pending.prompt} ({pending.character} chooses {pending.optional ? "up to " : ""}{wanted})
       </p>
       <div className="zone">
         {pending.options.map((card) => (

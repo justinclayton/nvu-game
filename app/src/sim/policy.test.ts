@@ -114,7 +114,7 @@ describe("greedy", () => {
     expect(chosen).toEqual({ type: "END_PLAY" });
   });
 
-  it("declines an optional ChooseCards prompt (e.g. Level Up's Scrap ask) instead of always taking the minimum", () => {
+  it("declines an optional ChooseCards prompt instead of always taking the minimum", () => {
     resetRig();
     const toScrap = card("Shove");
     const other = card("Overdrive");
@@ -137,6 +137,35 @@ describe("greedy", () => {
     ];
     const [chosen] = greedyPolicy.choose(state, legal, policySeed(1));
     expect(chosen).toEqual({ type: "CHOOSE_CARDS", cardIds: [] });
+  });
+
+  it("scraps a starter on a Level Up, one of the gained card's cost first, and nothing when no starter is on offer", () => {
+    resetRig();
+    const cards = [card("Shove"), card("Charge"), card("Overdrive"), card("Fast Follow")];
+    const chosenFor = (options: readonly Card[], cost: number) => {
+      const taken = { ...card("Tag Team"), cost };
+      const state: GameState = rig({
+        phase: "Outcome",
+        pending: {
+          kind: "ChooseCards",
+          prompt: "Red Levels Up",
+          character: "Red",
+          options,
+          count: 1,
+          optional: true,
+          source: null,
+          levelUp: { character: "Red", revealed: [taken], taken, queue: [] },
+        },
+      });
+      const [chosen] = greedyPolicy.choose(state, legalCommands(state), policySeed(1));
+      const [id] = chosen?.type === "CHOOSE_CARDS" ? chosen.cardIds : [];
+      return options.find((c) => c.id === id) ?? null;
+    };
+    for (const starter of cards.filter((c) => c.starter)) {
+      expect(chosenFor(cards, starter.cost)?.cost).toBe(starter.cost);
+      expect(chosenFor(cards, starter.cost)?.starter).toBe(true);
+    }
+    expect(chosenFor(cards.filter((c) => !c.starter), 1)).toBeNull();
   });
 
   it("takes a room's Scrap offer when a Bad Stuff card is among the options", () => {

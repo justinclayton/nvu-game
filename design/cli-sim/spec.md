@@ -204,8 +204,9 @@ Flees rather than spend an Exhaust to Clear; an unreachable room is Fled without
 (issue #102). Once the room is Cleared it keeps going only for a further line that hands out
 something. Payment goes to Bad Stuff first (paying is the cheapest way to be rid of a `Holding:`
 line), then to the cards adding least toward the chosen line, so a free Oomph card is never
-discarded to pay for a lesser one (issue #190). A card asking an optional choice it has no opinion
-on (e.g. Level Up's "Scrap a card?") is declined rather than answered with the cheapest option. It takes whichever revealed reward best fits the deck: the character's weaker stat,
+discarded to pay for a lesser one (issue #190). A Level Up's optional Scrap takes a starter card, the one
+whose cost is nearest the gained card's. Any other optional choice it has no opinion on is declined rather
+than answered with the cheapest option. It takes whichever revealed reward best fits the deck: the character's weaker stat,
 doubled, plus the reward's own total stats, docked for twice any printed `Exhaust X` the reward
 itself carries, ties broken toward the lower card id. Under rules 0.2.5 a room's card reward and a Good Stuff
 spread are picked by the same fit. `[agent]` It answers only from

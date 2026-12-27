@@ -335,6 +335,19 @@ function chooseReward(state: GameState, character: Character, offered: readonly 
   return best.id;
 }
 
+/**
+ * Which card a Level Up scraps: a starter, the one whose cost is nearest the
+ * gained card's (an equal cost first), ties broken toward the lower card id.
+ * Null when no starter is on offer.
+ */
+function starterToScrap(options: readonly Card[], gained: Card): Card | null {
+  const gap = (c: Card) => Math.abs(c.cost - gained.cost);
+  const [nearest] = options
+    .filter((c) => c.starter)
+    .sort((a, b) => gap(a) - gap(b) || a.id.localeCompare(b.id));
+  return nearest ?? null;
+}
+
 function cardsDeepEqual(a: readonly (CardId | RoomId)[], b: readonly (CardId | RoomId)[]): boolean {
   return a.length === b.length && a.every((id, i) => id === b[i]);
 }
@@ -427,15 +440,16 @@ function choosePending(state: GameState, legal: readonly Command[]): Command {
   }
 
   if (pending.kind === "ChooseCards") {
-    // Optional means no greedy opinion favors taking it over not — decline,
-    // same as the comment above always meant to (e.g. Level Up's "Scrap a
-    // card?" is a bad trade the moment the Rewards pool it draws from is
-    // empty, and this prompt carries nothing that says which case it is).
+    // A Level Up trades out a starter when one is on offer. Any other optional
+    // choice has no greedy opinion that favors taking it, so it is declined,
+    // unless a room's Scrap can take a Bad Stuff card.
+    const gained = pending.levelUp?.taken;
+    const starter = gained ? starterToScrap(pending.options, gained) : null;
     const roomScrap = pending.source === null && pending.optional;
     const wanted = pending.optional ? 0 : Math.min(pending.count, pending.options.length);
-    const worst = roomScrap ? pending.options.find((c) => c.kind === "bad_stuff") : undefined;
-    const desired = worst
-      ? [worst]
+    const toScrap = starter ?? (roomScrap ? pending.options.find((c) => c.kind === "bad_stuff") : undefined);
+    const desired = toScrap
+      ? [toScrap]
       : wanted === 0
         ? []
         : [...pending.options]

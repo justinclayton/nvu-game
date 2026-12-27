@@ -176,6 +176,42 @@ describe("Ascending, the reward comes from the outcome", () => {
   });
 });
 
+describe("Ascending past The Iron Sentinel", () => {
+  /** Facing The Iron Sentinel with `red` Oomph 3 cards and `gray` Scramble 3 cards to
+   * play, and only three cards in Red's discard pile behind them. */
+  const atSentinel = (red: number, gray: number): GameState =>
+    atStairwell(room("The Iron Sentinel"), {
+      Red: player({ hand: standInPile(OOMPH_3, red), discard: pile("Charge", 3) }),
+      Gray: player({ hand: standInPile(SCRAMBLE_3, gray), discard: pile("Pick The Lock", 3) }),
+    });
+
+  const playAll = (state: GameState): Ran =>
+    play(state, [
+      ...(["Red", "Gray"] as const).flatMap((character) =>
+        state[character].hand.map((c) => ({ type: "PLAY_CARD" as const, character, cardId: c.id, payWith: [] })),
+      ),
+      { type: "END_PLAY" },
+    ]);
+
+  const badStuffIn = (cards: readonly { readonly kind: string }[]): number =>
+    cards.filter((c) => c.kind === "bad_stuff").length;
+
+  it("Oomph 18 alone gives each player one Bad Stuff, which the Heal shuffles into their deck", () => {
+    const state = atSentinel(6, 0);
+    const { state: next, events } = levelUpThrough(playAll(state), true);
+
+    expect(next.floor).toBe(2);
+    expect(next.phase).toBe("Turn Start");
+    expect(eventTypes(events)).not.toContain("CARD_EXHAUSTED");
+    expect(eventTypes(events)).not.toContain("GAME_OVER");
+    for (const c of ["Red", "Gray"] as const) {
+      expect(next[c].hand).toEqual([]);
+      expect(badStuffIn(next[c].deck)).toBe(1);
+    }
+    expect(next.pools.badStuff).toHaveLength(state.pools.badStuff.length - 2);
+  });
+});
+
 describe("Ascending, Heal and Reset", () => {
   it("hand, discard pile and Exhaust pile all go into the deck", () => {
     const inExhaust = [card("Duck Under")];

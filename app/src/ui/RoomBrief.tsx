@@ -9,11 +9,11 @@ import { phaseName } from "./phase";
 
 const PHASE_BLURB: Record<GameState["phase"], string> = {
   "Turn Start":
-    "Reveal the top 3 rooms of the floor deck and enter one, then both players draw to 5.",
-  Play: "Play into your own side. Nothing resolves until you both stop.",
-  Outcome: "Checking the room against what you played.",
-  Cleanup: "Discarding the play zone and settling what's left of the turn.",
-  GameOver: "The run is over.",
+    "Reveal the top 3 rooms of the floor deck. Choose one to enter and place in the Active Room slot. Then, both players draw to 5.",
+  Play: "Play cards from your hand until you Clear the room or decide to Flee",
+  Outcome: "Resolve the room's effects and collect your rewards",
+  Cleanup: "Discarding the play zone and resolving end-of-turn effects",
+  GameOver: "Game over",
 };
 
 const KIND_LABEL: Record<NonNullable<GameState["activeRoom"]>["kind"], string> = {

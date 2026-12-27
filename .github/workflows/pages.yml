@@ -44,6 +44,14 @@ jobs:
       # have to be relative. Passed here so the dev server keeps its default.
       - run: npm run build -- --base=./
         working-directory: app
+      - name: Fail if a link starts at the root, or the kit revision is missing
+        run: |
+          cat app/dist/index.html
+          if grep -nE '(src|href)="/|url\(["'"'"']?/' app/dist/index.html app/dist/assets/*.css; then
+            echo "these links would be 404s under /nvu-game/"
+            exit 1
+          fi
+          grep -ohE 'R[0-9]+\.C[0-9]+-v[0-9]+' app/dist/assets/*.js
       - uses: actions/upload-pages-artifact@v5
         with:
           path: app/dist

@@ -240,11 +240,11 @@ body {
 }
 
 /* A slot is a stencilled outline with a label above it. The well is the box the
- * card layer measures; nothing is ever rendered inside it. */
+ * card layer measures; nothing is ever rendered inside it. A slot sets no
+ * z-index: that would trap the debug button inside it, under every card. */
 .slot {
   position: relative;
   padding-top: 16px;
-  z-index: 0;
 }
 .slot__label {
   position: absolute;
@@ -1828,12 +1828,14 @@ body {
   cursor: pointer;
 }
 
-/* Inside the well's bottom-right corner, clear of the label row above. */
+/* Inside the well's bottom-right corner, clear of the label row above. It sits
+ * over a resting pile (1 and up, one per card) and under a selected card (150
+ * and up), a travelling one (200) and one held up for a choice (300). */
 .slot__inspect {
   position: absolute;
   right: 4px;
   bottom: 4px;
-  z-index: 401;
+  z-index: 140;
   padding: 1px 6px;
   border: 1px solid var(--print-faint);
   border-radius: 4px;

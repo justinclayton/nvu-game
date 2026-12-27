@@ -1695,9 +1695,9 @@ function askLevelUp(state: GameState, reveals: readonly LevelUpReveal[], run: Ru
 }
 
 /**
- * Rulebook, Leveling Up: the player takes one revealed card or none. Taking one
- * Scraps a card from their hand, their discard pile or their side of the play
- * zone first, and the taken card then goes onto the discard pile.
+ * Rulebook, Leveling Up: the player takes one revealed card or none. When they
+ * take one they may first Scrap a card from their hand, their discard pile or
+ * their side of the play zone, and the taken card then goes onto the discard pile.
  */
 function answerReward(state: GameState, cardId: CardId | null, run: Run): GameState {
   const pending = state.pending;
@@ -1719,11 +1719,11 @@ function answerReward(state: GameState, cardId: CardId | null, run: Run): GameSt
     ...s,
     pending: {
       kind: "ChooseCards",
-      prompt: `${character} Levels Up: Scrap which card from hand, discard pile or play zone for ${taken.name}?`,
+      prompt: `${character} Levels Up: Scrap a card from hand, discard pile or play zone before gaining ${taken.name}, or none?`,
       character,
       options,
       count: 1,
-      optional: false,
+      optional: true,
       source: null,
       levelUp: tail,
     },

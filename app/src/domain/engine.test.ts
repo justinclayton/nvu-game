@@ -986,7 +986,7 @@ describe("Room kinds: Room and Stairwell", () => {
     const scrapOffer = asksScrap.pending;
     if (scrapOffer?.kind !== "ChooseCards") throw new Error("expected a Scrap offer");
     expect(scrapOffer.character).toBe("Gray");
-    expect(scrapOffer.optional).toBe(false);
+    expect(scrapOffer.optional).toBe(true);
     const [scrapped] = scrapOffer.options;
     if (!scrapped) throw new Error("rig");
     expect(scrapOffer.options.map((c) => c.id).sort()).toEqual(
@@ -1630,7 +1630,7 @@ describe("Rules 0.2.5: Good Stuff and card rewards come as a spread of 3", () =>
     expect(next.Red.deck.some((x) => rewards.includes(x))).toBe(false);
   });
 
-  describe("Level Up exchanges a card from hand, discard pile or play zone", () => {
+  describe("Level Up may Scrap a card from hand, discard pile or play zone", () => {
     const levelUpRoom = (who: "Red" | "both"): Room => {
       const printed = room("Scrap Pile");
       return {
@@ -1687,12 +1687,16 @@ describe("Rules 0.2.5: Good Stuff and card rewards come as a spread of 3", () =>
       expect(afterRed.pending?.kind).toBe("OrderCards");
     });
 
-    it("refuses an answer that scraps nothing while a card could be scrapped", () => {
+    it("a player may scrap nothing and still gain the card", () => {
       const { state: asked } = atOutcome({}, "Red");
       const taken = asked.pending?.kind === "TakeReward" ? asked.pending.cards[0] : undefined;
       if (!taken) throw new Error("rig");
-      const { state: asksScrap } = must(asked, { type: "TAKE_REWARD", cardId: taken.id });
-      expect(execute(asksScrap, { type: "CHOOSE_CARDS", cardIds: [] }).ok).toBe(false);
+      const { state: next } = play(asked, [
+        { type: "TAKE_REWARD", cardId: taken.id },
+        { type: "CHOOSE_CARDS", cardIds: [] },
+      ]);
+      expect(next.scrapyard).toEqual([]);
+      expect(next.Red.discard.map((c) => c.name).sort()).toEqual(["Charge", taken.name]);
     });
 
     it("two Level Ups in one outcome can each scrap a played card, and keep the card the first one took", () => {

@@ -31,7 +31,7 @@
 #   flee    string               room and stairwell only: the printed Flee line
 
 meta:
-  version: C70
+  version: C71
   updated: 2026-10-03
 
 cards:
@@ -1177,7 +1177,7 @@ cards:
       - thresholds:
           - stat: Oomph
             value: 18
-            outcome: Ascend; both players Level Up, but both players Exhaust 3.
+            outcome: Ascend; both players Level Up, but both players get Bad Stuff.
     flee: Both players Exhaust 4, and both players get Bad Stuff.
 
   ## Floor 10 (the roof)

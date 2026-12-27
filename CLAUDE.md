@@ -5,6 +5,14 @@ everything. Conventions for working an issue are in
 [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md); the layers and
 build commands are in [`app/README.md`](app/README.md).
 
+## Skills
+
+This repo's skills are in `.claude/skills/`. If your session doesn't list
+them, as when the repo was cloned after the session started, read the
+`description` at the top of each `SKILL.md` there. When a request fits one,
+read that whole file first and follow it. A skill marked
+`disable-model-invocation: true` waits for the user to ask for it by name.
+
 ## Where to look, by kind of change
 
 - **A rule.** `app/src/domain/engine.ts`, the section for that phase, then the

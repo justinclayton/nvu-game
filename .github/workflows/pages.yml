@@ -1,0 +1,68 @@
+name: Publish the web game
+
+# Puts the web game as it stands on main at
+# https://justinclayton.github.io/nvu-game/, so it can be played on a phone or
+# shared by link. Every push to main replaces what is there.
+#
+# Needs one setting, once: Settings > Pages > Build and deployment > Source >
+# GitHub Actions. Until then the publish job fails and nothing is online.
+#
+# A pull request that touches the build itself runs the build job only, to show
+# the site still builds. It never publishes. Other pull requests skip this
+# file: one that changes only the sources is expected to fail to compile until
+# its code commits land (design/loop/spec.md, step 2).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - .github/workflows/pages.yml
+      - app/index.html
+      - app/package.json
+      - app/package-lock.json
+      - app/vite.config.ts
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # The build stamps the kit revision, whose v is counted from git history.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: make app-install
+      # The site is served from /nvu-game/, not the root, so its asset links
+      # have to be relative. Passed here so the dev server keeps its default.
+      - run: npm run build -- --base=./
+        working-directory: app
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: app/dist
+
+  publish:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # One publish at a time, and never cut one off halfway.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

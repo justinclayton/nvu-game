@@ -76,6 +76,7 @@ import {
   spendPlayDiscount,
   standing,
   takeFrom,
+  takeFromPlay,
   withPlayer,
 } from "./verbs";
 
@@ -1172,6 +1173,12 @@ const scrapOptions = (state: GameState, c: Character): readonly Card[] => {
   return [...p.hand, ...p.discard];
 };
 
+/** Rulebook, Leveling Up: the Scrap may also come from the player's own side of the play zone. */
+const levelUpScrapOptions = (state: GameState, c: Character): readonly Card[] => [
+  ...scrapOptions(state, c),
+  ...state.playZone.filter((p) => p.owner === c).map((p) => p.card),
+];
+
 const promptFor = (effect: RoomEffect): string => {
   switch (effect.type) {
     case "ExhaustFromDeck":
@@ -1689,8 +1696,8 @@ function askLevelUp(state: GameState, reveals: readonly LevelUpReveal[], run: Ru
 
 /**
  * Rulebook, Leveling Up: the player takes one revealed card or none. Taking one
- * Scraps a card from their hand or discard pile first, and the taken card then
- * goes onto the discard pile.
+ * Scraps a card from their hand, their discard pile or their side of the play
+ * zone first, and the taken card then goes onto the discard pile.
  */
 function answerReward(state: GameState, cardId: CardId | null, run: Run): GameState {
   const pending = state.pending;
@@ -1706,13 +1713,13 @@ function answerReward(state: GameState, cardId: CardId | null, run: Run): GameSt
     return orderLevelUp(s, tail, run);
   }
   run.events.push({ type: "REWARD_TAKEN", character, card: taken });
-  const options = scrapOptions(s, character);
+  const options = levelUpScrapOptions(s, character);
   if (options.length === 0) return orderLevelUp(gainToDiscard(s, character, taken), tail, run);
   return {
     ...s,
     pending: {
       kind: "ChooseCards",
-      prompt: `${character} Levels Up: Scrap which card from hand or discard pile for ${taken.name}?`,
+      prompt: `${character} Levels Up: Scrap which card from hand, discard pile or play zone for ${taken.name}?`,
       character,
       options,
       count: 1,
@@ -1732,6 +1739,7 @@ function answerLevelUpScrap(
   let s: GameState = { ...state, pending: null };
   s = takeFrom(s, tail.character, "hand", chosen);
   s = takeFrom(s, tail.character, "discard", chosen);
+  s = takeFromPlay(s, chosen);
   for (const c of chosen) s = scrap(s, tail.character, c, run.events);
   if (tail.taken) s = gainToDiscard(s, tail.character, tail.taken);
   return orderLevelUp(s, tail, run);

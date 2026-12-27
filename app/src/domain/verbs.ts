@@ -412,6 +412,12 @@ export function takeFrom(
   return withPlayer(state, c, { ...p, exhaust: without(p.exhaust) });
 }
 
+/** Cards lifted out of the play zone. No event: the verb that receives them says so. */
+export function takeFromPlay(state: GameState, cards: readonly Card[]): GameState {
+  const ids = new Set(cards.map((x) => x.id));
+  return { ...state, playZone: state.playZone.filter((p) => !ids.has(p.card.id)) };
+}
+
 /**
  * Rulebook, Keywords: `Reveal a card reward` — a taken reward goes into the
  * discard pile, so it reaches the deck the next time the discard pile is
@@ -459,8 +465,7 @@ export function returnToHand(
 ): GameState {
   if (!state.playZone.some((p) => p.card.id === card.id)) return state;
   if (playerOf(state, c).down) return state;
-  const lifted = { ...state, playZone: state.playZone.filter((p) => p.card.id !== card.id) };
-  return moveToHand(lifted, c, card, events);
+  return moveToHand(takeFromPlay(state, [card]), c, card, events);
 }
 
 /** Arm a free play: the next card played this turn costs nothing, whoever plays it. */

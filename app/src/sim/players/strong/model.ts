@@ -23,7 +23,6 @@
 import type { RoomEffect } from "@domain/printed";
 import { TOP_FLOOR, tierOf } from "@domain/setup";
 import type { Card, Character, GameState, PlayerState, Room, Threshold } from "@domain/types";
-import type { Capacity, PoolSample } from "./capacity";
 import type { CardWorth, WorthTable } from "./values";
 
 export interface Weights {
@@ -33,10 +32,12 @@ export interface Weights {
   readonly win: number;
   /** Steepness of the chance a line is met around "the decks make exactly what it asks". */
   readonly steep: number;
-  /** The same, when the turn was measured by sample play rather than by arithmetic. */
-  readonly steepMeasured: number;
   /** The power a line needs, as a multiple of the model's average turn. */
   readonly margin: number;
+  /** The same for the last floor's line, which ends the run and gets few tries. */
+  readonly roofMargin: number;
+  /** Extra weight on the character nearer to Down: one of them going Down is enough to end things. */
+  readonly weakest: number;
   /** How many tries a room gets before the model gives up on it. */
   readonly tries: number;
   /** How many tries a Stairwell gets. */
@@ -74,8 +75,9 @@ export const DEFAULT_WEIGHTS: Weights = {
   floor: 100,
   win: 1000,
   steep: 6,
-  steepMeasured: 8,
   margin: 1.0,
+  roofMargin: 1.4,
+  weakest: 0,
   tries: 2,
   stairTries: 3,
   farmHere: 0.85,
@@ -110,13 +112,6 @@ interface Pair {
 export interface Power {
   readonly forOomph: Pair;
   readonly forScramble: Pair;
-}
-
-/** Sample turns of the present decks, and the arithmetic's reading of the same decks to scale them by. */
-interface Measured {
-  readonly samples: readonly PoolSample[];
-  readonly baseOomph: number;
-  readonly baseScramble: number;
 }
 
 interface DeckStats {
@@ -172,7 +167,6 @@ export class Model {
     readonly worth: WorthTable,
     readonly weights: Weights = DEFAULT_WEIGHTS,
     /** Sample turns for the decisions that are worth them; null to go by arithmetic alone. */
-    private readonly capacity: Capacity | null = null,
   ) {}
 
   private power(worths: readonly CardWorth[], handSize: number): Power {
@@ -275,25 +269,9 @@ export class Model {
     return best;
   }
 
-  private chance(red: Power, gray: Power, t: Threshold, tries: number, measured: Measured | null): number {
-    let once: number;
-    if (measured) {
-      // Sample turns of the decks as they are, scaled by how much the arithmetic says they have grown since.
-      const req = t.requires;
-      const mo = (red.forOomph.oomph + gray.forOomph.oomph) / Math.max(0.1, measured.baseOomph);
-      const ms = (red.forScramble.scramble + gray.forScramble.scramble) / Math.max(0.1, measured.baseScramble);
-      let sum = 0;
-      for (const sample of measured.samples) {
-        let r = 9;
-        if (req.oomph > 0) r = Math.min(r, (sample.oomph * mo) / req.oomph);
-        if (req.scramble > 0) r = Math.min(r, (sample.scramble * ms) / req.scramble);
-        sum += sigmoid(this.weights.steepMeasured * (r - 1));
-      }
-      once = measured.samples.length > 0 ? sum / measured.samples.length : 0;
-    } else {
-      const r = this.reach(red, gray, t.requires);
-      once = sigmoid(this.weights.steep * (r - this.weights.margin));
-    }
+  private chance(red: Power, gray: Power, t: Threshold, tries: number, margin: number): number {
+    const r = this.reach(red, gray, t.requires);
+    const once = sigmoid(this.weights.steep * (r - margin));
     return 1 - Math.pow(1 - once, tries);
   }
 
@@ -334,20 +312,10 @@ export class Model {
   }
 
   /** The climb from here: expected floors, with the Roof's line on top. */
-  climb(state: GameState, precise = false): number {
+  climb(state: GameState): number {
     const w = this.weights;
     const redDeck = this.deckStats(state, "Red");
     const grayDeck = this.deckStats(state, "Gray");
-    let measured: Measured | null = null;
-    if (precise && this.capacity) {
-      const r0 = this.at(redDeck, 0);
-      const g0 = this.at(grayDeck, 0);
-      measured = {
-        samples: this.capacity.of(state, owned(state.Red), owned(state.Gray)),
-        baseOomph: r0.forOomph.oomph + g0.forOomph.oomph,
-        baseScramble: r0.forScramble.scramble + g0.forScramble.scramble,
-      };
-    }
     let uRed = 0;
     let uGray = 0;
     let reach = 1;
@@ -358,7 +326,18 @@ export class Model {
       const rooms: readonly Room[] = here ? roomsHere(state) : state.roomSupply.filter((r) => r.tier === tier);
       const red = this.at(redDeck, uRed);
       const gray = this.at(grayDeck, uGray);
-      const share = here ? w.farmHere : w.farm;
+      let share = here ? w.farmHere : w.farm;
+      if (here && state.activeRoom && rooms.length > 1) {
+        // Already standing at the way up: the floor's other rooms are only worked if this try fails.
+        // So the time to go to the Stairwell is when the rooms have no more to give.
+        let now = 0;
+        for (const challenge of state.activeRoom.challenges) {
+          for (const t of challenge.thresholds) {
+            if (t.ascends) now = Math.max(now, this.chance(red, gray, t, w.stairTries, floor >= TOP_FLOOR ? w.roofMargin : w.margin));
+          }
+        }
+        share *= 1 - now;
+      }
       let addRed = 0;
       let addGray = 0;
       for (const room of rooms) {
@@ -370,7 +349,7 @@ export class Model {
             if (!t.clears || t.ascends) continue;
             const [r, g] = this.units(state, t.effects);
             if (r + g <= 0) continue;
-            const p = this.chance(red, gray, t, w.tries, measured);
+            const p = this.chance(red, gray, t, w.tries, w.margin);
             if (p * (r + g) > best) {
               best = p * (r + g);
               bestRed = p * r;
@@ -398,7 +377,7 @@ export class Model {
         for (const challenge of room.challenges) {
           for (const t of challenge.thresholds) {
             if (!t.ascends) continue;
-            const p = this.chance(redThen, grayThen, t, w.stairTries, measured);
+            const p = this.chance(redThen, grayThen, t, w.stairTries, floor >= TOP_FLOOR ? w.roofMargin : w.margin);
             if (p > gate) {
               gate = p;
               [gateRed, gateGray] = this.units(state, t.effects);
@@ -416,14 +395,14 @@ export class Model {
   }
 
   /** The whole position. Higher is better. */
-  value(state: GameState, precise = false): number {
+  value(state: GameState): number {
     const w = this.weights;
     if (state.phase === "GameOver") {
       if (state.outcome === "Victory") return 1e6;
       // A lost run is still worth the floors it climbed.
       return -1e4 + (state.floor - 1) * w.floor;
     }
-    let v = (state.floor - 1) * w.floor + this.climb(state, precise);
+    let v = (state.floor - 1) * w.floor + this.climb(state);
     let danger = 0;
     for (const c of CHARS) {
       const p = state[c];
@@ -437,6 +416,8 @@ export class Model {
         v += w.hand * (cw.dead ? cw.worth * 0.5 : cw.rate - d.meanRate);
       }
     }
+    const fewest = Math.min(...CHARS.map((c) => state[c].deck.length + state[c].hand.length + state[c].discard.length));
+    danger += w.weakest * Math.exp(-fewest / w.dangerScale);
     v -= (w.dangerWeight * Math.min(1, danger) * (Math.abs(v) + w.floor)) / (1 + this.urgency);
     v -= w.turn * state.turn;
     // Far past patience the floor is a stall (a Flee that costs nothing, forever): ending the run beats one more lap.

@@ -190,7 +190,9 @@ export function outputOf(
   if (found) return found;
   const h = held.map((card) => profiles.of(state, card));
   const r = rest.map((card) => profiles.of(state, card));
-  const output = { oomph: knapsack(h, r, "oomph", HAND_CAP), scramble: knapsack(h, r, "scramble", HAND_CAP) };
+  // The hand size is a rule the run carries; the rulebook's own number when it carries none.
+  const size = (state as unknown as { readonly rules?: { readonly handSize?: number } }).rules?.handSize ?? HAND_CAP;
+  const output = { oomph: knapsack(h, r, "oomph", size), scramble: knapsack(h, r, "scramble", size) };
   profiles.outputs.set(key, output);
   return output;
 }
@@ -412,9 +414,20 @@ export function standing(state: GameState, profiles: Profiles, w: Weights): Stan
   if (state.outcome !== null) return { total: -WIN + state.floor * 1000 + state.turn, team, owned, near };
 
   let rooms = 0;
-  const here = [...state.floorDeck, ...(state.activeRoom ? [state.activeRoom] : [])];
+  // Every room the team can still meet on this floor, wherever a rule switch keeps it:
+  // the floor deck, the room being fought, a Stairwell set aside or one that is being held.
+  const elsewhere = state as unknown as { readonly stairwells?: readonly Room[]; readonly heldRoom?: Room | null };
+  const here = new Map<string, Room>();
+  for (const room of [
+    ...state.floorDeck,
+    ...(state.activeRoom ? [state.activeRoom] : []),
+    ...(elsewhere.stairwells ?? []),
+    ...(elsewhere.heldRoom ? [elsewhere.heldRoom] : []),
+  ]) {
+    here.set(room.id, room);
+  }
   // The next turn is played with the hands now held; the turns after it with the decks' average.
-  for (const room of here) rooms += w.nearShare * roomWorth(room, near, w, worths) + (1 - w.nearShare) * roomWorth(room, team, w, worths);
+  for (const room of here.values()) rooms += w.nearShare * roomWorth(room, near, w, worths) + (1 - w.nearShare) * roomWorth(room, team, w, worths);
   const tier = tierOf(state.floor);
   if (tier !== null) {
     // Floors above: the same rooms whether the team Ascends now or later, so they

@@ -1,12 +1,14 @@
 /* A batch of runs by the second player, one JSON line per run and a summary.
  *
  *   tsx --tsconfig app/tsconfig.json app/src/cli/lab/second-batch.ts \
- *     [--from 10000] [--seeds 20] [--effort 2] [--weights '{"floor":4}'] [--quiet]
+ *     [--from 10000] [--seeds 20] [--effort 1] [--weights '{"floor":2}'] \
+ *     [--rules '{"stairwell":"chosen"}'] [--quiet]
  *
  * One core. Development seeds are 10000 to 19999.
  */
 
 import { CARD_CONTENT } from "@content/index";
+import type { RuleOptions } from "@domain/rules";
 import { createSecondPlayer, DEFAULT_EFFORT } from "@sim/players/second/index";
 import { simulate } from "@sim/run";
 
@@ -19,6 +21,7 @@ const from = Number(flag("from") ?? 10000);
 const count = Number(flag("seeds") ?? 20);
 const effort = Number(flag("effort") ?? DEFAULT_EFFORT);
 const weights = JSON.parse(flag("weights") ?? "{}") as Record<string, number>;
+const rules = JSON.parse(flag("rules") ?? "{}") as Partial<RuleOptions>;
 const maxCommands = Number(flag("max-commands") ?? 5000);
 const quiet = process.argv.includes("--quiet");
 
@@ -37,7 +40,7 @@ for (let i = 0; i < count; i++) {
   const started = performance.now();
   const cpuStarted = process.cpuUsage();
   const callsBefore = player.stats.engineCalls;
-  const run = simulate(seed, player, CARD_CONTENT, { maxCommands });
+  const run = simulate(seed, player, CARD_CONTENT, { maxCommands, rules });
   const took = Math.round(performance.now() - started);
   // CPU time, which a busy machine does not stretch the way it stretches the clock.
   const cpuTook = Math.round(process.cpuUsage(cpuStarted).user / 1000);

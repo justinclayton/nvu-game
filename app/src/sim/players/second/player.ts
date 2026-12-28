@@ -37,7 +37,7 @@ export interface SecondPlayerOptions {
   readonly weights?: Partial<Weights>;
 }
 
-export const DEFAULT_EFFORT = 2;
+export const DEFAULT_EFFORT = 1;
 
 interface Settings {
   readonly planBudget: number;
@@ -110,7 +110,6 @@ export function createSecondPlayer(options: SecondPlayerOptions = {}): SecondPla
   const lookAhead = (s: GameState, depth: number, budget: number): number => {
     if (s.phase === "GameOver") return value(s);
     if (s.phase === "Play") {
-      if (depth <= 0) return value(s);
       const made = plan(s, { budget, finalists: Math.min(2, settings.finalists) }, hooks);
       stats.engineCalls += made.calls;
       return made.value;
@@ -169,7 +168,7 @@ export function createSecondPlayer(options: SecondPlayerOptions = {}): SecondPla
     // Everything else: try each answer and judge where it leads. A choice that
     // draws cards (entering a room) is tried in several possible worlds.
     const options = distinct(canon, legal);
-    const entersPlay = options.some((c) => c.type === "CHOOSE_ROOM") || !state.pending;
+    const entersPlay = state.pending?.kind === "ChooseRoom" || !state.pending;
     const worlds = entersPlay ? settings.worlds : 1;
     const depth = state.pending ? 1 : 2;
     const totals = options.map(() => 0);

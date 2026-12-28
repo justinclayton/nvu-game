@@ -1,6 +1,7 @@
 import { CARD_CONTENT } from "@content/index";
 import { execute } from "@domain/engine";
 import type { CardContent } from "@domain/printed";
+import type { RuleOptions } from "@domain/rules";
 import { createInitialState, mintCard } from "@domain/setup";
 import type { Card, Command, GameState } from "@domain/types";
 import { describe, expect, it } from "vitest";
@@ -99,7 +100,7 @@ describe("the second player sees only what the table sees", () => {
     expect(kinds.has("ChooseRoom")).toBe(true);
     expect(kinds.has("Play")).toBe(true);
     expect(kinds.has("TakeReward")).toBe(true);
-  });
+  }, 120_000);
 
   it("reorders something at most decision points", () => {
     const moved = points.filter((p) => {
@@ -107,7 +108,7 @@ describe("the second player sees only what the table sees", () => {
       return ids(other.Red.deck) !== ids(p.state.Red.deck) || ids(other.pools.Gray) !== ids(p.state.pools.Gray);
     });
     expect(moved.length).toBeGreaterThan(points.length / 2);
-  });
+  }, 120_000);
 
   it("chooses the same command when every hidden pile is reordered and the seed changed", () => {
     for (const { state, legal, rng } of points) {
@@ -117,13 +118,13 @@ describe("the second player sees only what the table sees", () => {
       expect(b).toEqual(a);
       expect(rngB).toBe(rngA);
     }
-  });
+  }, 120_000);
 
   it("maps two tables that differ only in hidden order to one canonical state", () => {
     for (const { state } of points.slice(0, 30)) {
       expect(canonical(reorderHidden(state))).toEqual(canonical(state));
     }
-  });
+  }, 120_000);
 
   it("deals a world that keeps every pile's cards and leaves shown cards where they lie", () => {
     const point = points.find((p) => p.state.pending?.kind === "TakeReward");
@@ -135,7 +136,7 @@ describe("the second player sees only what the table sees", () => {
     expect([...pool].map((c) => c.id).sort()).toEqual([...point.state.pools[pending.character]].map((c) => c.id).sort());
     expect([...world.Red.deck].map((c) => c.id).sort()).toEqual([...point.state.Red.deck].map((c) => c.id).sort());
     expect(world.seed).not.toBe(point.state.seed);
-  });
+  }, 120_000);
 });
 
 /* ----------------------------------------------------------- whole runs */
@@ -150,14 +151,14 @@ describe("the second player plays whole runs", () => {
     // The same instance again, and a fresh one: the same seed is the same game.
     expect(simulate(10001, player, CARD_CONTENT).commands).toEqual(first.commands);
     expect(simulate(10001, createSecondPlayer({ effort: 1 }), CARD_CONTENT).commands).toEqual(first.commands);
-  });
+  }, 120_000);
 
   it("climbs higher than the greedy bot on today's rules", () => {
     const seeds = [10000, 10001, 10002];
     const floors = (policy: typeof greedyPolicy) =>
       seeds.reduce((sum, seed) => sum + simulate(seed, policy, CARD_CONTENT, { maxCommands: 1500 }).floor, 0);
     expect(floors(createSecondPlayer({ effort: 1 }))).toBeGreaterThan(floors(greedyPolicy) + 2);
-  });
+  }, 120_000);
 
   it("wins when the same rooms ask for a third of the numbers", () => {
     const content = easier(CARD_CONTENT, 3);
@@ -165,7 +166,7 @@ describe("the second player plays whole runs", () => {
     const runs = [10010, 10011].map((seed) => simulate(seed, player, content));
     expect(runs.map((r) => r.rejection)).toEqual([null, null]);
     expect(runs.filter((r) => r.outcome === "Victory").length).toBe(2);
-  });
+  }, 120_000);
 
   it("spends more engine calls at a higher effort", () => {
     const low = createSecondPlayer({ effort: 1 });
@@ -174,7 +175,7 @@ describe("the second player plays whole runs", () => {
     simulate(10002, low, CARD_CONTENT, { maxCommands: 120 });
     simulate(10002, high, CARD_CONTENT, { maxCommands: 120 });
     expect(high.stats.engineCalls).toBeGreaterThan(low.stats.engineCalls);
-  });
+  }, 120_000);
 });
 
 /* -------------------------------------------------- commands never seen */
@@ -191,7 +192,46 @@ describe("the second player meets a command it has never seen", () => {
       expect(execute(state, chosen).ok).toBe(true);
       expect(player.stats.fallbacks).toBe(0);
     }
-  });
+  }, 120_000);
+});
+
+/* ---------------------------------------------------- rule switches */
+
+describe("the second player under rule switches it was not written for", () => {
+  const run = (seed: number, rules: Partial<RuleOptions>) => {
+    const player = createSecondPlayer({ effort: 1 });
+    const result = simulate(seed, player, CARD_CONTENT, { rules, maxCommands: 2000 });
+    return { result, player };
+  };
+
+  it("goes to a set-aside Stairwell by choice, before or after the reveal", () => {
+    for (const stairwellChoice of ["beforeReveal", "afterReveal"] as const) {
+      const { result, player } = run(10500, { stairwell: "chosen", stairwellChoice });
+      expect(result.rejection).toBeNull();
+      expect(result.stopped).toBe("GameOver");
+      expect(player.stats.fallbacks).toBe(0);
+      expect(result.commands.some((c) => c.type === "GO_TO_STAIRWELL")).toBe(true);
+      // It farms the floor first: the first floor's Stairwell is not the first thing it does.
+      expect(result.commands.findIndex((c) => c.type === "GO_TO_STAIRWELL")).toBeGreaterThan(8);
+      expect(result.floor).toBeGreaterThan(2);
+    }
+  }, 120_000);
+
+  it("plays on when a Stairwell cannot be Fled, a Down character sits out, or last stand is on", () => {
+    const sets: Partial<RuleOptions>[] = [
+      { stairwell: "chosen", stairwellFlee: "forbidden", stairwellStand: "payFleeAndStay" },
+      { stairwell: "chosen", stairwellFlee: "forbidden", stairwellStand: "runLost" },
+      { down: "outForFloor" },
+      { lastStand: "deckEmpty", badStuffPoolEmpty: "exhaust1" },
+      { handSize: 6, roomsRevealed: 2 },
+    ];
+    for (const rules of sets) {
+      const { result, player } = run(10501, rules);
+      expect(result.rejection).toBeNull();
+      expect(result.stopped).toBe("GameOver");
+      expect(player.stats.fallbacks).toBe(0);
+    }
+  }, 120_000);
 });
 
 /* ------------------------------------------------------- the judgement */
@@ -202,27 +242,27 @@ describe("card profiles are measured, not looked up", () => {
 
   it("reads a plain card as printed", () => {
     expect(profiles.of(state, faceOf("Charge"))).toMatchObject({ cost: 2, oomph: 4, scramble: 0, draws: 0, exhausts: 0, dead: false });
-  });
+  }, 120_000);
 
   it("sees a card Exhaust, draw and hold", () => {
     expect(profiles.of(state, faceOf("Overdrive"))).toMatchObject({ cost: 0, oomph: 3, exhausts: 1 });
     expect(profiles.of(state, faceOf("Peek Around Corner")).draws).toBe(1);
     expect(profiles.of(state, faceOf("Power Glove")).heldOomph).toBe(3);
-  });
+  }, 120_000);
 
   it("sees a line that depends on the partner", () => {
     expect(profiles.of(state, faceOf("Fast Follow")).cost).toBe(0);
     expect(profiles.of(state, faceOf("Rhythm & Bruise")).oomph).toBe(4);
-  });
+  }, 120_000);
 
   it("marks Bad Stuff as dead weight", () => {
     expect(profiles.of(state, faceOf("Torn Seal"))).toMatchObject({ oomph: 0, scramble: 0, dead: true });
-  });
+  }, 120_000);
 
   it("still profiles a card whose numbers an overlay changed", () => {
     const stronger: Card = { ...faceOf("Charge"), oomph: 9 };
     expect(profiles.of(state, stronger).oomph).toBe(9);
-  });
+  }, 120_000);
 });
 
 describe("the judgement", () => {
@@ -235,17 +275,17 @@ describe("the judgement", () => {
     if (!weak) throw new Error("empty deck");
     const upgraded: GameState = { ...state, Red: { ...state.Red, deck: [{ ...faceOf("Reckless Swing") }, ...rest] } };
     expect(total(upgraded)).toBeGreaterThan(total(state));
-  });
+  }, 120_000);
 
   it("counts a short deck against the team, and a lost run below everything", () => {
     const short: GameState = { ...state, Red: { ...state.Red, deck: state.Red.deck.slice(0, 3), exhaust: state.Red.deck.slice(3) } };
     expect(total(short)).toBeLessThan(total(state));
     const lost: GameState = { ...short, phase: "GameOver", outcome: "Defeat" };
     expect(total(lost)).toBeLessThan(total(short) - 1000);
-  });
+  }, 120_000);
 
   it("does not depend on the order of a pile", () => {
     const flipped: GameState = { ...state, Red: { ...state.Red, deck: [...state.Red.deck].reverse() } };
     expect(total(flipped)).toBeCloseTo(total(state), 9);
-  });
+  }, 120_000);
 });

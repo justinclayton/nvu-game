@@ -83,6 +83,25 @@ reach past a revealed card. "Take over" drops the rest of the script and the ses
 from there. A file recorded on another card list or rules version is refused, as `replay` refuses
 it in the CLI.
 
+## Keeping the run
+
+The browser keeps the run as it is played, so reloading or closing the page does not lose it.
+`main.tsx` writes it to localStorage after every move, undo and note, as the run file the `.json`
+export writes plus where every card is (`application/keptRun.ts`), and picks it up when the page
+opens. Undo comes back as far as it reached. There is one kept run:
+
+- A new run takes its place at once. A run with no move and no note yet is not kept.
+- A finished run is kept too, so its end and its log are still there until the next run.
+- A replay leaves it alone until the player takes the replay over and makes a move or a note. That
+  run is then the kept one. Reloading during a replay goes back to the kept run.
+- With two tabs open, the last one played in wins.
+
+A kept run is picked up only on the card list and rules it was played with, and only if it replays
+to the table it was left at. Otherwise the page starts a new run and says why in the header, with
+the old run to save as a file or discard; it stays until discarded, or until another run cannot be
+picked up. Storage that is full or blocked never stops the game: the run is just not kept, and the
+page does not say so.
+
 ## Simplified playthrough
 
 A new game picks some orders from the seed instead of asking the players for them: the order of

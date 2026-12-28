@@ -1,0 +1,81 @@
+# e-combined with one more rule: a Fled Room is out of the floor instead of
+# going to the bottom of the Floor deck (d-chain-gone's rule, question F
+# there). Every number is e-combined's.
+#
+# For the novice it changes little: the same win rate, the chain 11% after a
+# Flee against 7% after a Clear where e-combined has 16% against 7%, runs half
+# a turn shorter. For the second player it is the difference between passing
+# narrowly and passing: 79% of 100 confirm runs against 58%, because the rooms
+# its thin deck cannot Clear (the Heavy and Toxic ones) stop coming back.
+# Evidence in e-combined.evidence.md.
+
+id: e-stairwell
+title: "e-combined-gone, and the team chooses when to go to the Stairwell (after 2 rooms Cleared)"
+status: proposed
+base: { rules: R46, cards: C71 }
+provenance: >-
+  The chosen Stairwell is the designer's idea in issue #344; the timing and the
+  2-room gate are machine choices from search B. Everything else is a
+  machine proposal from the rule-set search, direction E (the first three
+  searches combined). The rule options are d-chain's and the thresholds are
+  a-numbers' with Floor 5 and the Roof moved. Nothing here is the designer's
+  idea and nothing is ruled. Search seeds 12000-12499, confirmed once on
+  12500-12999. This combination was measured on search seeds only (novice 75%
+  of 300, Flee after Flee 9% against 8%); the second player was not run before
+  the held-out check.
+
+rules:
+  fleeHand: discarded
+  badStuffPoolEmpty: exhaust1
+  fledRoom: removed
+  stairwell: chosen
+  stairwellChoice: beforeReveal
+  stairwellAfterCleared: 2
+
+cards:
+  - op: scale_thresholds
+    tier: 2
+    factor: 0.8
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "As a-numbers. At x0.9 the novice Flees 30% of Floor 2 turns and the chain is 27% against 10%; as printed, 50% and 46% against 14%. The second player wins 50% of 40 at x0.9 against 65%."
+
+  - op: scale_thresholds
+    tier: 3
+    factor: 0.7
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "As a-numbers. At x0.8 the novice is unmoved (80% of 300); it is x0.7 for the second player, which Flees Gravity...Room (Heavy) 53% of the time even at 6 and 6."
+
+  - op: scale_thresholds
+    tier: 4
+    factor: 0.7
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "As a-numbers. At x0.8 the novice is unmoved (76%) and the second player wins 57% of 40 against 65%; at x0.6, 77% and about 4 points more for the second player."
+
+  - op: scale_thresholds
+    tier: 5
+    factor: 0.35
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "a-numbers had x0.4. Monster 5-3 becomes 5 and 5 (was 6 and 6), Comrade Black 9 and 6 (was 10 and 6). The novice is unmoved (72% against 79%, 300 runs); the second player wins 65% of 40 against 55%, and at x0.5 on the rooms 50%."
+
+  - op: scale_thresholds
+    tier: roof
+    factor: 0.3
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "The Supreme Commander 30 and 30 becomes 9 and 9. With one stab the novice wins 43% at 11, 58% at 10, 73% at 9, 83% at 8; the second player 50% of 40 at 10 against 65% at 9."
+
+  - op: flee
+    card: The Supreme Commander
+    text: "Both players Exhaust 30."
+    set: proposed
+    source: machine proposal
+    why: "One stab at the Roof. Novice wins 100% at the printed Exhaust 5, 97% at 10, 90% at 15, 87% at 20, 77% at 25, 73% at 30 and at 60. The second player's deck is about 10 cards, so every value from 10 up is one stab for it."

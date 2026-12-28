@@ -1,0 +1,89 @@
+# Issue #344 with the designer's note of 2026-12-23: "what if you couldn't flee
+# the boss? like, you have to grind until you think you can beat the boss, then
+# take a stab at it?"
+#
+# The team chooses when to go to the Stairwell, and a Stairwell cannot be Fled.
+# "Take a stab at it" is read as one stab: no challenge met on a Stairwell and
+# the run is lost, the Roof included. A one-stab boss has to be a boss the team
+# usually beats, so the last two bosses are cut hard; the evidence, the curves
+# and the other readings measured are in b-stairwell.evidence.md.
+#
+# Each rules line below is one reading of a gap in the issue; none is a ruling.
+#   stairwellChoice        beforeReveal  the team goes instead of revealing rooms
+#   stairwellAfterCleared  0             no gate: the team may go on a floor's first turn
+#   stairwellStand         runLost       one stab
+#   roofFlee               forbidden     the Roof follows the same rule
+#   badStuffPoolEmpty      exhaust1      Bad Stuff owed from an empty pool is Exhaust 1
+
+id: e-noflee
+title: "#344 with the 23 Dec note (the Stairwell cannot be Fled), and when you Flee, discard your hand"
+status: proposed
+base: { rules: R46, cards: C71 }
+provenance: >-
+  Choosing the Stairwell and not Fleeing it are the designer's ideas in issue
+  #344 and its comment. Reading "take a stab" as one stab, applying it to the
+  Roof, every threshold number and the Bad Stuff fix are machine proposals from
+  the rule-set search (seeds 15000-15999, confirmed on 16000-16999). The hand rule (fleeHand: discarded) is a machine proposal from
+  search D. This combination was measured on search seeds 12000-12499 only
+  (novice 74% of 200, second player 72% of 140, first-game level 27%).
+
+rules:
+  stairwell: chosen
+  stairwellChoice: beforeReveal
+  stairwellAfterCleared: 0
+  stairwellFlee: forbidden
+  stairwellStand: runLost
+  roofFlee: forbidden
+  badStuffPoolEmpty: exhaust1
+  fleeHand: discarded
+
+cards:
+  - op: scale_thresholds
+    tier: 2
+    factor: 0.8
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "Floor 2 x0.8, rooms and Gears & Glitch (12, 7/7 -> 10, 6/6). A team that will not risk the boss stays among the rooms, so the rooms must be clearable."
+
+  - op: scale_thresholds
+    tier: 3
+    factor: 0.8
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "Floor 3 x0.8, rooms and The Iron Sentinel (10/10, 18 -> 8/8, 14): the same rule as floor 2."
+
+  - op: scale_thresholds
+    tier: 4
+    factor: 0.6
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "Floor 4 x0.6, rooms and Sexy Blob (20 -> 12). At x0.8 on floors 4-5, 31% of novice runs end on floor 4."
+
+  - op: scale_thresholds
+    tier: 5
+    kind: room
+    factor: 0.5
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "Floor 5 rooms x0.5. At x0.8, 23% of the teams that reach floor 5 never go to its Stairwell."
+
+  - op: scale_thresholds
+    tier: 5
+    kind: stairwell
+    factor: 0.33
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "Comrade Black 25/16 -> 8/5. The one stab lands 97% of the time; at 10/6, 86%; at 13/8, 49%."
+
+  - op: scale_thresholds
+    tier: roof
+    factor: 0.27
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "The Supreme Commander 30/30 -> 8/8. The one stab lands 84% at 8/8, 70% at 9/9, 56% at 10/10, 20% at 12/12."

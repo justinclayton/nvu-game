@@ -1,13 +1,7 @@
-# e-combined with one more rule: a Fled Room is out of the floor instead of
-# going to the bottom of the Floor deck (d-chain-gone's rule, question F
-# there). Every number is e-combined's.
-#
-# For the novice it changes little: the same win rate, the chain 11% after a
-# Flee against 7% after a Clear where e-combined has 16% against 7%, runs half
-# a turn shorter. For the second player it is the difference between passing
-# narrowly and passing: 79% of 100 confirm runs against 58%, because the rooms
-# its thin deck cannot Clear (the Heavy and Toxic ones) stop coming back.
-# Evidence in e-combined.evidence.md.
+# e-combined-gone plus the chosen Stairwell of issue #344 (the team goes instead
+# of revealing rooms, once 2 rooms of the floor are Cleared). Written for the
+# held-out check from parts already measured; see e-combined.evidence.md and
+# design/lab/checks/held-out.md.
 
 id: e-stairwell
 title: "e-combined-gone, and the team chooses when to go to the Stairwell (after 2 rooms Cleared)"

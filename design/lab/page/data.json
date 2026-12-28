@@ -1,7 +1,7 @@
 {
- "updated": "28 December 2026, 22:31 UTC",
- "headline": "Rule set E passes the builders' targets, but two checks say the bot is too weak and the cuts too large.",
- "lede": "On today's rules every bot wins 0 runs, and your agent playtesters won 0 of 7. Rule set E (a Flee discards the hand, plus large threshold cuts) brings the novice bot to 78% wins with no Flee chain. Two checks now cut against rule sets A to E. The novice bot Flees more and loses earlier than your recorded playtesters. And a blind agent playtester won rule set A with 0 Flees and called the run a walkover. The honest reading: the rule \"when you Flee, discard your hand\" has good evidence, and the size of the threshold cuts does not. A new search (F) is looking for smaller cuts. The held-out seed check is still running.",
+ "updated": "28 December 2026, 22:55 UTC",
+ "headline": "Three rule sets pass on held-out seeds under both bots. Blind playtesters say those rule sets are too easy.",
+ "lede": "Two results now stand side by side. First: on 400 secret seeds, three rule sets built on \"when you Flee, discard your hand\" pass every target under both the novice bot and the second player (novice 77% to 80% wins, a Flee follows a Flee 10% to 15% of the time). Second: the bots do not play like your playtesters. The novice bot Flees more and loses earlier than the recorded players, and two blind agent playtesters won rule sets A and D easily. So the rule change has good evidence, and the size of the threshold cuts does not. Two more blind playtesters are on much harder probe rule sets, and search F is looking for smaller cuts.",
  "needs": [
   {
    "title": "Two checks say the novice bot is weaker than your playtesters",
@@ -1188,14 +1188,15 @@
  "checks": [
   {
    "name": "Held-out seeds",
-   "state": "running",
-   "how": "A checker runs each rule set on seeds that no builder saw. Seeds 1 to 500 and 5001 to 5060 are spent. Builders use 10000 to 19999."
+   "state": "done",
+   "how": "A checker runs each rule set on seeds that no builder saw. Seeds 1 to 500 and 5001 to 5060 are spent. Builders use 10000 to 19999.",
+   "result": "Run by a separate checker on 400 secret seeds that stay outside the repository; 12,560 runs, no run unfinished. Three rule sets pass every target under both the novice bot and the second player: E (novice 78%, 73 to 82; second player 62%, 52 to 71; Flee after Flee 15% against 7%), the E alternative where a Fled Room leaves (novice 80%; second player 75%; 10% against 7%), and e-stairwell, which adds the chosen Stairwell of #344 (novice 77%; second player 79%; 11% against 7%). Fails: e-noflee (Flee chain, by 0.3 of a point), D (Flee chain by 0.2 of a point; second player 35%), A (Flee chain 52% against 9%), B2 (Flee chain 48% against 7%), today's rules (0 wins of 400 and of 100). The builders' figures held: of 30 win-rate predictions, 4 fell outside their interval, none changing a verdict. This check shows that the bots' numbers are stable on new seeds. It does not show that the bots play like people: the blind playtesters say they do not. Also found: the strong player's fast setting wins less than the novice bot on every E rule set (53% to 70% of 40), and first-game level wins only 20% to 24% when a Stairwell cannot be Fled. File: design/lab/checks/held-out.md."
   },
   {
    "name": "The second player",
-   "state": "running",
+   "state": "done",
    "how": "Built independently. Each rule set must meet the targets under both players.",
-   "result": "Built and merged. Its agent read no other player's code. It has not scored a rule set yet."
+   "result": "On the held-out seeds (first 100): E 62% (52 to 71), E alternative 75% (66 to 82), e-stairwell 79% (70 to 86), e-noflee 75%, A 62%, B2 82%, D 35%, today's rules 0%. The second player's own Flee chain passes in every rule set except today's rules."
   },
   {
    "name": "Source-blind playtesters",
@@ -1317,7 +1318,7 @@
   {
    "name": "Final checks",
    "state": "running",
-   "note": "Recorded-playtest check: failed (1 of 5 feel lines passed; the novice bot did not match). Running: held-out seeds with all bots on 8 rule sets, and two blind agent playtesters."
+   "note": "Held-out seeds: done, three rule sets pass under both bots. Recorded playtests: failed. Blind playtesters: failed for A and D (both too easy); two more runs in play on harder probes."
   },
   {
    "name": "Answers on #344, #212 and #361",

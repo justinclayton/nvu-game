@@ -6,14 +6,15 @@
  * The default output is print/rulebook-<rules version>.html, such as
  * rulebook-R29.html; `make rulebook` names it for the kit instead and renders
  * it to a PDF beside it.  rulebook.md stays the one place the
- * rules are written down, so this only renders the Markdown it already uses:
- * headings, paragraphs, bullet and numbered lists, block quotes, rules, and
- * bold, italic and `term` inline.  No dependencies, like tools/cards.mjs.
+ * rules are written down; tools/rulebook-blocks.mjs reads its Markdown, for
+ * this page and for the web game's.  No dependencies, like tools/cards.mjs.
  */
 
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+
+import { inlineParts, readRulebook } from "./rulebook-blocks.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const RULEBOOK = join(ROOT, "rulebook.md");
@@ -32,79 +33,21 @@ function term(t) {
 }
 
 function inline(s) {
-  const out = [];
-  const re = /`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*/g;
-  let last = 0;
-  for (let m; (m = re.exec(s)); ) {
-    out.push(text(s.slice(last, m.index)));
-    if (m[1] !== undefined) out.push(term(m[1]));
-    else if (m[2] !== undefined) out.push(`<strong>${inline(m[2])}</strong>`);
-    else out.push(`<em>${inline(m[3])}</em>`);
-    last = m.index + m[0].length;
-  }
-  out.push(text(s.slice(last)));
-  return out.join("");
+  return inlineParts(s).map(renderPart).join("");
 }
 
-function text(s) {
-  return escape(s).replace(/ -- /g, " – ").replace(/\.\.\./g, "…");
-}
-
-/* ----------------------------------------------------------------- blocks */
-
-function parse(md) {
-  const lines = md.split("\n");
-  const blocks = [];
-  let i = 0;
-  const para = [];
-  const flush = () => {
-    if (para.length) blocks.push({ type: "p", text: para.join(" ") });
-    para.length = 0;
-  };
-  while (i < lines.length) {
-    const line = lines[i];
-    let m;
-    if (line.trim() === "") {
-      flush();
-      i++;
-    } else if (/^---+\s*$/.test(line)) {
-      flush();
-      blocks.push({ type: "hr" });
-      i++;
-    } else if ((m = line.match(/^(#{1,6})\s+(.*)$/))) {
-      flush();
-      blocks.push({ type: "h", level: m[1].length, text: m[2].trim() });
-      i++;
-    } else if ((m = line.match(/^>\s?(.*)$/))) {
-      flush();
-      const q = [];
-      while (i < lines.length && (m = lines[i].match(/^>\s?(.*)$/))) {
-        q.push(m[1]);
-        i++;
-      }
-      blocks.push({ type: "quote", blocks: parse(q.join("\n")) });
-    } else if ((m = line.match(/^(\s*)([-*]|\d+\.)\s+(.*)$/))) {
-      flush();
-      const ordered = /\d/.test(m[2]);
-      const items = [];
-      while (i < lines.length && (m = lines[i].match(/^(\s*)([-*]|\d+\.)\s+(.*)$/))) {
-        if (/\d/.test(m[2]) !== ordered) break;
-        let item = m[3];
-        i++;
-        while (i < lines.length && /^\s+\S/.test(lines[i]) && !/^\s*([-*]|\d+\.)\s/.test(lines[i])) {
-          item += " " + lines[i].trim();
-          i++;
-        }
-        items.push(item);
-      }
-      blocks.push({ type: "list", ordered, items });
-    } else {
-      para.push(line.trim());
-      i++;
-    }
+function renderPart(p) {
+  switch (p.type) {
+    case "text":
+      return escape(p.text);
+    case "term":
+      return term(p.text);
+    case "strong":
+      return `<strong>${p.parts.map(renderPart).join("")}</strong>`;
+    case "em":
+      return `<em>${p.parts.map(renderPart).join("")}</em>`;
   }
-  flush();
-  return blocks;
+  throw new Error(`unknown inline ${p.type}`);
 }
 
 /* ----------------------------------------------------------------- render */
@@ -232,13 +175,8 @@ ${bodyHTML}
 
 function build() {
   const md = readFileSync(RULEBOOK, "utf8");
-  const m = md.match(/^Rules version:\s*(\S+)\s*$/m);
-  if (!m) throw new Error('rulebook.md has no "Rules version:" line');
-  const version = m[1];
-  const body = md
-    .replace(/^# .*\n/, "")
-    .replace(/^Rules version:.*\n/m, "");
-  return { version, html: page(version, render(parse(body))) };
+  const { version, blocks } = readRulebook(md);
+  return { version, html: page(version, render(blocks)) };
 }
 
 const { version, html } = build();

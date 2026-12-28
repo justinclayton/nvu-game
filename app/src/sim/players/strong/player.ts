@@ -39,7 +39,7 @@ export interface StrongBudget {
 export const BUDGETS = {
   fast: { turn: 150, ahead: 60, worlds: 1, aheadWorlds: 1, samples: 0 },
   default: { turn: 400, ahead: 150, worlds: 1, aheadWorlds: 2, samples: 0 },
-  best: { turn: 2000, ahead: 600, worlds: 3, aheadWorlds: 6, samples: 0 },
+  best: { turn: 1000, ahead: 300, worlds: 2, aheadWorlds: 4, samples: 0 },
 } as const satisfies Record<string, StrongBudget>;
 
 export type BudgetName = keyof typeof BUDGETS;

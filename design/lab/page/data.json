@@ -1,7 +1,7 @@
 {
- "updated": "28 December 2026, 22:12 UTC",
- "headline": "Five proposed rule sets let a new-player bot win over half its runs. No rule set passes every check yet.",
- "lede": "On today's rules every bot wins 0 runs. Five proposed rule sets bring the novice bot to 63% to 74% wins, and each one still fails at least one check. Rule sets A, B1, B2 and C fail the Flee target: most Flees have no card played, so the same hand meets the next room. Rule set D adds one rule, \"when you Flee, discard your hand\", and passes the Flee target, but the second player wins only 29% on its thresholds. Search E is combining that rule with thresholds that the second player survives. Every rule set needs large threshold cuts on floors 4 and 5 and on the Roof.",
+ "updated": "28 December 2026, 22:20 UTC",
+ "headline": "A combined rule set passes the builders' targets. The held-out checks are running, and one check has failed.",
+ "lede": "On today's rules every bot wins 0 runs. Rule set E combines the parts that worked: \"when you Flee, discard your hand\", plus large threshold cuts. Under rule set E the novice bot wins 78%, a Flee rarely follows a Flee (16% against 7% after a Clear), and the second player wins 58% to 79%. Two cautions. First, the check against the held-back playtests failed: the novice bot Flees more and loses earlier than your recorded playtesters, so the cuts may be larger than new players need. Second, these numbers are not yet confirmed on seeds that no builder has seen; that check and two blind agent playtesters are running now.",
  "needs": [
   {
    "title": "A check failed: the novice bot may be weaker than your playtesters",
@@ -31,6 +31,14 @@
    {
     "label": "Today's rules",
     "src": "table/index.html"
+   },
+   {
+    "label": "E: combined",
+    "src": "table/index.html#ruleset-e-combined"
+   },
+   {
+    "label": "E alt: Fled Room leaves",
+    "src": "table/index.html#ruleset-e-combined-gone"
    },
    {
     "label": "#361 Good Stuff draft",
@@ -63,6 +71,174 @@
   ]
  },
  "rulesets": [
+  {
+   "letter": "E",
+   "title": "Combined: a Flee discards the hand, on thresholds that the second player survives.",
+   "summary": "The first rule set that passes every target on the builders' own confirm seeds, with one weak point. The novice bot wins 78% of 500 runs. A Flee follows a Flee 16% of the time, against 7% after a Clear. The second player wins 58% of 100 runs, and that interval reaches down to 48%. The alternative below adds one rule, and the second player then wins 79%. The held-out seed check is running now.",
+   "changes": [
+    {
+     "text": "When you Flee, discard your hand.",
+     "source": "machine proposal, from search D"
+    },
+    {
+     "text": "Bad Stuff owed from an empty pool becomes Exhaust 1 for each player.",
+     "source": "machine proposal"
+    },
+    {
+     "text": "Floor 2: thresholds ×0.8. Floors 3 and 4: ×0.7. Floor 5: ×0.35. Side effect: floor 5 asks for less than floor 4 (5 to 7 against 7 to 10).",
+     "source": "machine proposal"
+    },
+    {
+     "text": "The Supreme Commander 30/30 becomes 9/9.",
+     "source": "machine proposal"
+    },
+    {
+     "text": "The Flee line of The Supreme Commander goes from Exhaust 5 to Exhaust 30. In effect the team has one attempt at the Roof.",
+     "source": "machine proposal"
+    },
+    {
+     "text": "Alternative file e-combined-gone adds: a Fled Room leaves the floor.",
+     "source": "machine proposal, from search D"
+    }
+   ],
+   "rows": [
+    {
+     "player": "Today's rules, novice",
+     "seeds": "12500 to 12699",
+     "n": 200,
+     "win": 0.0,
+     "lo": 0.0,
+     "hi": 0.02,
+     "fleeAfterFlee": 0.82,
+     "fleeAfterClear": 0.38,
+     "bothAct": 0.38,
+     "turns": 46.7
+    },
+    {
+     "player": "First-game level",
+     "seeds": "12500 to 12999",
+     "n": 500,
+     "win": 0.53,
+     "lo": 0.49,
+     "hi": 0.58,
+     "fleeAfterFlee": 0.31,
+     "fleeAfterClear": 0.2,
+     "bothAct": 0.71,
+     "turns": 27.5
+    },
+    {
+     "player": "Novice level",
+     "seeds": "12500 to 12999",
+     "n": 500,
+     "win": 0.78,
+     "lo": 0.74,
+     "hi": 0.81,
+     "fleeAfterFlee": 0.16,
+     "fleeAfterClear": 0.07,
+     "bothAct": 0.77,
+     "turns": 25.8
+    },
+    {
+     "player": "Regular level",
+     "seeds": "12500 to 12999",
+     "n": 500,
+     "win": 0.83,
+     "lo": 0.79,
+     "hi": 0.86,
+     "fleeAfterFlee": 0.19,
+     "fleeAfterClear": 0.03,
+     "bothAct": 0.7,
+     "turns": 28.1
+    },
+    {
+     "player": "Careful level",
+     "seeds": "12500 to 12999",
+     "n": 500,
+     "win": 0.85,
+     "lo": 0.82,
+     "hi": 0.88,
+     "fleeAfterFlee": 0.1,
+     "fleeAfterClear": 0.02,
+     "bothAct": 0.65,
+     "turns": 29.7
+    },
+    {
+     "player": "Second player",
+     "seeds": "12500 to 12599",
+     "n": 100,
+     "win": 0.58,
+     "lo": 0.48,
+     "hi": 0.67,
+     "fleeAfterFlee": 0.16,
+     "fleeAfterClear": 0.2,
+     "bothAct": 0.85,
+     "turns": 30.8
+    },
+    {
+     "player": "Alternative (Fled Room leaves): first-game",
+     "seeds": "12500 to 12999",
+     "n": 500,
+     "win": 0.51,
+     "lo": 0.46,
+     "hi": 0.55,
+     "fleeAfterFlee": 0.3,
+     "fleeAfterClear": 0.21,
+     "bothAct": 0.71,
+     "turns": 26.2
+    },
+    {
+     "player": "Alternative: novice",
+     "seeds": "12500 to 12999",
+     "n": 500,
+     "win": 0.79,
+     "lo": 0.75,
+     "hi": 0.82,
+     "fleeAfterFlee": 0.11,
+     "fleeAfterClear": 0.07,
+     "bothAct": 0.78,
+     "turns": 25.3
+    },
+    {
+     "player": "Alternative: careful",
+     "seeds": "12500 to 12999",
+     "n": 500,
+     "win": 0.85,
+     "lo": 0.82,
+     "hi": 0.88,
+     "fleeAfterFlee": 0.06,
+     "fleeAfterClear": 0.02,
+     "bothAct": 0.65,
+     "turns": 29.5
+    },
+    {
+     "player": "Alternative: second player",
+     "seeds": "12500 to 12599",
+     "n": 100,
+     "win": 0.79,
+     "lo": 0.7,
+     "hi": 0.86,
+     "fleeAfterFlee": 0.1,
+     "fleeAfterClear": 0.16,
+     "bothAct": 0.86,
+     "turns": 28.4
+    }
+   ],
+   "notes": "Targets on the confirm seeds: win rate pass (3 to 4 points above the 55% to 75% aim); Flee chain pass; both act pass; no unfinished run in 2,100; second player pass on the figure for E (58%) but not on its interval, and pass for the alternative (79%). First-game level wins 51% to 53%, the highest of any rule set. Weak points: the game is decided on the Roof (108 of 110 novice losses), the novice Flees on only 2% to 8% of turns on floors 3 to 5, and the cuts are the largest of any rule set. Why the cuts are this large: the second player builds thin decks of 9 to 12 cards and goes Down from the cost of a Flee on floors 3 to 5; keeping floor 5 at or above floor 4 costs the second player 15 points and the novice nothing. What the hand rule does here: with the hand kept, the novice still wins 78%, but a Flee follows a Flee 31% of the time against 8%. Roof number with one attempt (novice): 11/11 43%, 10/10 58%, 9/9 72%, 8/8 83%. Given the failed playtest check, the novice bot may be weaker than real players, so these cuts may be larger than needed. Files: design/lab/rulesets/e-combined.yaml, e-combined-gone.yaml, e-combined.evidence.md. Two more variants are in the held-out check without confirm numbers: e-stairwell (adds the chosen Stairwell of #344) and e-noflee (rule set B2 plus the hand rule).",
+   "replays": [
+    {
+     "label": "Typical win, seed 12007",
+     "href": "replays/e-combined-novice-12007-victory.json"
+    },
+    {
+     "label": "Typical loss, seed 12050",
+     "href": "replays/e-combined-novice-12050-defeat.json"
+    },
+    {
+     "label": "Closest finish, seed 12073",
+     "href": "replays/e-combined-novice-12073-victory.json"
+    }
+   ]
+  },
   {
    "letter": "A",
    "title": "Numbers only: lower thresholds, no rule change except the stall fix.",
@@ -1004,7 +1180,7 @@
  "checks": [
   {
    "name": "Held-out seeds",
-   "state": "waiting",
+   "state": "running",
    "how": "A checker runs each rule set on seeds that no builder saw. Seeds 1 to 500 and 5001 to 5060 are spent. Builders use 10000 to 19999."
   },
   {
@@ -1015,7 +1191,7 @@
   },
   {
    "name": "Source-blind playtesters",
-   "state": "waiting",
+   "state": "running",
    "how": "Agents follow /playtest on each rule set and read nothing under app/src."
   },
   {
@@ -1121,13 +1297,13 @@
   },
   {
    "name": "Rule-set search",
-   "state": "running",
-   "note": "Done: numbers only (A), chosen Stairwell (B1, B2), Last Stand with Down (C), the Flee chain (D). Running: a combined rule set (E)."
+   "state": "done",
+   "note": "Five searches done: A, B1, B2, C, D and the combined E with three variants."
   },
   {
    "name": "Final checks",
    "state": "running",
-   "note": "Recorded-playtest check done: 1 of 5 feel lines passed, and the novice bot did not match the held playtests. Held-out seeds, second player and blind playtesters wait for search E."
+   "note": "Recorded-playtest check: failed (1 of 5 feel lines passed; the novice bot did not match). Running: held-out seeds with all bots on 8 rule sets, and two blind agent playtesters."
   },
   {
    "name": "Answers on #344, #212 and #361",

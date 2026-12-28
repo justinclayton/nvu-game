@@ -7,19 +7,20 @@
  *
  * Where it draws: on the full table, on the empty felt at the foot of the
  * pools rail. On the compact table, a centred overlay in the largest part of
- * the screen the hand it came from leaves clear.
+ * the screen the hand it came from leaves clear; for a card in a choice, that
+ * can be over the dock, clear of the card itself.
  */
 
 import {
   useLayoutEffect,
   useState,
-  useSyncExternalStore,
   type CSSProperties,
   type FocusEvent,
 } from "react";
 
 import type { Card, Character, GameState, Room } from "@domain/types";
 import { CardView, RoomCardView } from "./CardView";
+import { useMediaQuery } from "./useMediaQuery";
 
 export type Inspected =
   | { readonly kind: "card"; readonly card: Card; readonly owner: Character | null }
@@ -35,25 +36,9 @@ export const isInspected = (shown: Inspected | null, item: Inspected | null): bo
 /** A screen that cannot hover: touch. Tapping is the only way to point at a card. */
 export const TOUCH_QUERY = "(hover: none)";
 
-const matchesTouch = (): boolean =>
-  typeof window !== "undefined" &&
-  typeof window.matchMedia === "function" &&
-  window.matchMedia(TOUCH_QUERY).matches;
-
-const subscribeTouch = (onChange: () => void): (() => void) => {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
-    return () => undefined;
-  }
-  const query = window.matchMedia(TOUCH_QUERY);
-  query.addEventListener("change", onChange);
-  return () => {
-    query.removeEventListener("change", onChange);
-  };
-};
-
 /** True when the zoom is opened by a tap rather than by hover. */
 export function useTouchInspect(): boolean {
-  return useSyncExternalStore(subscribeTouch, matchesTouch, () => false);
+  return useMediaQuery(TOUCH_QUERY);
 }
 
 interface InspectHandlers {
@@ -152,6 +137,20 @@ function sourceHand(item: Inspected | null, state: GameState): HTMLElement | nul
   return document.querySelector<HTMLElement>(`[data-slot="${owner.toLowerCase()}-hand"]`);
 }
 
+/** The card in the dock's choice that `item` was zoomed from, if it is one. */
+function sourceChoice(item: Inspected | null): HTMLElement | null {
+  if (!item) return null;
+  const id = item.kind === "card" ? item.card.id : item.room.id;
+  return (
+    [...document.querySelectorAll<HTMLElement>(".dock [data-zoom]")].find(
+      (el) => el.dataset["zoom"] === id,
+    ) ?? null
+  );
+}
+
+/** Below this height the zoom is too small to read, and may go over the dock instead. */
+const OVERLAY_READABLE = 200;
+
 function useOverlayStyle(
   active: boolean,
   item: Inspected | null,
@@ -167,7 +166,15 @@ function useOverlayStyle(
       const height = dock ? Math.min(window.innerHeight, dock.top) : window.innerHeight;
       const away = clear ? document.querySelector<HTMLElement>(clear) : sourceHand(item, state);
       const slot = away?.getBoundingClientRect() ?? null;
-      const box = overlayBox(slot, { width: window.innerWidth, height });
+      const width = window.innerWidth;
+      let box = overlayBox(slot, { width, height });
+      /* A choice of cards can leave little room above the dock, so there the
+       * zoom may cover the dock, but not the card that was tapped. */
+      const choice = clear ? null : sourceChoice(item);
+      if (choice && box.height < OVERLAY_READABLE) {
+        const over = overlayBox(choice.getBoundingClientRect(), { width, height: window.innerHeight });
+        if (over.height > box.height) box = over;
+      }
       setStyle({
         top: box.top,
         left: box.left,

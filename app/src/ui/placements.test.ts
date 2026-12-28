@@ -4,8 +4,8 @@ import { createSession } from "@application/session";
 import { CARD_CONTENT } from "@content/index";
 import type { DomainEvent } from "@domain/types";
 import { buildFixture } from "@domain/__fixtures__/scenarios";
-import { FULL } from "./metrics";
-import { floatPlace, moveDelays, pileOf, placements } from "./placements";
+import { COMPACT, FULL } from "./metrics";
+import { floatLayout, floatPlace, moveDelays, pileOf, placements } from "./placements";
 
 /* The card layer draws one sprite per placement, so the placements have to
  * account for every physical card exactly once, and put the top of each pile on
@@ -156,6 +156,36 @@ describe("floating card pickers", () => {
       expect((first.x + last.x) / 2).toBeCloseTo(slot.x + slot.w / 2);
       expect(first.y).toBeCloseTo(slot.y + slot.h / 2);
     }
+  });
+
+  it("keep one row at full size wherever that fits", () => {
+    expect(floatLayout(3, slot, FULL)).toEqual({ w: FULL.floatW, h: FULL.floatH, cols: 3 });
+  });
+
+  it.each([
+    ["an upright iPhone", 366, 506],
+    ["a small upright phone", 339, 378],
+    ["a phone held sideways", 710, 212],
+  ])("fit three cards inside the band on %s", (_name, w, h) => {
+    const band = { x: 10, y: 40, w, h };
+    const size = floatLayout(3, band, COMPACT);
+    const boxes = [0, 1, 2].map((i) => {
+      const at = floatPlace(i, 3, band, COMPACT);
+      const x = at.x + COMPACT.cardW / 2;
+      const y = at.y + COMPACT.cardH / 2;
+      return { l: x - size.w / 2, r: x + size.w / 2, t: y - size.h / 2, b: y + size.h / 2 };
+    });
+    for (const box of boxes) {
+      expect(box.l).toBeGreaterThanOrEqual(band.x);
+      expect(box.r).toBeLessThanOrEqual(band.x + band.w);
+      expect(box.t).toBeGreaterThanOrEqual(band.y);
+      expect(box.b).toBeLessThanOrEqual(band.y + band.h);
+    }
+    boxes.forEach((a, i) => {
+      for (const b of boxes.slice(i + 1)) {
+        expect(a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t).toBe(true);
+      }
+    });
   });
 
   it("hold a pending card reward in the floating zone", () => {

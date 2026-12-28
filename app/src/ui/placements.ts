@@ -270,10 +270,42 @@ export function moveDelays(
   return delays;
 }
 
+/** How the cards held up for a choice are drawn: the card's size, and how many go in a row. */
+export interface FloatLayout {
+  readonly w: number;
+  readonly h: number;
+  readonly cols: number;
+}
+
+/** The widest a held-up card is drawn once the cards take more than one row. */
+const STACKED_FLOAT_MAX = 190;
+
+/**
+ * One row at the inspector's size wherever that fits in `slot`. On a phone it
+ * does not, so the cards shrink to fit, or go two to a row when that draws them
+ * bigger.
+ */
+export function floatLayout(count: number, slot: Rect, m: Metrics): FloatLayout {
+  const gap = m.rowGap * 2;
+  const ratio = m.floatW / m.floatH;
+  const fit = (cols: number, max: number): FloatLayout => {
+    const rows = Math.ceil(count / cols);
+    const wide = (slot.w - (cols - 1) * gap) / cols;
+    const tall = (slot.h - 2 * m.slotPad - (rows - 1) * gap) / rows;
+    const w = Math.floor(Math.min(max, wide, tall * ratio));
+    return { w, h: Math.round(w / ratio), cols };
+  };
+  const row = fit(count, m.floatW);
+  if (count <= 2 || row.w >= m.floatW) return row;
+  const pairs = fit(2, STACKED_FLOAT_MAX);
+  return pairs.w > row.w ? pairs : row;
+}
+
 /**
  * Where the top-left of a card held up for a choice sits: the cards are spread
- * so they never overlap and centred on `slot`. The card is scaled about its
- * centre, so it is placed by where that centre should land.
+ * so they never overlap and centred on `slot`, a short last row centred too.
+ * The card is scaled about its centre, so it is placed by where that centre
+ * should land.
  */
 export function floatPlace(
   index: number,
@@ -282,8 +314,11 @@ export function floatPlace(
   m: Metrics,
 ): { readonly x: number; readonly y: number } {
   const gap = m.rowGap * 2;
-  const total = count * m.floatW + (count - 1) * gap;
-  const cx = slot.x + (slot.w - total) / 2 + index * (m.floatW + gap) + m.floatW / 2;
-  const cy = slot.y + slot.h / 2;
+  const { w, h, cols } = floatLayout(count, slot, m);
+  const rows = Math.ceil(count / cols);
+  const row = Math.floor(index / cols);
+  const inRow = Math.min(cols, count - row * cols);
+  const cx = slot.x + slot.w / 2 + ((index % cols) - (inRow - 1) / 2) * (w + gap);
+  const cy = slot.y + slot.h / 2 + (row - (rows - 1) / 2) * (h + gap);
   return { x: cx - m.cardW / 2, y: cy - m.cardH / 2 };
 }

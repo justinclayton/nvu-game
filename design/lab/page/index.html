@@ -106,9 +106,10 @@ footer { color: var(--print); font-size: 16px; padding: 30px 0 60px; max-width: 
 <h1 id="headline">Rules lab</h1>
 <p class="lede" id="lede"></p>
 <nav class="jump" aria-label="Sections">
-  <a href="#try">Try it</a><a href="#sets">Rule sets</a><a href="#questions">Questions for you</a><a href="#ruling">Your #233 ruling</a><a href="#checks">Checks</a><a href="#players">Players</a><a href="#progress">Progress</a>
+  <a href="#overview">Overview</a><a href="#try">Try it</a><a href="#sets">Rule sets</a><a href="#questions">Questions for you</a><a href="#ruling">Your #233 ruling</a><a href="#checks">Checks</a><a href="#players">Players</a><a href="#progress">Progress</a>
 </nav>
 
+<section id="overview"><h2>What this page is</h2><p class="sub" id="overview-sub"></p><div class="grid two" id="overview-body"></div></section>
 <section id="needs-s"><h2>What is needed from you</h2><p class="sub">Nothing here changes <code>cards.yaml</code> or <code>rulebook.md</code>. Every change is a tagged proposal. You rule on the numbers.</p><div class="grid two" id="needs"></div></section>
 <section id="try"><h2>Try it</h2><p class="sub" id="try-sub"></p><div id="try-body"></div></section>
 <section id="sets"><h2>Rule sets</h2><p class="sub">Each rule set is an overlay file on R46 and C71, tagged <code>proposed</code>. The win rate is the novice player's. The bar shows the 95% interval. The line marks one half.</p><div class="grid" id="sets-body"></div></section>
@@ -134,6 +135,8 @@ function render(d) {
   $("updated").textContent = "Updated " + d.updated;
   $("headline").textContent = d.headline;
   $("lede").textContent = d.lede;
+  $("overview-sub").textContent = (d.overview && d.overview.intro) || "";
+  $("overview-body").innerHTML = ((d.overview && d.overview.cards) || []).map(n => `<div class="card"><h3>${esc(n.title)}</h3><p>${esc(n.text)}</p></div>`).join("");
   $("needs").innerHTML = d.needs.map(n => `<div class="card"><h3>${esc(n.title)}</h3><p>${esc(n.text)}</p>${n.how ? `<p class="soft">${esc(n.how)}</p>` : ""}</div>`).join("");
   // try it
   $("try-sub").textContent = d.table.note;

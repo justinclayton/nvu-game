@@ -46,6 +46,7 @@ export const VALUES = {
   reward: 4,
   scrap: 1,
   kept: 0.5,
+  stale: 0.6,
   wasted: 1,
 } as const;
 

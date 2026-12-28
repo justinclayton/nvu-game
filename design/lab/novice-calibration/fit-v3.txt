@@ -1,0 +1,33 @@
+recorded pooled (kits 05-14): {"runs":9,"turns":204,"turnsPerRun":22.667,"fleeShare":0.196,"pFleeAfterFlee":0.649,"nAfterFlee":37,"pFleeAfterNo":0.101,"fleesWithPlays":0.475,"bothActed":0.681,"playedPerTurn":2.961,"paidPerTurn":2.775,"handLeftPerTurn":5.853,"judged":193,"clearWhenPossible":0.963,"nClearPossible":160,"maxLineOfClears":0.532,"missedClearOfFlees":0.179,"overpayPerClear":1.033,"overpayTurnShare":0.546,"rewardsJudged":44,"tookMaxStat":0.568,"tookMaxEff":0.523,"tookMaxRarity":0.705,"roomChoices":9,"tookEasiestRoom":0.667,"stairWhenOffered":0,"nStairOffers":7,"declineRate":0,"starterScrapsPerRun":2.556,"fleeByFloor":{"1":"0/32","2":"14/50","3":"0/15","4":"2/30","5":"4/27","6":"0/13","7":"16/24","8":"1/5","9":"2/5","10":"1/3"},"turnsPerFloor":{"1":3.6,"2":5.6,"3":2.5,"4":5,"5":4.5,"6":2.6,"7":4.8,"8":2.5,"9":2.5,"10":1.5}}
+
+statistic             recorded   first-game         novice             regular            careful           
+fleeShare             0.20       0.24 (0.24±0.03)   0.23 (0.24±0.03)   0.22 (0.22±0.03)   0.23 (0.23±0.05)  
+pFleeAfterFlee        0.65       0.60 (0.59±0.07)   0.65 (0.64±0.10)   0.65 (0.65±0.09)   0.66 (0.65±0.11)  
+pFleeAfterNo          0.10       0.14 (0.14±0.02)   0.13 (0.13±0.03)   0.12 (0.12±0.03)   0.12 (0.12±0.03)  
+fleesWithPlays        0.47       0.32 (0.32±0.08)   0.22 (0.22±0.06)   0.20 (0.20±0.09)   0.34 (0.35±0.13)  
+bothActed             0.68       0.64 (0.64±0.04)   0.57 (0.57±0.05)   0.53 (0.53±0.03)   0.53 (0.53±0.05)  
+playedPerTurn         2.96       2.55 (2.55±0.15)   2.44 (2.43±0.16)   2.35 (2.35±0.13)   2.38 (2.38±0.20)  
+paidPerTurn           2.77       2.81 (2.81±0.14)   2.65 (2.65±0.16)   2.50 (2.50±0.13)   2.44 (2.44±0.19)  
+handLeftPerTurn       5.85       5.84 (5.84±0.30)   6.13 (6.13±0.31)   6.22 (6.21±0.22)   6.28 (6.28±0.38)  
+clearWhenPossible     0.96       0.89 (0.89±0.03)   0.95 (0.95±0.02)   0.96 (0.96±0.03)   0.96 (0.96±0.03)  
+maxLineOfClears       0.53       0.58 (0.58±0.06)   0.58 (0.58±0.03)   0.56 (0.56±0.06)   0.51 (0.51±0.05)  
+missedClearOfFlees    0.18       0.39 (0.39±0.06)   0.18 (0.18±0.08)   0.13 (0.13±0.05)   0.16 (0.16±0.11)  
+overpayPerClear       1.03       1.66 (1.66±0.18)   1.28 (1.28±0.18)   0.97 (0.97±0.12)   0.73 (0.73±0.09)  
+overpayTurnShare      0.55       0.73 (0.73±0.04)   0.60 (0.60±0.07)   0.47 (0.47±0.08)   0.36 (0.36±0.07)  
+tookMaxStat           0.57       0.63 (0.64±0.17)   0.72 (0.72±0.10)   0.80 (0.80±0.08)   0.84 (0.84±0.09)  
+tookMaxEff            0.52       0.61 (0.61±0.18)   0.71 (0.71±0.09)   0.79 (0.80±0.07)   0.87 (0.87±0.08)  
+tookMaxRarity         0.70       0.72 (0.71±0.12)   0.68 (0.68±0.14)   0.66 (0.66±0.11)   0.60 (0.59±0.10)  
+declineRate           0.00       0.02 (0.02±0.01)   0.02 (0.02±0.01)   0.02 (0.02±0.01)   0.02 (0.02±0.01)  
+tookEasiestRoom       0.67       0.62 (0.65±0.21)   0.66 (0.66±0.16)   0.72 (0.73±0.15)   0.75 (0.79±0.16)  
+stairWhenOffered      0.00       0.45 (0.49±0.21)   0.31 (0.33±0.14)   0.28 (0.31±0.20)   0.16 (0.20±0.16)  
+
+per kit: recorded floor/turns/outcome/fleeShare vs model floor mean±sd, share of model runs reaching >= recorded floor, turns, wins, flee share
+05 rec floor 8 turn 21 Defeat flee 0.00       first-game: f 3.7±1.0 (>=rec 0) t 13.0±2.3 w 0/30 fl 0.29±0.13 novice: f 4.1±1.0 (>=rec 0) t 13.4±3.0 w 0/30 fl 0.23±0.13     regular: f 4.5±1.4 (>=rec 0) t 14.3±4.6 w 0/30 fl 0.21±0.14    careful: f 4.7±1.2 (>=rec 0) t 14.9±4.7 w 0/30 fl 0.18±0.10   
+07 rec floor 7 turn 25 stopped flee 0.20      first-game: f 4.6±1.0 (>=rec 0) t 24.0±2.1 w 0/30 fl 0.10±0.07 novice: f 4.8±1.5 (>=rec 0.17) t 23.8±3.1 w 0/30 fl 0.10±0.07  regular: f 4.8±1.2 (>=rec 0.1) t 23.8±3.1 w 0/30 fl 0.09±0.07  careful: f 4.7±1.3 (>=rec 0.13) t 22.7±4.1 w 0/30 fl 0.08±0.08
+08 rec floor 2 turn 10 Defeat flee 0.10       first-game: f 5.6±1.4 (>=rec 1) t 31.1±8.2 w 0/30 fl 0.18±0.06 novice: f 5.9±1.8 (>=rec 0.97) t 30.1±8.3 w 0/30 fl 0.15±0.07  regular: f 5.7±1.5 (>=rec 1) t 28.1±6.5 w 0/30 fl 0.11±0.06    careful: f 5.6±1.6 (>=rec 1) t 27.6±8.9 w 0/30 fl 0.12±0.08   
+09 rec floor 7 turn 36 Defeat flee 0.11       first-game: f 6.8±0.6 (>=rec 0.9) t 35.7±5.0 w 0/30 fl 0.24±0.06 novice: f 7.3±0.8 (>=rec 0.97) t 34.7±6.1 w 1/30 fl 0.19±0.08  regular: f 7.3±0.9 (>=rec 0.93) t 32.7±7.3 w 0/30 fl 0.20±0.04 careful: f 7.5±1.1 (>=rec 0.93) t 34.4±6.3 w 1/30 fl 0.20±0.06
+10 rec floor 7 turn 36 Defeat flee 0.33       first-game: f 6.5±1.2 (>=rec 0.73) t 34.3±6.4 w 0/30 fl 0.23±0.08 novice: f 7.2±0.4 (>=rec 1) t 36.5±7.5 w 0/30 fl 0.23±0.05     regular: f 7.2±0.8 (>=rec 0.9) t 33.4±4.8 w 0/30 fl 0.23±0.06  careful: f 7.5±0.8 (>=rec 1) t 36.6±6.7 w 1/30 fl 0.21±0.06   
+11 rec floor 10 turn 29 Victory flee 0.07     first-game: f 7.0±0.6 (>=rec 0) t 36.4±6.5 w 0/30 fl 0.22±0.07 novice: f 8.0±1.3 (>=rec 0.2) t 37.4±7.1 w 2/30 fl 0.19±0.04   regular: f 8.3±1.1 (>=rec 0.23) t 36.9±7.2 w 4/30 fl 0.17±0.06 careful: f 8.6±1.3 (>=rec 0.4) t 35.9±6.5 w 6/30 fl 0.17±0.07 
+12 rec floor 10 turn 35 Victory flee 0.11     first-game: f 7.0±0.6 (>=rec 0) t 36.4±6.5 w 0/30 fl 0.22±0.07 novice: f 8.0±1.3 (>=rec 0.2) t 37.4±7.1 w 2/30 fl 0.19±0.04   regular: f 8.3±1.1 (>=rec 0.23) t 36.9±7.2 w 4/30 fl 0.17±0.06 careful: f 8.6±1.3 (>=rec 0.4) t 35.9±6.5 w 6/30 fl 0.17±0.07 
+13 rec floor 2 turn 8 Defeat flee 0.50        first-game: f 1.7±0.8 (>=rec 0.5) t 8.9±4.0 w 0/30 fl 0.60±0.19 novice: f 2.1±0.7 (>=rec 0.83) t 10.5±6.5 w 0/30 fl 0.64±0.18  regular: f 2.3±0.7 (>=rec 0.83) t 11.0±4.4 w 0/30 fl 0.61±0.18 careful: f 2.2±0.9 (>=rec 0.73) t 10.6±4.2 w 0/30 fl 0.61±0.17
+14 rec floor 2 turn 12 Defeat flee 0.75       first-game: f 1.8±0.6 (>=rec 0.67) t 9.1±3.7 w 0/30 fl 0.71±0.16 novice: f 2.2±0.6 (>=rec 0.9) t 13.7±6.0 w 0/30 fl 0.67±0.14   regular: f 1.8±0.5 (>=rec 0.77) t 14.5±5.9 w 0/30 fl 0.65±0.12 careful: f 2.1±0.5 (>=rec 0.9) t 19.9±11.2 w 0/30 fl 0.62±0.16

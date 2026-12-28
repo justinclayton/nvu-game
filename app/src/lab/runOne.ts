@@ -10,6 +10,7 @@ import { execute } from "@domain/engine";
 import type { CardContent } from "@domain/printed";
 import { allThresholds, statPool } from "@domain/queries";
 import type { Command, DomainEvent, GameState, Result } from "@domain/types";
+import { CHARACTERS, playerOf } from "@domain/verbs";
 import { legalCommands } from "@sim/moves";
 import type { Policy } from "@sim/policy";
 import { policySeed } from "@sim/rng";
@@ -23,8 +24,13 @@ export interface TurnRow {
   readonly floor: number;
   readonly room: string;
   readonly kind: string;
-  /** How the room ended this turn; empty when the turn ended with neither. */
-  readonly result: "Clear" | "Flee" | "";
+  /**
+   * How the room ended this turn; empty when the turn ended with none of them.
+   * `Held` is a Stairwell that could not be Fled and stays the Active Room
+   * (`rules.stairwellFlee: "forbidden"`, the engine's FLEE_FORBIDDEN and
+   * ROOM_HELD): the team met no challenge, as on a Flee, and the room did not leave.
+   */
+  readonly result: "Clear" | "Flee" | "Held" | "";
   /** The names of the cards each character played, in order. */
   readonly red: readonly string[];
   readonly gray: readonly string[];
@@ -34,6 +40,12 @@ export interface TurnRow {
   readonly need: readonly (readonly [number, number])[];
   /** How many thresholds were met. */
   readonly met: number;
+  /**
+   * The characters who were Down when the turn's Play phase began and so sat
+   * it out (`rules.down: "outForFloor"`). Empty under the rulebook's rules,
+   * where a character Down ends the run.
+   */
+  readonly out: readonly string[];
 }
 
 export interface LabRun {
@@ -68,7 +80,7 @@ export interface RunTrace {
 
 const DEFAULT_MAX_COMMANDS = 5_000;
 
-type Draft = { -readonly [K in keyof TurnRow]: TurnRow[K] } & { red: string[]; gray: string[]; resolved: boolean };
+type Draft = { -readonly [K in keyof TurnRow]: TurnRow[K] } & { red: string[]; gray: string[]; out: string[]; resolved: boolean };
 
 const draft = (turn: number, floor: number): Draft => ({
   turn,
@@ -81,6 +93,7 @@ const draft = (turn: number, floor: number): Draft => ({
   pool: [0, 0],
   need: [],
   met: 0,
+  out: [],
   resolved: false,
 });
 
@@ -106,6 +119,8 @@ export class TurnRecorder {
           row.kind = event.room.kind;
           row.floor = before.floor;
           row.need = allThresholds(event.room).map((t) => [t.requires.oomph, t.requires.scramble] as const);
+          // Who sits this room out: Down before it was faced. A held Stairwell is flipped again each turn, so this is per turn.
+          row.out = CHARACTERS.filter((c) => playerOf(before, c).down);
           break;
         case "CARD_PLAYED":
           (event.character === "Red" ? row.red : row.gray).push(event.card.name);
@@ -121,6 +136,11 @@ export class TurnRecorder {
         case "ROOM_FLED":
           this.resolve(before);
           row.result = "Flee";
+          break;
+        case "FLEE_FORBIDDEN":
+          // No challenge met on a Stairwell that cannot be Fled. Under `stairwellStand: runLost` the run ends here; otherwise ROOM_HELD follows at Cleanup.
+          this.resolve(before);
+          row.result = "Held";
           break;
         case "TURN_ENDED":
           row.turn = event.turn;
@@ -201,7 +221,7 @@ export function runOne(
     }
     count += 1;
     turns.onStep(state, command, result.state, result.events);
-    feel.onStep(state, command, result.state, result.events);
+    feel.onStep(state, command, result.state, result.events, legal);
     if (options.onFinish) {
       commands.push(command);
       events.push(...result.events);
@@ -210,10 +230,11 @@ export function runOne(
   }
   if (state.phase === "GameOver") stopped = "GameOver";
   options.onFinish?.({ commands, events, final: state });
+  const outcome = state.outcome ?? "Unfinished";
 
   return {
     seed,
-    outcome: state.outcome ?? "Unfinished",
+    outcome,
     stopped,
     rejection,
     floor: state.floor,
@@ -221,6 +242,6 @@ export function runOne(
     commands: count,
     ms: options.clock ? Math.round(options.clock() - startedAt) : 0,
     turnRows: turns.result(),
-    feel: feel.result(),
+    feel: feel.result({ seed, policy: policy.name, stopped }),
   };
 }

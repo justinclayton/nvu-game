@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { mismatchedField, type RunFile } from "@application/exportRun";
+import { FEEL_LINES, type FeelReport } from "@lab/feel";
 import type { LabRun } from "@lab/runOne";
 import type { Summary } from "@lab/stats";
 import { batchMain, parseBatchArgs, parseSeedFile, runSeeds, summarise, type Job } from "./batch";
@@ -125,7 +126,13 @@ describe("what a batch writes", () => {
       ["--ruleset", "baseline", "--player", "greedy", "--seeds", "4", "--from", "10000", "--jobs", "1", "--max-commands", "300", "--save-runs", "2", "--out", out],
       (line) => lines.push(line),
     );
-    expect(summary).toMatchObject({ format: "nvu-lab-summary/1", runs: 4, player: { name: "greedy", level: null, policy: "greedy" }, feel: null, feelMeter: "none" });
+    expect(summary).toMatchObject({ format: "nvu-lab-summary/1", runs: 4, player: { name: "greedy", level: null, policy: "greedy" }, feelMeter: "feel" });
+    // The feel report rides in summary.json: every run, every feel line, and the Held turns counted on their own.
+    const feel = summary.feel as FeelReport;
+    expect(feel.runs).toBe(4);
+    expect(feel.lines.map((l) => l.id)).toEqual(expect.arrayContaining(FEEL_LINES.map((l) => l.id)));
+    expect(JSON.stringify(feel)).toContain('"heldShare"');
+    expect(summary).toMatchObject({ heldTurns: 0, sittingOutTurns: 0 });
     expect(summary.commit).toMatch(/^[0-9a-f]{40}(\+dirty)?$/);
     expect(JSON.parse(readFileSync(join(out, "summary.json"), "utf8"))).toEqual(JSON.parse(JSON.stringify(summary)));
     expect(JSON.parse(readFileSync(join(out, "ruleset.json"), "utf8"))).toMatchObject({ id: "baseline", hash: summary.ruleset.hash, overrides: [] });

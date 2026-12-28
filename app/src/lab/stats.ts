@@ -99,6 +99,17 @@ export interface BatchStats {
   readonly bothActed: Proportion;
   readonly turnsPerRun: Spread;
   readonly commandsPerRun: Spread;
+  /**
+   * Turns that ended Held: no challenge met on a Stairwell that cannot be Fled
+   * (`rules.stairwellFlee`). A Held turn is counted as a Flee in every flee
+   * share and chain above, as the feel meter counts it: it is a turn the room
+   * won. This is how many of those there were, so the choice can be undone.
+   */
+  readonly heldTurns: number;
+  /** Resolved turns a Down character sat out (`rules.down: "outForFloor"`). Both players cannot act on one of these. */
+  readonly sittingOutTurns: number;
+  /** `bothActed` over the turns both characters were standing for. The same as `bothActed` under the rulebook's rules. */
+  readonly bothActedStanding: Proportion;
 }
 
 /** The turn-level shares again, over runs that reached GameOver only: one run stuck in a loop can hold most of a batch's turns. */
@@ -141,6 +152,8 @@ export function batchStats(runs: readonly LabRun[]): BatchStats {
   let afterClear = 0;
   let fleeAfterClear = 0;
   let both = 0;
+  let held = 0;
+  let sittingOut = 0;
 
   for (const run of runs) {
     let previous: "Clear" | "Flee" | "" = "";
@@ -149,7 +162,11 @@ export function batchStats(runs: readonly LabRun[]): BatchStats {
         previous = "";
         continue;
       }
-      const fled = row.result === "Flee";
+      // A Held turn is a turn the room won, as a Flee is.
+      const fled = row.result === "Flee" || row.result === "Held";
+      if (row.result === "Held") held += 1;
+      // `out` is missing on a results.jsonl row written before the field existed.
+      if ((row.out ?? []).length > 0) sittingOut += 1;
       resolved += 1;
       if (fled) flees += 1;
       const floor = byFloor.get(row.floor) ?? { turns: 0, flees: 0 };
@@ -164,7 +181,7 @@ export function batchStats(runs: readonly LabRun[]): BatchStats {
         afterClear += 1;
         if (fled) fleeAfterClear += 1;
       }
-      previous = row.result;
+      previous = fled ? "Flee" : "Clear";
     }
   }
 
@@ -191,6 +208,9 @@ export function batchStats(runs: readonly LabRun[]): BatchStats {
     bothActed: wilson(both, resolved),
     turnsPerRun: spread(runs.map((r) => r.turns)),
     commandsPerRun: spread(runs.map((r) => r.commands)),
+    heldTurns: held,
+    sittingOutTurns: sittingOut,
+    bothActedStanding: wilson(both, resolved - sittingOut),
   };
 }
 

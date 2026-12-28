@@ -25,7 +25,13 @@ describe("runOne", () => {
           turns: sim.turn,
           commands: sim.commandCount,
           ms: 0,
-          feel: null,
+        });
+        // The feel meter rides along: the run's own feel, stamped with which run it was.
+        expect(lab.feel).toMatchObject({
+          meta: { seed, policy: policy.name, stopped: sim.stopped },
+          outcome: sim.outcome,
+          floor: sim.floor,
+          commands: sim.commandCount,
         });
       }
     }
@@ -102,15 +108,20 @@ describe("a saved run", () => {
     expect(file.ruleset).toEqual({ id: "baseline", hash: "0123456789ab", options: {} });
   });
 
-  it("under any other rule set is refused by today's loaders, on its card list", () => {
-    expect(mismatchedField(labRunFile(trace, context("ffffffffffff")))).toBe("cards");
+  it("under any other rule set is refused by a reader with no rule set in hand: its card list is not this build's", () => {
+    const file = labRunFile(trace, context("ffffffffffff"));
+    expect(file.cards).toBe("ffffffffffff");
+    expect(mismatchedField(file)).toBe("ruleset");
+    // A reader that predates rule sets compares the two fields alone, and refuses it on the first.
+    expect(file.cards).not.toBe(CARD_LIST_ID);
   });
 
-  it("under a rule set that changes only rule options is refused too, on its rules", () => {
+  it("under a rule set that changes only rule options is refused too: its rules field carries the hash", () => {
     const base = context(CARD_LIST_ID);
     const file = labRunFile(trace, { ...base, ruleset: { ...base.ruleset, rules: { lastStand: true } } });
     expect(file.rules).toBe(`${RULES_VERSION}+0123456789ab`);
-    expect(mismatchedField(file)).toBe("rules");
+    expect(mismatchedField(file)).toBe("ruleset");
+    expect(file.rules).not.toBe(RULES_VERSION);
     expect(file.ruleset.options).toEqual({ lastStand: true });
   });
 });

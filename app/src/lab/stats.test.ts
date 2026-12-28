@@ -9,6 +9,7 @@ const turn = (floor: number, result: TurnRow["result"], red = 1, gray = 1): Turn
   room: "Room",
   kind: "room",
   result,
+  out: [],
   red: Array.from({ length: red }, () => "A"),
   gray: Array.from({ length: gray }, () => "B"),
   pool: [0, 0],
@@ -27,6 +28,35 @@ const run = (seed: number, outcome: LabRun["outcome"], floor: number, rows: read
   ms: 0,
   turnRows: rows,
   feel: null,
+});
+
+describe("Held turns and a Down character sitting out", () => {
+  const out = (row: TurnRow): TurnRow => ({ ...row, out: ["Gray"] });
+
+  it("counts a Held turn as a turn the room won, and says how many there were", () => {
+    const stats = batchStats([run(1, "Defeat", 1, [turn(1, "Clear"), turn(1, "Held"), turn(1, "Held"), turn(1, "Flee")])]);
+    expect(stats.heldTurns).toBe(2);
+    expect(stats.fleeShare).toMatchObject({ k: 3, n: 4 });
+    // Clear -> Held, then Held -> Held and Held -> Flee: the chain reads through a Held turn.
+    expect(stats.fleeAfterClear).toMatchObject({ k: 1, n: 1 });
+    expect(stats.fleeAfterFlee).toMatchObject({ k: 2, n: 2 });
+  });
+
+  it("reports both-acted again over the turns both were standing for", () => {
+    const stats = batchStats([
+      run(1, "Defeat", 1, [turn(1, "Clear"), turn(1, "Clear", 1, 0), out(turn(1, "Clear", 1, 0)), out(turn(1, "Flee", 1, 0))]),
+    ]);
+    expect(stats.sittingOutTurns).toBe(2);
+    expect(stats.bothActed).toMatchObject({ k: 1, n: 4 });
+    expect(stats.bothActedStanding).toMatchObject({ k: 1, n: 2 });
+  });
+
+  it("is the same as both-acted under the rulebook's rules", () => {
+    const stats = batchStats([run(1, "Defeat", 1, [turn(1, "Clear"), turn(1, "Flee", 1, 0)])]);
+    expect(stats.heldTurns).toBe(0);
+    expect(stats.sittingOutTurns).toBe(0);
+    expect(stats.bothActedStanding).toEqual(stats.bothActed);
+  });
 });
 
 describe("wilson", () => {

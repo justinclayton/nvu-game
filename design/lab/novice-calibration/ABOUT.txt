@@ -1,0 +1,14 @@
+Tools and results of the novice player's calibration against playtests 03 to 14.
+
+calib.ts     runs inside any commit's app/ (copy to app/src/cli/lab/): `replay <run.json>` folds a
+             recorded run through that commit's engine and records every turn with an oracle check;
+             `model <level> <from> <n> [maxTurns] [oracleRuns]` plays the novice on that commit's kit.
+sync.sh      copies app/src/sim/players/novice and calib.ts into one worktree per playtest commit.
+runcal.sh    plays every level on every kit. agg.mjs / kit.mjs / compare.mjs turn the output into tables.
+recorded.txt the recorded runs' statistics, per run and pooled.
+fit-v3.txt   recorded against model, per statistic and per kit (30 seeds from 10000 per kit and level).
+
+The scripts name scratch paths of the session that made them; change the paths at the top to rerun.
+Commits used: 03 f08099a, 04 c41427c, 05 401a30c (127 of 151 commands replay), 07 10fb53e (112 of 149),
+08 0be1dfd, 09 a0857ab, 10 b0840bf, 11 4cb67e8, 12 2a01755, 13 db0534f9, 14 a8859bb6.
+Playtests 15 to 20 were not read: they are held out for a check.

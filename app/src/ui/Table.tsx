@@ -27,6 +27,7 @@ import { OpenRun } from "./OpenRun";
 import { phaseName } from "./phase";
 import { PilePanel } from "./PilePanel";
 import { ReplayBar } from "./ReplayBar";
+import { RulebookButton } from "./Rulebook";
 import { useMediaQuery } from "./useMediaQuery";
 import { useMetrics } from "./useMetrics";
 import { useSession, useSessionState } from "./useSession";
@@ -257,6 +258,7 @@ export function Table({ onNewRun, onOpenRun, replay, simplified, lostRun }: Prop
           </div>
           <div className="table__actions">
             {menu ? null : settings}
+            {menu ? null : <RulebookButton />}
             <button
               type="button"
               className="button"
@@ -271,6 +273,7 @@ export function Table({ onNewRun, onOpenRun, replay, simplified, lostRun }: Prop
             </button>
             {menu ? (
               <HeaderMenu>
+                <RulebookButton />
                 {settings}
                 {newRun}
                 {kit}

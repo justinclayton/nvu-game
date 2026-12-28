@@ -575,7 +575,8 @@ body {
   --lift: -10px;
   --lean: 0deg;
 }
-.sprite.is-selected .sprite__pose {
+.sprite.is-selected .sprite__pose,
+.sprite.is-selected:hover .sprite__pose {
   --lift: -14px;
   --lean: 0deg;
 }

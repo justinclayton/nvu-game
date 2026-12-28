@@ -179,9 +179,8 @@ export function CardLayer({
 
   const canClick = (c: Character, card: Card): boolean => {
     if (state.pending || state.phase !== "Play" || state[c].down) return false;
-    const payingHere = payingFrom(c);
-    if (!payingHere) return playable[c].has(card.id);
-    return card.id !== payingHere.cardId; // mid-payment, any other card is a way to pay
+    /* Mid-payment, the card being played cancels it and any other is a way to pay. */
+    return payingFrom(c) !== null || playable[c].has(card.id);
   };
 
   return (
@@ -311,8 +310,9 @@ export function CardLayer({
               data-zone={p.zone}
               title={title}
               onClick={() => {
-                /* Touch: the first tap reads the card, the second one plays it. */
-                if (!floats && touch && item && !isInspected(inspected, item)) {
+                /* Touch: the first tap reads the card, the second one plays it. The card
+                 * being played has been read, so one tap on it cancels. */
+                if (!floats && touch && !selected && item && !isInspected(inspected, item)) {
                   onInspect(item);
                   return;
                 }

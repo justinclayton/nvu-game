@@ -1,0 +1,84 @@
+# The Flee chain, direction D, the alternative: d-chain's rule and a second
+# one, "A Room you Flee leaves the floor", with one factor fewer in the
+# thresholds (floors 2-4 all x0.9).
+#
+# WHY A SECOND RULE. With the hand thrown in after a Flee, what is left of the
+# chain is the room: a floor is seven cards, so a Fled room is back within two
+# turns, and by then the rooms the team could Clear are gone. With the hand
+# rule alone at this file's numbers (Roof Flee line at Exhaust 10), 39% of
+# turns after a Flee are spent in the very room just Fled, and 56% of those
+# are Flees again, against 23% in a room not yet Fled; P(Flee | Flee) is 40%
+# against 23% after a Clear. With a Fled Room out of the floor it is 34%
+# against 21%, and floor 4 no longer needs its own factor.
+#
+# WHAT IT COSTS. A Fled Room is a reward the team will not get, and the floor
+# gets shorter: runs are about 3 turns shorter. A Stairwell still goes to the
+# bottom, and Relentless still goes on top, so neither can be skipped.
+#
+# QUESTIONS FOR THE DESIGNER: A to E as in d-chain.yaml, and
+#
+#   F  Where does a Fled Room go? (a) bottom of the Floor deck, today;
+#      (b) out of the floor, as here. Alone, without the hand rule, (b) does
+#      little: P(Flee | Flee) 54% against 56%.
+
+id: d-chain-gone
+title: "When you Flee, discard your hand, and the Room leaves the floor; thresholds x0.9 on floors 2-4, x0.5 on floor 5, Roof x1/3"
+status: proposed
+base: { rules: R46, cards: C71 }
+provenance: >-
+  Machine proposal from the rule-set search, direction D (the Flee chain).
+  No rule option here is the designer's idea; the threshold factors are the
+  search's. Nothing here is ruled.
+
+rules:
+  fleeHand: discarded
+  fledRoom: removed
+  badStuffPoolEmpty: exhaust1
+
+cards:
+  - op: scale_thresholds
+    tier: 2
+    factor: 0.9
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "Floors 2-4 at x1.0 with the rest of this file: novice wins 49%, and Flees 34-52% of turns there; at x0.9, 71% and 22-33%."
+
+  - op: scale_thresholds
+    tier: 3
+    factor: 0.9
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "As floor 2: one factor for floors 2-4."
+
+  - op: scale_thresholds
+    tier: 4
+    factor: 0.9
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "As floor 2: one factor for floors 2-4."
+
+  - op: scale_thresholds
+    tier: 5
+    factor: 0.5
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "x0.6: novice wins 59%, 44% of floor 5 turns are Flees and P(Flee|Flee) is 45%; x0.5: 71%, 20% and 34%."
+
+  - op: scale_thresholds
+    tier: roof
+    factor: 0.33
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "The Supreme Commander 30/30 becomes 10/10. At 11/11 (x0.37) the novice wins 55%, not 71%."
+
+  - op: flee
+    card: The Supreme Commander
+    text: "Both players Exhaust 15."
+    set: proposed
+    source: machine proposal
+    why: "Exhaust 10: novice wins 82%; Exhaust 15: 71%. The chain numbers do not move with this line."

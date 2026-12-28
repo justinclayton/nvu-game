@@ -1,8 +1,8 @@
 /* The composition root. This is the one place that knows a browser is involved:
  * it asks infrastructure for a seed, builds a session out of the card content,
  * and hands it to the UI. It also has the browser keep the run as it is played,
- * and picks that run up when the page opens again. No layer imports across the
- * table here.
+ * and picks that run up when the page opens again, once the player has pressed
+ * their way in from the splash screen. No layer imports across the table here.
  */
 
 import { StrictMode } from "react";
@@ -17,6 +17,7 @@ import { readSimplified, writeSimplified } from "@infrastructure/settings";
 import { keptRunSlot, lostRunSlot } from "@infrastructure/storage";
 import { App } from "@ui/App";
 import { KIT_REVISION } from "@ui/kit";
+import { Splash, type LastRun } from "@ui/Splash";
 
 const container = document.getElementById("root");
 if (!container) throw new Error("index.html is missing #root");
@@ -118,6 +119,28 @@ function startWhereLeft(): void {
   startFresh();
 }
 
+/** Where the kept run has got to, or null if there is none to go back to. */
+function lastRun(): LastRun | null {
+  const text = keptRunSlot.read();
+  const picked = text === null ? null : pickUpRun(text, CARD_CONTENT);
+  if (!picked?.ok) return null;
+  const { floor, turn, phase } = picked.session.getState().state;
+  return { floor, turn, finished: phase === "GameOver" };
+}
+
+/**
+ * The screen the page opens on. It reads the kept run and changes nothing: the
+ * run is picked up, or set aside, when the player presses play, and by then it
+ * may have moved on in another tab.
+ */
+function showSplash(): void {
+  root.render(
+    <StrictMode>
+      <Splash lastRun={lastRun()} onPlay={startWhereLeft} onNewRun={startFresh} />
+    </StrictMode>,
+  );
+}
+
 /**
  * A run file (the `.json` export, or one the CLI or a bot wrote) opens as a
  * replay: the table at the seed, and a bar that steps through the recording.
@@ -161,7 +184,7 @@ function start(): void {
       return;
     }
   }
-  startWhereLeft();
+  showSplash();
 }
 
 start();

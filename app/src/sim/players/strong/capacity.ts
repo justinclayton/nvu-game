@@ -12,6 +12,11 @@
  * them (each copy's place in a sample is a hash of its name, its copy number
  * and the sample number), so two decks that differ by one card are compared on
  * nearly the same hands, and the difference is the card.
+ *
+ * Off in every named budget (`samples: 0`). Measured on development seeds
+ * 10000 to 10029, deciding rewards on these samples reached floor 5 less often
+ * than deciding them on the arithmetic (14 of 30 against 22 of 30), so it is
+ * kept as a knob to work on, not as the way the player plays.
  */
 
 import { execute } from "@domain/engine";
@@ -89,7 +94,6 @@ export class Capacity {
   constructor(
     private readonly worth: WorthTable,
     readonly samples: number,
-    private readonly handSize = 5,
   ) {}
 
   private pick(state: GameState, legal: readonly Command[]): Command | null {
@@ -142,6 +146,8 @@ export class Capacity {
   }
 
   private playOut(base: GameState, red: readonly Card[], gray: readonly Card[], sample: number): PoolSample {
+    const rules = (base as { readonly rules?: { readonly handSize?: number } }).rules;
+    const handSize = typeof rules?.handSize === "number" && rules.handSize > 0 ? rules.handSize : 5;
     let s: GameState = {
       ...base,
       phase: "Play",
@@ -153,8 +159,8 @@ export class Capacity {
       thisTurn: emptyTurnRecord(),
       outcome: null,
       seed: (sample * 7919 + 17) | 0,
-      Red: side(dealt(red, sample), this.handSize),
-      Gray: side(dealt(gray, sample), this.handSize),
+      Red: side(dealt(red, sample), handSize),
+      Gray: side(dealt(gray, sample), handSize),
     };
     try {
       for (let i = 0; i < 60 && s.phase === "Play"; i++) {

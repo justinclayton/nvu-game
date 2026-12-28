@@ -58,6 +58,12 @@ export interface Weights {
   /** A deck is stamina: below `deckTarget` cards, each card short costs `thin` times the shortfall. */
   readonly deckTarget: number;
   readonly thin: number;
+  /**
+   * Value of one stat point of the team's average turn, counted with what this
+   * floor's rooms are still expected to add. The gates alone stop rewarding a
+   * stronger deck once the next one looks safe; the Roof does not.
+   */
+  readonly power: number;
   /** A small pull toward getting on with it. */
   readonly turn: number;
   /** How much better than the average card the best cards of a hand play. */
@@ -78,14 +84,18 @@ export const DEFAULT_WEIGHTS: Weights = {
   scrap: 0.4,
   badStuff: 0.5,
   hand: 1.5,
-  dangerScale: 2.5,
+  dangerScale: 5,
   dangerWeight: 1.0,
   exhausted: 0.6,
-  deckTarget: 12,
-  thin: 1.5,
+  deckTarget: 16,
+  thin: 3,
+  power: 0,
   turn: 0.05,
   topShare: 0.5,
 };
+
+/** `urgency` at which a floor is given up as a stall. */
+export const RESIGN = 5;
 
 const CHARS: readonly Character[] = ["Red", "Gray"];
 /** How many upgrades ahead a deck is projected. */
@@ -119,6 +129,28 @@ interface DeckStats {
 
 const owned = (p: PlayerState): readonly Card[] => [...p.deck, ...p.hand, ...p.discard, ...p.exhaust];
 
+/**
+ * Every room still to be faced on this floor, wherever the rules in force keep
+ * it: the Floor deck, the Active Room, and a Stairwell set aside or held.
+ */
+function roomsHere(state: GameState): readonly Room[] {
+  const extra = state as { readonly stairwells?: readonly Room[]; readonly heldRoom?: Room | null };
+  const all = [
+    ...state.floorDeck,
+    ...(state.activeRoom ? [state.activeRoom] : []),
+    ...(extra.stairwells ?? []),
+    ...(extra.heldRoom ? [extra.heldRoom] : []),
+  ];
+  const seen = new Set<string>();
+  return all.filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)));
+}
+
+/** The hand a turn starts with, under the rules in force. */
+function handSizeOf(state: GameState): number {
+  const rules = (state as { readonly rules?: { readonly handSize?: number } }).rules;
+  return typeof rules?.handSize === "number" && rules.handSize > 0 ? rules.handSize : 5;
+}
+
 const sigmoid = (x: number): number => 1 / (1 + Math.exp(-x));
 
 const sortedNames = (cards: readonly Card[]): string =>
@@ -129,16 +161,21 @@ const sortedNames = (cards: readonly Card[]): string =>
 
 export class Model {
   private readonly deckCache = new Map<string, DeckStats>();
+  /**
+   * 0 normally. The player raises it when a floor has gone on far too long, and
+   * the model then cares less about stamina: a team that only ever Flees is
+   * not being careful, it is stuck.
+   */
+  urgency = 0;
 
   constructor(
     readonly worth: WorthTable,
     readonly weights: Weights = DEFAULT_WEIGHTS,
     /** Sample turns for the decisions that are worth them; null to go by arithmetic alone. */
     private readonly capacity: Capacity | null = null,
-    private readonly handSize = 5,
   ) {}
 
-  private power(worths: readonly CardWorth[]): Power {
+  private power(worths: readonly CardWorth[], handSize: number): Power {
     const live = worths.filter((w) => !w.dead);
     const deadSlots = worths.length - live.length;
     const directed = (stat: "oomph" | "scramble"): Pair => {
@@ -158,7 +195,7 @@ export class Model {
       const share = this.weights.topShare;
       // Dead cards sit in the hand and take a slot each without paying for anything.
       const blend = (f: (w: CardWorth) => number): number =>
-        this.handSize * ((1 - share) * per(ranked, deadSlots, f) + share * per(top, deadSlots / 2, f));
+        handSize * ((1 - share) * per(ranked, deadSlots, f) + share * per(top, deadSlots / 2, f));
       return { oomph: blend((w) => w.oomph), scramble: blend((w) => w.scramble) };
     };
     return { forOomph: directed("oomph"), forScramble: directed("scramble") };
@@ -168,13 +205,14 @@ export class Model {
     const p = state[c];
     const cards = owned(p);
     const pool = state.pools[c];
-    const key = `${sortedNames(cards)}|${sortedNames(pool)}`;
+    const handSize = handSizeOf(state);
+    const key = `${sortedNames(cards)}|${sortedNames(pool)}|${String(handSize)}`;
     const hit = this.deckCache.get(key);
     if (hit) return hit;
     const worths = cards.map((x) => this.worth.of(state, x));
     const live = worths.filter((w) => !w.dead);
     const rates = worths.map((w) => w.rate);
-    const levels: Power[] = [this.power(worths)];
+    const levels: Power[] = [this.power(worths, handSize)];
     const deck = [...worths].sort((a, b) => a.rate - b.rate);
     const picks = pool.map((x) => this.worth.of(state, x)).sort((a, b) => b.rate - a.rate);
     for (let k = 1; k <= LEVELS; k++) {
@@ -188,7 +226,7 @@ export class Model {
         deck.push(pick);
         deck.sort((a, b) => a.rate - b.rate);
       }
-      levels.push(this.power(deck));
+      levels.push(this.power(deck, handSize));
     }
     const stats: DeckStats = {
       levels,
@@ -265,7 +303,7 @@ export class Model {
     let red = 0;
     let gray = 0;
     for (const e of effects) {
-      let each = 0;
+      let each: number;
       switch (e.type) {
         case "LevelUp":
           each = 1;
@@ -317,9 +355,7 @@ export class Model {
     for (let floor = state.floor; floor <= TOP_FLOOR; floor++) {
       const here = floor === state.floor;
       const tier = tierOf(floor);
-      const rooms: readonly Room[] = here
-        ? [...state.floorDeck, ...(state.activeRoom ? [state.activeRoom] : [])]
-        : state.roomSupply.filter((r) => r.tier === tier);
+      const rooms: readonly Room[] = here ? roomsHere(state) : state.roomSupply.filter((r) => r.tier === tier);
       const red = this.at(redDeck, uRed);
       const gray = this.at(grayDeck, uGray);
       const share = here ? w.farmHere : w.farm;
@@ -350,6 +386,11 @@ export class Model {
       // The gate is tried with what the floor's rooms have added.
       const redThen = this.at(redDeck, uRed);
       const grayThen = this.at(grayDeck, uGray);
+      if (here) {
+        value +=
+          w.power *
+          (redThen.forOomph.oomph + grayThen.forOomph.oomph + redThen.forScramble.scramble + grayThen.forScramble.scramble);
+      }
       let gate = 0;
       let gateRed = 0;
       let gateGray = 0;
@@ -388,7 +429,7 @@ export class Model {
       const p = state[c];
       const d = this.deckStats(state, c);
       danger += Math.exp(-(p.deck.length + p.hand.length + p.discard.length) / w.dangerScale);
-      v -= w.exhausted * p.exhaust.length;
+      v -= (w.exhausted * p.exhaust.length) / (1 + this.urgency);
       const short = Math.max(0, w.deckTarget - d.size);
       v -= w.thin * short * short;
       for (const card of p.hand) {
@@ -396,14 +437,19 @@ export class Model {
         v += w.hand * (cw.dead ? cw.worth * 0.5 : cw.rate - d.meanRate);
       }
     }
-    v -= w.dangerWeight * Math.min(1, danger) * (Math.abs(v) + w.floor);
+    v -= (w.dangerWeight * Math.min(1, danger) * (Math.abs(v) + w.floor)) / (1 + this.urgency);
     v -= w.turn * state.turn;
+    // Far past patience the floor is a stall (a Flee that costs nothing, forever): ending the run beats one more lap.
+    if (this.urgency >= RESIGN) v -= 3e4;
     return v;
   }
 
   /** The arithmetic's reading of one deck, for tuning: stats per turn leaning each way. */
   powerOf(state: GameState, cards: readonly Card[]): Power {
-    return this.power(cards.map((x) => this.worth.of(state, x)));
+    return this.power(
+      cards.map((x) => this.worth.of(state, x)),
+      handSizeOf(state),
+    );
   }
 
   /** For the quick answers: a card's rate, and its owner's deck in two numbers. */

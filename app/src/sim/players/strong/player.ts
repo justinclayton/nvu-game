@@ -9,7 +9,9 @@
  * something hidden turns up different, the player searches again.
  */
 
+import { execute } from "@domain/engine";
 import type { Command, GameState } from "@domain/types";
+import { legalCommands } from "../../moves";
 import type { Policy } from "../../policy";
 import type { Rng } from "../../rng";
 import { determinize, visibleKey } from "./determinize";
@@ -27,14 +29,17 @@ export interface StrongBudget {
   readonly worlds: number;
   /** Determinizations averaged for every other decision. */
   readonly aheadWorlds: number;
-  /** Sample turns played to measure a pair of decks when a reward or a Scrap is on the table; 0 for none. */
+  /**
+   * Sample turns played to measure a pair of decks when a reward or a Scrap is
+   * on the table; 0 for none. Experimental: see capacity.ts for what it measured.
+   */
   readonly samples: number;
 }
 
 export const BUDGETS = {
   fast: { turn: 150, ahead: 60, worlds: 1, aheadWorlds: 1, samples: 0 },
-  default: { turn: 400, ahead: 150, worlds: 1, aheadWorlds: 2, samples: 6 },
-  best: { turn: 2500, ahead: 800, worlds: 3, aheadWorlds: 6, samples: 16 },
+  default: { turn: 400, ahead: 150, worlds: 1, aheadWorlds: 2, samples: 0 },
+  best: { turn: 2000, ahead: 600, worlds: 3, aheadWorlds: 6, samples: 0 },
 } as const satisfies Record<string, StrongBudget>;
 
 export type BudgetName = keyof typeof BUDGETS;
@@ -54,6 +59,9 @@ export interface Decision {
   readonly chosen: Command;
 }
 
+/** Turns on one floor before the player starts to worry less about stamina and more about getting out. */
+const PATIENCE = 30;
+
 const same = (a: Command, b: Command): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 export function createStrongPlayer(options: StrongOptions = {}): Policy {
@@ -67,6 +75,8 @@ export function createStrongPlayer(options: StrongOptions = {}): Policy {
   );
   const report = options.onDecision;
   let plan: readonly PlanStep[] = [];
+  let floorSeen = -1;
+  let floorSince = 0;
 
   /** The value of a position reached by a command outside the Play phase, looking through to the turn's end. */
   function ahead(state: GameState, budget: Budget, depth: number): number {
@@ -172,6 +182,13 @@ export function createStrongPlayer(options: StrongOptions = {}): Policy {
       if (!only) throw new Error("strong: asked to choose from an empty list");
       if (legal.length === 1) return [only, rng];
 
+      // How long this floor has gone on, from what the player itself has watched.
+      if (state.floor !== floorSeen || state.turn < floorSince) {
+        floorSeen = state.floor;
+        floorSince = state.turn;
+      }
+      model.urgency = Math.max(0, state.turn - floorSince - PATIENCE) / 10;
+
       const next = plan[0];
       if (next) {
         if (next.key === visibleKey(state)) {
@@ -206,6 +223,3 @@ function tryStep(state: GameState, command: Command, budget: Budget): GameState 
     return null;
   }
 }
-
-import { execute } from "@domain/engine";
-import { legalCommands } from "../../moves";

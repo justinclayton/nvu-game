@@ -118,7 +118,23 @@ export function visibleKey(s: GameState): string {
     ids(s.cleared),
     `${String(s.pools.Red.length)},${String(s.pools.Gray.length)},${String(s.pools.goodStuff.length)},${String(s.pools.badStuff.length)}`,
     JSON.stringify([s.pending, s.resolution, s.thisTurn, s.outcome]),
+    openFields(s),
   ].join("#");
+}
+
+/** Fields a rule switch has added to the state: all of them are on the table, face up. */
+const KNOWN = new Set([
+  "seed", "simplified", "floor", "turn", "phase", "floorDeck", "activeRoom", "cleared", "roomSupply", "Red", "Gray",
+  "playZone", "scrapyard", "pools", "pending", "unfinishedPlay", "resolution", "thisTurn", "outcome", "rules",
+]);
+
+function openFields(s: GameState): string {
+  const record = s as unknown as Record<string, unknown>;
+  let out = "";
+  for (const key of Object.keys(record).sort()) {
+    if (!KNOWN.has(key)) out += `${key}=${JSON.stringify(record[key])};`;
+  }
+  return out;
 }
 
 function searchPlayerKey(p: PlayerState): string {
@@ -144,5 +160,6 @@ export function searchKey(s: GameState): string {
     s.activeRoom?.id ?? "",
     `${String(s.pools.goodStuff.length)},${String(s.pools.badStuff.length)}`,
     JSON.stringify([s.pending, s.thisTurn]),
+    openFields(s),
   ].join("#");
 }

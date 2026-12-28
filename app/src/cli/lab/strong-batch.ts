@@ -2,7 +2,7 @@
  *
  *   node_modules/.bin/tsx --tsconfig tsconfig.json src/cli/lab/strong-batch.ts \
  *     --from 10000 --seeds 100 [--budget fast|default|best] [--knobs '{"turn":800}']
- *     [--weights '{"hand":2}'] [--quiet]
+ *     [--weights '{"hand":2}'] [--rules '{"stairwell":"chosen"}'] [--quiet]
  *
  * One core. Development seeds are 10000 to 19999.
  */
@@ -15,6 +15,7 @@ import {
   type StrongBudget,
   type Weights,
 } from "@sim/players/strong/index";
+import type { RuleOptions } from "@domain/rules";
 import { simulate } from "@sim/run";
 
 function flag(name: string): string | undefined {
@@ -26,6 +27,7 @@ const from = Number(flag("from") ?? "10000");
 const seeds = Number(flag("seeds") ?? "20");
 const budgetName = (flag("budget") ?? "default") as BudgetName;
 const quiet = process.argv.includes("--quiet");
+const rules = JSON.parse(flag("rules") ?? "{}") as Partial<RuleOptions>;
 const weights = JSON.parse(flag("weights") ?? "{}") as Partial<Weights>;
 if (!(budgetName in BUDGETS)) throw new Error(`unknown budget ${budgetName}`);
 // `--knobs '{"turn":800}'` overrides single numbers of the named budget.
@@ -43,7 +45,7 @@ for (let i = 0; i < seeds; i++) {
   const seed = from + i;
   const player = createStrongPlayer({ budget, weights });
   const started = performance.now();
-  const run = simulate(seed, player, CARD_CONTENT, { maxCommands: 20_000 });
+  const run = simulate(seed, player, CARD_CONTENT, { maxCommands: 20_000, rules });
   const ms = Math.round(performance.now() - started);
   if (run.outcome === "Victory") wins += 1;
   floors.set(run.floor, (floors.get(run.floor) ?? 0) + 1);

@@ -59,8 +59,11 @@ export function signatureOf(command: Command, names: ReadonlyMap<string, string>
       return `T|${n(command.cardId)}`;
     case "CHOOSE_ROOM":
       return `R|${command.roomId}`;
-    default:
-      return JSON.stringify(command);
+    default: {
+      // A command this player has never seen: one that enters a room is told apart by the room alone.
+      const open = command as { readonly type: string; readonly roomId?: unknown };
+      return typeof open.roomId === "string" ? `${open.type}|${open.roomId}` : JSON.stringify(command);
+    }
   }
 }
 

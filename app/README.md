@@ -23,7 +23,8 @@ Dependencies point inward, and `eslint.config.js` enforces the table.
 | `src/infrastructure` | adapters: seed source, storage                                          | domain, application                               |
 | `src/ui`             | React components and hooks                                              | domain, application, content                      |
 | `src/sim`            | move generation, the run loop; pure, no IO                              | domain, content, application                      |
-| `src/cli`            | the terminal: arguments, printing, files                                | domain, content, application, infrastructure, sim |
+| `src/lab`            | measures and experiments over runs (the feel meter); pure, as sim is    | domain, content, application, sim                 |
+| `src/cli`            | the terminal: arguments, printing, files                                | domain, content, application, infrastructure, sim, lab |
 
 The domain has no React, no `fetch`, no `Math.random` and no `Date.now`; its randomness is the
 seed carried in `GameState`. `src/sim` keeps the same promise: no IO, no clock, no `Math.random`.

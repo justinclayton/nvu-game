@@ -1,0 +1,85 @@
+# The archive's last stand (ticket 17, as amended), with the fewest number
+# changes that let the novice player win more often than not.
+#
+# The rule switches are the designer's own archived ruling, read against
+# today's rulebook; where the ruling leaves a gap, the reading taken here is a
+# lettered question in c-laststand.evidence.md, not a ruling. The numbers are
+# machine proposals. Evidence for every line: c-laststand.evidence.md.
+#
+# The change list, in plain words:
+#   1. Last stand: a character whose deck AND discard pile are both empty plays
+#      their hand at no cost. Clear the room and they survive: their side of
+#      the play zone shuffles back as a deck, less 2 cards Exhausted. Flee the
+#      room and they are Down (and, as today, the run is lost). An Exhaust
+#      they owe is paid from hand, as today.
+#   2. Bad Stuff owed from an empty pool is Exhaust 1 instead.
+#   3. Thresholds: floors 2-3 x0.8, floor 4 x0.7, floor 5 x0.5, Roof x0.4
+#      (rounded to nearest). Floor 1 is unchanged.
+#
+# Ticket 14's Down-for-the-floor is NOT in this file: it is the one difference
+# in c-laststand-out.yaml, and the evidence file says why it was left out.
+
+id: c-laststand
+title: "The archive's last stand, with thresholds scaled per floor"
+status: proposed
+base: { rules: R46, cards: C71 }
+provenance: >-
+  Rule switches: design/old/initial-design-archive/issues/17-last-stand.md
+  (the 2026-08-25 amendments, with ticket 07's exit cost), the designer's
+  ruling, written before the discard pile reshuffled and before the hand
+  carried over; the readings of its gaps are the lab's and are asked as
+  lettered questions. The Bad Stuff fix and every threshold factor are machine
+  proposals from the search on seeds 17000-17999.
+
+rules:
+  # Ticket 17, amended 2026-08-25. Gap: "deck is empty" read as deck and discard pile both empty (question A).
+  lastStand: deckAndDiscardEmpty
+  # Gap: an Exhaust owed in last stand is paid from hand as today's Exhaust X allows, not an instant Down (question B).
+  lastStandExhaust: asToday
+  # Gap: only the play zone shuffles back; today's hand is read as held (question C). The default, stated for the record.
+  lastStandReturns: playZone
+  # Ticket 07: "exiting a last stand costs 2 cards" (question D). The default, stated for the record.
+  lastStandExitCost: 2
+  # Machine proposal: a found defect, a Flee that only hands out Bad Stuff is free once the pool is empty (question G).
+  badStuffPoolEmpty: exhaust1
+
+cards:
+  - op: scale_thresholds
+    tier: 2
+    factor: 0.8
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "Floors 2-3 at x1.0: the novice wins 80 of 200; x0.9: 129; x0.8: 122; x0.7: 122. x0.8 rather than x0.9 because the Flee share on floors 2-3 falls from 41%/32% to 18%/10%."
+
+  - op: scale_thresholds
+    tier: 3
+    factor: 0.8
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "Same factor as floor 2, measured together with it; The Iron Sentinel becomes 8/8 or Oomph 14."
+
+  - op: scale_thresholds
+    tier: 4
+    factor: 0.7
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "Floor 4 at x1.0: the novice wins 70 of 200; x0.9: 116; x0.7: 122; x0.6: 136. At x0.7 floor 4 has a Flee share of 11%."
+
+  - op: scale_thresholds
+    tier: 5
+    factor: 0.5
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "Floor 5 is the wall: at x0.7 the novice wins 37 of 200; x0.6: 114; x0.5: 122; x0.4: 132. The second player dies on floor 5 at x0.6 (20 of 40 runs) and needs x0.5 (Comrade Black 13/8) to keep up with the novice."
+
+  - op: scale_thresholds
+    tier: roof
+    factor: 0.4
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "The Supreme Commander is the steepest number in the game: at 15/15 (x0.5) the novice wins 41 of 200; 14/14: 60; 12/12 (x0.4): 122; 11/11: 155; 10/10 (x0.33): 183."

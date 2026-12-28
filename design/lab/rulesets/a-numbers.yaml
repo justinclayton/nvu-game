@@ -1,0 +1,77 @@
+# Direction A of the rule-set search: printed numbers only.
+#
+# What the search found first (novice player, seeds 13000-13199, today's game):
+# from Floor 3 on, the two opening hands together make about Oomph 15 or
+# Scramble 10, about 21 across both stats, and that figure does not grow with
+# the floor. The cards ask for 8 on Floor 1 and 60 on the Roof. Runs die on
+# Floors 3 to 5 with the same unplayable hand held turn after turn.
+#
+# So the thresholds come down to what the decks make, by one factor per floor,
+# and nothing else printed changes: no Flee line, no starter, no reward card.
+# The evidence, the tipping-point curves and what this does NOT fix are in
+# a-numbers.evidence.md.
+
+id: a-numbers
+title: "Thresholds cut to what the decks make: Floor 2 x0.8, Floors 3-4 x0.7, Floor 5 x0.4, Roof 11 and 11"
+status: proposed
+base: { rules: R46, cards: C71 }
+provenance: >-
+  Every entry is a machine proposal from the rule-set search (direction A,
+  numbers only). Nobody has ruled on any of it. Floor 1 is untouched.
+
+rules:
+  badStuffPoolEmpty: exhaust1
+
+cards:
+  - op: scale_thresholds
+    tier: 2
+    factor: 0.8
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: >-
+      Floor 2 asks Scramble 8 to 12 of a Gray starter deck that makes 6 to 7;
+      58% of Floor 2 turns are Flees today, 20% at x0.8. At x0.9 it is 39%.
+
+  - op: scale_thresholds
+    tier: 3
+    factor: 0.7
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: >-
+      Hands make about 21 across both stats; Floor 3 asks 14 to 15 of one stat
+      or 10 and 10. Flee share 52% today, 7% at x0.7 (14% at x0.8).
+
+  - op: scale_thresholds
+    tier: 4
+    factor: 0.7
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: >-
+      Flee share 60% today, 13% at x0.7. At x0.8 the novice wins as often but
+      the second player loses 12 of 40 runs on this floor.
+
+  - op: scale_thresholds
+    tier: 5
+    factor: 0.4
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: >-
+      Floor 5 asks up to 41 across both stats, under Heavy, Draining, Toxic,
+      Dim and Lockstep; 88% Flees today. Flee share 61% at x0.6, 30% at x0.5,
+      13% at x0.45, 6% at x0.4. The second player still loses 21 runs of 200
+      on this floor at x0.4, and lost 6 of 20 at x0.45.
+
+  - op: scale_thresholds
+    tier: roof
+    factor: 0.35
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: >-
+      Oomph 30 and Scramble 30 becomes 11 and 11. The Roof alone sets the win
+      rate: novice wins 12% at 15 and 15, 41% at 13, 56% at 12, 73% at 11, 85%
+      at 10, 94% at 9.

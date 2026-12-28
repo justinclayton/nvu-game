@@ -121,19 +121,21 @@ function RulebookPage({ onClose }: { readonly onClose: () => void }) {
   );
 }
 
+/** Where the rulebook still owes a picture; it writes some of these as headings. */
+const OWED_PICTURE = /^placeholder for diagram/i;
+
 function Block({ block, id }: { readonly block: RulebookBlock; readonly id?: string | undefined }) {
   switch (block.type) {
     case "p":
       return (
-        <p>
+        <p className={OWED_PICTURE.test(block.text) ? "rulebook__placeholder" : undefined}>
           <Inline text={block.text} />
         </p>
       );
     case "hr":
       return <hr />;
     case "h": {
-      /* A picture the rulebook still owes, not a section. */
-      if (/^placeholder for diagram/i.test(block.text)) {
+      if (OWED_PICTURE.test(block.text)) {
         return <p className="rulebook__placeholder">{block.text}</p>;
       }
       /* One level down: the page's own title is the h2. */

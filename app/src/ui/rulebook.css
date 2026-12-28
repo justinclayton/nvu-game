@@ -93,6 +93,9 @@
   border-bottom: 2px solid var(--ink);
   font-size: 24px;
 }
+.rulebook__text > :first-child {
+  margin-top: 16px;
+}
 .rulebook__text h4 {
   margin: 24px 0 6px;
   font-size: 19px;

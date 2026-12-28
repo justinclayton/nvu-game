@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { cards, lab, labRoom, labStairwell } from "./__fixtures__/lab";
+import { cards, lab, labRoom, labStairwell } from "./__fixtures__/switches";
 import { must, play, player, standIn } from "./__fixtures__/rig";
 import { execute, validate } from "./engine";
 import { costOf, inLastStand } from "./queries";

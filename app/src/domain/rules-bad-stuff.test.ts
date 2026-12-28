@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import { CARD_CONTENT } from "../content";
-import { cards, hands, lab, labRoom } from "./__fixtures__/lab";
+import { cards, hands, lab, labRoom } from "./__fixtures__/switches";
 import { card, must, play, player, standIn } from "./__fixtures__/rig";
 import type { RoomEffect } from "./printed";
 import type { RuleOptions } from "./rules";

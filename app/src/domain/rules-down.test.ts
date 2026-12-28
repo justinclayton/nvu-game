@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { CARD_CONTENT } from "../content";
-import { cards, hands, lab, labRoom, labStairwell } from "./__fixtures__/lab";
+import { cards, hands, lab, labRoom, labStairwell } from "./__fixtures__/switches";
 import { keepFirstGoodStuff, levelUpThrough, must, play, player } from "./__fixtures__/rig";
 import { validate } from "./engine";
 import { playableCards } from "./queries";

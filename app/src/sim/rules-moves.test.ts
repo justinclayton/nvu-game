@@ -3,7 +3,7 @@
  * else, and the new question (a last stand's exit cost) like any other. */
 
 import { describe, expect, it } from "vitest";
-import { cards, hands, lab, labRoom, labStairwell } from "@domain/__fixtures__/lab";
+import { cards, hands, lab, labRoom, labStairwell } from "@domain/__fixtures__/switches";
 import { must, player } from "@domain/__fixtures__/rig";
 import { validate } from "@domain/engine";
 import type { RuleOptions } from "@domain/rules";

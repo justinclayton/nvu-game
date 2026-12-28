@@ -19,6 +19,7 @@
 import { useRef, type CSSProperties } from "react";
 
 import { plural } from "@domain/plural";
+import { inLastStand } from "@domain/queries";
 import type { Card, Character, GameState, Room } from "@domain/types";
 import { CardLayer, type Paying } from "./CardLayer";
 import { Inspector, useTouchInspect, type Inspected } from "./Inspector";
@@ -37,6 +38,8 @@ interface Props {
   readonly onPickCard: (character: Character, card: Card) => void;
   readonly onPickReward?: ((character: Character, card: Card) => void) | undefined;
   readonly onPickRoom?: ((room: Room) => void) | undefined;
+  /** Go to a set-aside Stairwell that is on offer. */
+  readonly onPickStairwell?: ((room: Room) => void) | undefined;
   readonly inspected: Inspected | null;
   readonly onInspect: (item: Inspected | null) => void;
   /** Debug mode: every pile is face up, and a stacked one can be opened for a full read. */
@@ -90,8 +93,29 @@ function Slot({ id, label, count, row, tone, onOpenPile }: SlotProps) {
   );
 }
 
-function statusOf(state: GameState, c: Character): string {
-  return state[c].down ? "Down" : "Standing";
+/**
+ * A character's state, as the label beside their name. Under the rulebook's
+ * rules it is Standing or Down. A rule set adds two (domain/rules.ts): last
+ * stand, while their deck has run out, and Down for the rest of the floor.
+ */
+export function statusOf(state: GameState, c: Character): { readonly label: string; readonly tone: string; readonly title: string } {
+  if (state[c].down) {
+    return state.rules.down === "outForFloor"
+      ? {
+          label: "Down · out for the floor",
+          tone: "down",
+          title: "Out for the rest of the floor: no draws, no plays, no costs, no outcomes. Ascending heals both characters.",
+        }
+      : { label: "Down", tone: "down", title: "Down: the run is lost." };
+  }
+  if (inLastStand(state, c)) {
+    return {
+      label: "Last stand",
+      tone: "last-stand",
+      title: "Out of deck: every card in this hand is played at no cost. If the team Flees, this character goes Down.",
+    };
+  }
+  return { label: "Standing", tone: "standing", title: "" };
 }
 
 function HandSlot({
@@ -113,7 +137,9 @@ function HandSlot({
     >
       <header className="slot__head">
         <h2 className="slot__title">{character}</h2>
-        <span className={`status status--${status.replace(" ", "-").toLowerCase()}`}>{status}</span>
+        <span className={`status status--${status.tone}`} title={status.title || undefined}>
+          {status.label}
+        </span>
         <span className="slot__label slot__label--inline">
           hand · {state[character].hand.length}
         </span>
@@ -140,6 +166,7 @@ export function Mat({
   onPickCard,
   onPickReward,
   onPickRoom,
+  onPickStairwell,
   inspected,
   onInspect,
   debug,
@@ -159,6 +186,15 @@ export function Mat({
   const openPile = debug ? onOpenPile : undefined;
   // Rooms revealed at Turn Start are lifted off the floor deck while the players choose.
   const revealedCount = state.pending?.kind === "ChooseRoom" ? state.pending.options.length : 0;
+
+  // The Stairwell slot: set aside until the team goes to it, or held because it could not be Fled.
+  const stairwellSlot = state.heldRoom
+    ? "Still facing"
+    : state.rules.stairwell === "chosen" || state.stairwells.length > 0
+      ? "Stairwell · set aside"
+      : state.rules.stairwellFlee === "forbidden"
+        ? "Stairwell · held"
+        : null;
 
   const vars: CSSProperties & Record<`--${string}`, string> = {
     "--cw": `${String(metrics.cardW)}px`,
@@ -190,6 +226,8 @@ export function Mat({
             />
             <Slot id="cleared" label="Cleared" count={state.cleared.length} onOpenPile={openPile} />
             <Slot id="room" label="Active room" />
+            {/* Only a rule set has this slot (domain/rules.ts): the rulebook's table is drawn as it always was. */}
+            {stairwellSlot ? <Slot id="stairwell" label={stairwellSlot} /> : null}
           </div>
           <RoomBrief state={state} />
         </div>
@@ -311,6 +349,7 @@ export function Mat({
         onPickCard={onPickCard}
         onPickReward={onPickReward}
         onPickRoom={onPickRoom}
+        onPickStairwell={onPickStairwell}
         inspected={inspected}
         onInspect={onInspect}
         debug={debug}

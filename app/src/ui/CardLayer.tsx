@@ -9,7 +9,7 @@
 
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
-import { costOf, handsShared, playableCards } from "@domain/queries";
+import { costOf, handsShared, playableCards, stairwellsOnOffer } from "@domain/queries";
 import type { Card, Character, GameState, Room } from "@domain/types";
 import { CardBack, CardFace, RoomFace, toneOf } from "./CardFace";
 import { CardView, RoomCardView } from "./CardView";
@@ -43,6 +43,8 @@ interface Props {
   readonly onPickReward?: ((character: Character, card: Card) => void) | undefined;
   /** Enter one of the rooms revealed at Turn Start. */
   readonly onPickRoom?: ((room: Room) => void) | undefined;
+  /** Go to a set-aside Stairwell while it is on offer (a rule set with `stairwell: chosen`). */
+  readonly onPickStairwell?: ((room: Room) => void) | undefined;
   /** What is zoomed now. On touch, the second tap on it is the one that acts. */
   readonly inspected: Inspected | null;
   readonly onInspect: (item: Inspected | null) => void;
@@ -128,11 +130,13 @@ export function CardLayer({
   onPickCard,
   onPickReward,
   onPickRoom,
+  onPickStairwell,
   inspected,
   onInspect,
   debug,
 }: Props) {
   const touch = useTouchInspect();
+  const stairwellsOffered = new Set(onPickStairwell ? stairwellsOnOffer(state).map((r) => r.id) : []);
   const placed = placements(state, debug ?? false);
 
   /* A card that just changed zone is lifted above everything while it travels,
@@ -198,8 +202,10 @@ export function CardLayer({
         const selected = p.kind === "card" && payingHere?.cardId === p.id;
         const chosen = p.kind === "card" && (payingHere?.chosen.includes(p.card.id) ?? false);
         const revealedRoom = p.kind === "room" && p.zone === "revealed" && onPickRoom !== undefined;
+        const offeredStairwell = p.kind === "room" && p.zone === "stairwell" && stairwellsOffered.has(p.room.id);
         const clickable =
           revealedRoom ||
+          offeredStairwell ||
           (p.kind === "card" &&
             ((hand !== null && canClick(hand, p.card)) ||
               (offer !== null && onPickReward !== undefined && canChooseOffer(state, offer))));
@@ -277,14 +283,15 @@ export function CardLayer({
               className={classes}
               style={style}
               data-zone={p.zone}
-              title={`Enter ${room.name}`}
+              title={offeredStairwell ? `Go to the Stairwell: ${room.name}` : `Enter ${room.name}`}
               onClick={() => {
                 /* Touch: the first tap reads the room, the second one enters it. */
                 if (!floats && touch && item && !isInspected(inspected, item)) {
                   onInspect(item);
                   return;
                 }
-                onPickRoom?.(room);
+                if (offeredStairwell) onPickStairwell?.(room);
+                else onPickRoom?.(room);
               }}
               {...hover}
             >

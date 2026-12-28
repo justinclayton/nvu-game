@@ -9,9 +9,11 @@ import { createRoot, type Root } from "react-dom/client";
 import { openRunFile } from "@application/replay";
 import { createSession } from "@application/session";
 import { CARD_CONTENT } from "@content/index";
+import { BASELINE_ID, hashForRuleset, rulesetById, rulesetFromHash, RULESETS, type BundledRuleset } from "@content/rulesets";
 import { freshSeed } from "@infrastructure/seed";
 import { readSimplified, writeSimplified } from "@infrastructure/settings";
 import { App } from "@ui/App";
+import type { RuleSetSetting } from "@ui/RuleSet";
 
 const container = document.getElementById("root");
 if (!container) throw new Error("index.html is missing #root");
@@ -19,8 +21,49 @@ const root: Root = createRoot(container);
 
 const simplifiedSetting = () => ({ initial: readSimplified(), onChange: writeSimplified });
 
+/* The rule set the table is under: a proposal bundled at build time
+ * (design/lab/rulesets), or null for the rulebook and the card list alone.
+ * The address names it as `#ruleset-<id>`, so a link opens the table under a
+ * rule set and the lab page can embed one per frame. */
+let ruleset: BundledRuleset | null = null;
+/** A `#ruleset-<id>` the address asked for that this build does not have. */
+let unknownRuleset: string | null = null;
+
+const HASH_ID = /^#ruleset-(.*)$/;
+
+/** Read the address: the rule set it names, or none; an id this table does not have is kept to say so. */
+function readHash(): void {
+  const named = rulesetFromHash(window.location.hash);
+  ruleset = named && named.id !== BASELINE_ID ? named : null;
+  const asked = HASH_ID.exec(window.location.hash)?.[1];
+  unknownRuleset = named === null && asked !== undefined ? decodeURIComponent(asked) : null;
+}
+
+/** Make the address name the rule set in play, without adding a step to the browser's history. */
+function writeHash(): void {
+  const want = ruleset ? hashForRuleset(ruleset.id) : "";
+  if (window.location.hash === want || (want === "" && !HASH_ID.test(window.location.hash))) return;
+  window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${want}`);
+}
+
+const rulesetSetting = (): RuleSetSetting => ({
+  current: ruleset ?? rulesetById(BASELINE_ID) ?? null,
+  all: RULESETS,
+  unknown: unknownRuleset,
+  onChange: (id) => {
+    const picked = rulesetById(id) ?? null;
+    ruleset = picked && picked.id !== BASELINE_ID ? picked : null;
+    unknownRuleset = null;
+    writeHash();
+    startFresh();
+  },
+});
+
 function startFresh(): void {
-  const session = createSession(freshSeed(), CARD_CONTENT, { simplified: readSimplified() });
+  const session = createSession(freshSeed(), ruleset?.content ?? CARD_CONTENT, {
+    simplified: readSimplified(),
+    ...(ruleset ? { rules: ruleset.rules } : {}),
+  });
   root.render(
     <StrictMode>
       <App
@@ -28,6 +71,7 @@ function startFresh(): void {
         onNewRun={startFresh}
         onOpenRun={startReplay}
         simplified={simplifiedSetting()}
+        ruleset={rulesetSetting()}
       />
     </StrictMode>,
   );
@@ -36,12 +80,17 @@ function startFresh(): void {
 /**
  * A run file (the `.json` export, or one the CLI or a bot wrote) opens as a
  * replay: the table at the seed, and a bar that steps through the recording.
- * A file that cannot be replayed leaves the table as it is, and the reason
- * comes back for the table to show.
+ * A run recorded under a bundled rule set selects that rule set and replays
+ * under it. A file that cannot be replayed leaves the table as it is, and the
+ * reason comes back for the table to show.
  */
 function startReplay(text: string): string | null {
-  const opened = openRunFile(text, CARD_CONTENT);
+  const opened = openRunFile(text, CARD_CONTENT, rulesetById);
   if (!opened.ok) return opened.reason;
+  const recorded = opened.rulesetId === null ? null : (rulesetById(opened.rulesetId) ?? null);
+  ruleset = recorded && recorded.id !== BASELINE_ID ? recorded : null;
+  unknownRuleset = null;
+  writeHash();
   root.render(
     <StrictMode>
       <App
@@ -50,6 +99,7 @@ function startReplay(text: string): string | null {
         onOpenRun={startReplay}
         replay={opened.replay}
         simplified={simplifiedSetting()}
+        ruleset={rulesetSetting()}
       />
     </StrictMode>,
   );
@@ -85,7 +135,14 @@ function start(): void {
       return;
     }
   }
+  readHash();
   startFresh();
+  // A link to another rule set, followed in the same tab, starts a run under it.
+  window.addEventListener("hashchange", () => {
+    const before = ruleset;
+    readHash();
+    if (ruleset !== before || unknownRuleset !== null) startFresh();
+  });
 }
 
 start();

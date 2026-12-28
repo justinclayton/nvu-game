@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { createSession } from "@application/session";
+import { createSession, createSessionFrom } from "@application/session";
 import { CARD_CONTENT } from "@content/index";
 import type { DomainEvent } from "@domain/types";
 import { buildFixture } from "@domain/__fixtures__/scenarios";
+import { cards, hands, lab, labRoom, labStairwell } from "@domain/__fixtures__/switches";
 import { FULL } from "./metrics";
 import { floatPlace, moveDelays, pileOf, placements } from "./placements";
 
@@ -181,5 +182,51 @@ describe("floating card pickers", () => {
     };
     expect(zonesOf("good-stuff-spread")).toEqual(new Set(["red-offer", "gray-waiting"]));
     expect(zonesOf("good-stuff-second")).toEqual(new Set(["gray-offer"]));
+  });
+});
+
+describe("a rule set's Stairwell slot", () => {
+  it("is empty under the rulebook's rules", () => {
+    const { state } = createSession(7, CARD_CONTENT).getState();
+    expect(placements(state).filter((p) => p.zone === "stairwell")).toEqual([]);
+  });
+
+  it("holds the set-aside Stairwell face up, and not in the Floor deck", () => {
+    const { state } = createSession(7, CARD_CONTENT, { rules: { stairwell: "chosen" } }).getState();
+    const [aside] = state.stairwells;
+    if (!aside) throw new Error("no Stairwell was set aside");
+    const placed = placements(state);
+    expect(placed.filter((p) => p.zone === "stairwell")).toMatchObject([{ kind: "room", id: aside.id, faceUp: true }]);
+    expect(placed.filter((p) => p.zone === "floor").some((p) => p.id === aside.id)).toBe(false);
+    expect(new Set(placed.map((p) => p.id)).size).toBe(placed.length);
+  });
+
+  it("moves it to the Active Room when the team goes to it, and back when it is Fled", () => {
+    const aside = labStairwell();
+    const session = createSessionFrom(
+      lab({ stairwell: "chosen" }, { phase: "Turn Start", floorDeck: [labRoom()], stairwells: [aside], ...hands({ deck: cards(10) }) }),
+    );
+    session.getState().dispatch({ type: "GO_TO_STAIRWELL", roomId: aside.id, bottom: [] });
+    const zoneOf = () => placements(session.getState().state).find((p) => p.id === aside.id)?.zone;
+    expect(zoneOf()).toBe("room");
+    session.getState().dispatch({ type: "END_PLAY" });
+    expect(session.getState().state.phase).toBe("Turn Start");
+    expect(zoneOf()).toBe("stairwell");
+  });
+
+  it("holds a Stairwell that could not be Fled, face up, until it is faced again", () => {
+    const session = createSession(7, CARD_CONTENT, {
+      rules: { stairwell: "chosen", stairwellFlee: "forbidden", stairwellStand: "stay" },
+    });
+    const [aside] = session.getState().state.stairwells;
+    if (!aside) throw new Error("no Stairwell was set aside");
+    session.getState().dispatch({ type: "GO_TO_STAIRWELL", roomId: aside.id, bottom: [] });
+    session.getState().dispatch({ type: "END_PLAY" });
+    const { state } = session.getState();
+    expect(state.heldRoom?.id).toBe(aside.id);
+    const held = placements(state).filter((p) => p.id === aside.id);
+    expect(held).toMatchObject([{ zone: "stairwell", faceUp: true }]);
+    session.getState().dispatch({ type: "FLIP_ROOM" });
+    expect(placements(session.getState().state).find((p) => p.id === aside.id)?.zone).toBe("room");
   });
 });

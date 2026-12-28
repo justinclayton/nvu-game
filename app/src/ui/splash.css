@@ -1,0 +1,117 @@
+/* The title screen. It is printed like the mat: cream stencil on slate-teal,
+ * with the colours and typefaces table.css sets on :root. */
+
+.splash {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: clamp(20px, 6vh, 56px);
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 50% 35%, rgba(255, 255, 255, 0.1), transparent 60%),
+    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.05) 0 2px, transparent 2px 4px),
+    linear-gradient(180deg, var(--felt), var(--felt-deep));
+}
+
+/* The name, as large as the screen lets it be: three lines on an upright
+ * screen, one on a wide one. */
+.splash__title {
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  gap: 0.09em;
+  margin: 0;
+  font: 400 min(27vw, 20vh, 230px) / 0.86 var(--stencil);
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow:
+    0 0.02em 0 var(--stock-edge),
+    0 0.04em 0 #8f8772,
+    0 0.1em 0.16em rgba(0, 0, 0, 0.55);
+}
+.splash__vs {
+  display: flex;
+  align-items: center;
+  justify-self: stretch;
+  gap: 0.5em;
+  color: var(--woah);
+  font-size: 0.34em;
+  line-height: 1;
+  text-shadow: 0 0.08em 0.2em rgba(0, 0, 0, 0.55);
+}
+.splash__vs::before,
+.splash__vs::after {
+  content: "";
+  flex: 1;
+  height: 0.12em;
+  background: currentColor;
+}
+
+/* ------------------------------------------------------------- the menu */
+
+.splash__menu {
+  display: grid;
+  gap: 12px;
+  width: 240px;
+}
+.splash__menu .button {
+  min-height: 48px;
+  padding: 12px 18px;
+  font-size: 18px;
+}
+/* It belongs to the menu, so it sits closer to it than the name does. */
+.splash__last-run {
+  margin: -3vh 0 0;
+  color: var(--print);
+}
+
+@media (min-aspect-ratio: 1/1) {
+  .splash__title {
+    grid-auto-flow: column;
+    gap: 0.2em;
+    font-size: min(15.5vw, 38vh, 230px);
+  }
+  .splash__vs::before,
+  .splash__vs::after {
+    content: none;
+  }
+}
+/* A phone held sideways: no height for the menu's buttons one over the other. */
+@media (min-width: 560px) and (max-height: 500px) {
+  .splash__menu {
+    display: flex;
+    width: auto;
+  }
+}
+
+/* North comes down, Up comes up, and they meet. */
+@media (prefers-reduced-motion: no-preference) {
+  .splash__north,
+  .splash__up {
+    animation: splash-meet 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  .splash__north {
+    --from: -0.6em;
+  }
+  .splash__up {
+    --from: 0.6em;
+  }
+  .splash__vs {
+    animation: splash-appear 0.3s 0.45s ease-out backwards;
+  }
+}
+@keyframes splash-meet {
+  from {
+    opacity: 0;
+    translate: 0 var(--from);
+  }
+}
+@keyframes splash-appear {
+  from {
+    opacity: 0;
+  }
+}

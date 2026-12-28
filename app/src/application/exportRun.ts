@@ -228,6 +228,10 @@ export function turnRows(
       case "ROOM_FLED":
         current.row.outcome = "Fled";
         break;
+      case "FLEE_FORBIDDEN":
+        // A Stairwell that could not be Fled (rules.stairwellFlee): neither Cleared nor Fled.
+        current.row.outcome = "Held";
+        break;
       case "WENT_DOWN":
         current.row.went_down = current.row.went_down
           ? `${current.row.went_down}+${event.character}`

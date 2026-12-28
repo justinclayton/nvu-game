@@ -197,6 +197,8 @@ export function rig(over: Partial<GameState> = {}): GameState {
     activeRoom: null,
     cleared: [],
     roomSupply: [],
+    stairwells: [],
+    heldRoom: null,
     Red: player(),
     Gray: player(),
     playZone: [],

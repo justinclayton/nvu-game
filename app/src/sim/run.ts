@@ -19,6 +19,8 @@ export interface RunOptions {
   readonly maxCommands?: number;
   /** The rule options to change for this run, laid over `DEFAULT_RULES`; none is rulebook R46. */
   readonly rules?: Partial<RuleOptions>;
+  /** The simplified playthrough option (domain/setup.ts); on unless turned off, as in a new game. */
+  readonly simplified?: boolean;
   /**
    * Called after each command the engine accepts, with the state right
    * before it and the state and events it produced. A report builds its
@@ -66,7 +68,10 @@ export function simulate(
   options: RunOptions = {},
 ): RunResult {
   const maxCommands = options.maxCommands ?? DEFAULT_MAX_COMMANDS;
-  const [initial] = createInitialState(seed, content, options.rules ? { rules: options.rules } : {});
+  const [initial] = createInitialState(seed, content, {
+    ...(options.rules ? { rules: options.rules } : {}),
+    ...(options.simplified === undefined ? {} : { simplified: options.simplified }),
+  });
 
   let state = initial;
   let rng = policySeed(seed);

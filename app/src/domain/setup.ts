@@ -100,13 +100,19 @@ export function buildFloor(state: GameState, events: DomainEvent[]): GameState {
     return { ...state, phase: "GameOver", outcome: "Aborted" };
   }
 
-  const [floorDeck, seed] = shuffle(forFloor, state.seed);
-  const taken = new Set(floorDeck.map((r) => r.id));
+  // Issue #344, `rules.stairwell: "chosen"`: the Stairwell is set aside, face up, and only the Rooms are shuffled.
+  const chosen = state.rules.stairwell === "chosen";
+  const stairwells = chosen ? forFloor.filter((r) => r.kind === "stairwell") : [];
+  const [floorDeck, seed] = shuffle(chosen ? forFloor.filter((r) => r.kind !== "stairwell") : forFloor, state.seed);
+  const taken = new Set(forFloor.map((r) => r.id));
   events.push({ type: "FLOOR_BUILT", floor: state.floor, rooms: floorDeck.length });
+  if (stairwells.length > 0) events.push({ type: "STAIRWELL_SET_ASIDE", rooms: stairwells });
   return {
     ...state,
     seed,
     floorDeck,
+    stairwells,
+    heldRoom: null,
     roomSupply: state.roomSupply.filter((r) => !taken.has(r.id)),
     activeRoom: null,
   };
@@ -118,11 +124,18 @@ export function buildFloor(state: GameState, events: DomainEvent[]): GameState {
  * Stairwell included, stay on the Rooms pile for the rest of the run.
  */
 export function returnRoomsToSupply(state: GameState): GameState {
-  const used = [...state.floorDeck, ...(state.activeRoom ? [state.activeRoom] : [])];
+  const used = [
+    ...state.floorDeck,
+    ...(state.activeRoom ? [state.activeRoom] : []),
+    ...state.stairwells,
+    ...(state.heldRoom ? [state.heldRoom] : []),
+  ];
   return {
     ...state,
     roomSupply: [...state.roomSupply, ...used],
     floorDeck: [],
+    stairwells: [],
+    heldRoom: null,
     activeRoom: null,
   };
 }
@@ -204,6 +217,8 @@ export function createInitialState(
     activeRoom: null,
     cleared: [],
     roomSupply: content.rooms.flatMap(roomCopiesOf),
+    stairwells: [],
+    heldRoom: null,
     Red: freshPlayer(redDeck),
     Gray: freshPlayer(grayDeck),
     playZone: [],

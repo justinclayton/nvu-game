@@ -91,7 +91,10 @@ export interface PlayerState {
   readonly discard: readonly Card[];
   /** Face up. Cards Exhausted off the top of the deck. Permanent: nothing returns from here (rulebook, Setup; Keywords: Exhaust). */
   readonly exhaust: readonly Card[];
-  /** One character going Down ends the run (rulebook, Going Down; Winning and losing). */
+  /**
+   * One character going Down ends the run (rulebook, Going Down; Winning and losing).
+   * Under `rules.down: "outForFloor"` a Down character is out until the team ascends.
+   */
   readonly down: boolean;
   /** Reset at Flip. How many cards this character has drawn this turn, for a card's own draw cap. */
   readonly drewThisTurn: number;
@@ -166,6 +169,11 @@ export interface TurnRecord {
   readonly playStartQueue: readonly CardId[];
   /** Held cards whose Cleanup line has already resolved this turn. */
   readonly cleanupDone: readonly CardId[];
+  /**
+   * `rules.stairwell: "chosen"`: the set-aside Stairwell the team is going to
+   * this turn instead of revealing rooms. Unset on every other turn.
+   */
+  readonly stairwellBound?: RoomId;
 }
 
 /** One printed Exhaust line still to be carried out. */
@@ -180,6 +188,11 @@ export interface OwedExhaust {
    * only once both are empty. False for a bare `Exhaust X`.
    */
   readonly fromDeck: boolean;
+  /**
+   * Owed by a verb rather than by `printedExhaust`, so whether a held card
+   * stops it is checked when it is carried out (`rules.badStuffPoolEmpty`).
+   */
+  readonly preventable?: true;
 }
 
 /* ------------------------------------------------------------ the phases */
@@ -313,6 +326,8 @@ export type Pending =
       readonly levelUp?: LevelUpTail;
       /** The team ordering held effects that fire together: the card chosen resolves next. */
       readonly heldOrder?: { readonly moment: HeldMoment };
+      /** `rules.lastStand`: the cards chosen are this character's exit cost, Exhausted; the rest shuffle back. */
+      readonly lastStandExit?: { readonly character: Character };
     }
   | {
       /**
@@ -357,6 +372,12 @@ export type Pending =
       readonly options: readonly Room[];
       /** Whether the answer names the order the other rooms go to the bottom; when false its `bottom` is empty. */
       readonly ordersRest: boolean;
+      /**
+       * `rules.stairwell: "chosen"` with `stairwellChoice: "afterReveal"`: the
+       * set-aside Stairwells the team may go to instead, answered with
+       * `GO_TO_STAIRWELL`. Absent when there is none on offer.
+       */
+      readonly stairwells?: readonly Room[];
       readonly source: null;
     }
   | {
@@ -414,8 +435,16 @@ export interface Resolution {
   readonly effects: readonly RoomEffect[];
   /** Met thresholds whose effects have not started resolving; the team picks the order. */
   readonly waiting: readonly Threshold[];
-  /** How the room ended. */
-  readonly roomEnded: "Cleared" | "Fled";
+  /**
+   * How the room ended. `Held` is a Stairwell that could not be Fled
+   * (`rules.stairwellFlee: "forbidden"`): it stays the Active Room.
+   */
+  readonly roomEnded: "Cleared" | "Fled" | "Held";
+  /**
+   * `rules.lastStand`: the characters who were in last stand when the room
+   * was Cleared and have not yet paid their exit cost at Cleanup.
+   */
+  readonly lastStand?: readonly Character[];
   /** The room that ended, so Cleanup can put a Fled one on the bottom of the Floor deck. */
   readonly room: Room;
   /** A met challenge said `Ascend`: Cleanup runs, then the Ascending steps (rulebook, Outcome). */
@@ -453,6 +482,16 @@ export interface GameState {
   readonly cleared: readonly Room[];
   /** Every printed room copy not currently built into a floor (Setup). */
   readonly roomSupply: readonly Room[];
+  /**
+   * `rules.stairwell: "chosen"`: this floor's Stairwells, set aside face up
+   * until the team goes to one. Empty under the rulebook's own rules.
+   */
+  readonly stairwells: readonly Room[];
+  /**
+   * `rules.stairwellFlee: "forbidden"`: the Stairwell the team faced and did
+   * not beat. The next turn is fought against it; no rooms are revealed.
+   */
+  readonly heldRoom: Room | null;
 
   readonly Red: PlayerState;
   readonly Gray: PlayerState;
@@ -473,6 +512,14 @@ export interface GameState {
 
 export type Command =
   | { readonly type: "FLIP_ROOM" }
+  /**
+   * `rules.stairwell: "chosen"`: go to the set-aside Stairwell `roomId`. With
+   * nothing pending it starts the turn in place of `FLIP_ROOM`, and `bottom`
+   * is empty. As an answer to a `ChooseRoom` that offers Stairwells, every
+   * revealed room goes to the bottom, in the order `bottom` names when the
+   * pending `ordersRest`.
+   */
+  | { readonly type: "GO_TO_STAIRWELL"; readonly roomId: RoomId; readonly bottom: readonly RoomId[] }
   /** Enter `roomId`; `bottom` is every other revealed room, in the order they go under the floor deck. */
   | { readonly type: "CHOOSE_ROOM"; readonly roomId: RoomId; readonly bottom: readonly RoomId[] }
   /** Answers a `ChooseExhaust`: a card from hand or the discard pile, or null for the top of the deck. */
@@ -523,6 +570,27 @@ type DomainEventBody =
   | { readonly type: "PHASE_STARTED"; readonly phase: LoggedPhase }
   | { readonly type: "PHASE_ENDED"; readonly phase: LoggedPhase }
   | { readonly type: "FLOOR_BUILT"; readonly floor: number; readonly rooms: number }
+  /** `rules.stairwell: "chosen"`: the floor's Stairwells were set aside instead of shuffled in. */
+  | { readonly type: "STAIRWELL_SET_ASIDE"; readonly rooms: readonly Room[] }
+  /** `rules.stairwell: "chosen"`: a Fled Stairwell went back to where it was set aside. */
+  | { readonly type: "FLED_TO_SET_ASIDE"; readonly room: Room }
+  /** `rules.stairwellFlee: "forbidden"`: no challenge was met on a Stairwell that cannot be Fled. */
+  | { readonly type: "FLEE_FORBIDDEN"; readonly room: Room }
+  /** `rules.stairwellFlee: "forbidden"`: the Stairwell stays the Active Room for the next turn. */
+  | { readonly type: "ROOM_HELD"; readonly room: Room }
+  /** `rules.lastStand`: this character's deck ran out; their cards are free while it lasts. */
+  | { readonly type: "LAST_STAND_BEGAN"; readonly character: Character }
+  /** `rules.lastStand`: this character is no longer in last stand (cards came back, or they are Down). */
+  | { readonly type: "LAST_STAND_ENDED"; readonly character: Character }
+  /** `rules.lastStand`: the room was Cleared; `exhausted` is the exit cost and `returned` shuffled back into the deck. */
+  | {
+      readonly type: "LAST_STAND_SURVIVED";
+      readonly character: Character;
+      readonly exhausted: readonly Card[];
+      readonly returned: readonly Card[];
+    }
+  /** `rules.badStuffPoolEmpty`: the Bad Stuff in the Scrapyard was shuffled into a new pool. */
+  | { readonly type: "BAD_STUFF_RESHUFFLED"; readonly cards: number }
   | { readonly type: "ROOMS_REVEALED"; readonly rooms: readonly Room[] }
   | { readonly type: "ROOM_FLIPPED"; readonly room: Room }
   | { readonly type: "ROOMS_TO_BOTTOM"; readonly rooms: readonly Room[] }
@@ -607,12 +675,20 @@ type DomainEventBody =
       readonly type: "STUFF_POOL_EMPTY";
       readonly character: Character;
       readonly pool: "good_stuff" | "bad_stuff";
+      /** `rules.badStuffPoolEmpty`: how many cards the character Exhausts instead. Absent under the rulebook's rule. */
+      readonly exhausts?: number;
     }
   | { readonly type: "ROOM_CLEARED"; readonly room: Room }
   | { readonly type: "ROOM_FLED"; readonly room: Room }
   | { readonly type: "FLED_TO_BOTTOM"; readonly room: Room }
   | { readonly type: "FLED_TO_TOP"; readonly room: Room }
-  | { readonly type: "WENT_DOWN"; readonly character: Character; readonly cause: string }
+  | {
+      readonly type: "WENT_DOWN";
+      readonly character: Character;
+      readonly cause: string;
+      /** `rules.down: "outForFloor"`: the character is out until the team ascends, and the run goes on. Absent when going Down ends the run. */
+      readonly out?: true;
+    }
   | { readonly type: "REWARD_REVEALED"; readonly character: Character; readonly cards: readonly Card[] }
   | {
       readonly type: "GOOD_STUFF_REVEALED";

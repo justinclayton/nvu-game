@@ -1,7 +1,7 @@
 {
- "updated": "28 December 2026, 19:30 UTC",
- "headline": "Two players and the feel meter are built. The rule-set search has started.",
- "lede": "On today's rules the novice player wins 0 of 200 runs at every skill level and the independent second player wins 0 of 100. Four searches now look for the smallest changes that bring novice-level play over one half: numbers only, the chosen Stairwell (#344), Last Stand with Down (archive), and the Flee chain. No rule set is proposed yet.",
+ "updated": "28 December 2026, 20:30 UTC",
+ "headline": "Two first rule sets bring novice play over one half. Neither one stops the Flee chain yet.",
+ "lede": "On today's rules the novice player, the second player and the strong player's first version all win 0 runs. The chosen-Stairwell search (#344) gives two proposed rule sets where the novice wins 69% and 64% of 400 runs. Both rule sets need large threshold cuts on floors 4 and 5 and on the Roof. Both fail the Flee target: a Flee still follows a Flee much more often than it follows a Clear. Three more searches are running, and none of these numbers is confirmed on held-out seeds yet.",
  "needs": [
   {
    "title": "Where does a real new pair sit?",
@@ -21,7 +21,7 @@
  ],
  "table": {
   "src": "table/index.html",
-  "note": "The web table, built from the lab branch. Pick a rule set below, or use the Rule set box in the table's header. A PROPOSED strip in the table lists what differs from R46. Today it carries today's rules and the #361 Good Stuff draft; each searched rule set is added when it exists.",
+  "note": "The web table, built from the lab branch. Pick a rule set below, or use the Rule set box in the table's header. A PROPOSED strip in the table lists what differs from R46. To watch a recorded run, download a replay file from a rule set's card and open the file with Open run in the table.",
   "sets": [
    {
     "label": "Today's rules",
@@ -30,10 +30,244 @@
    {
     "label": "#361 Good Stuff draft",
     "src": "table/index.html#ruleset-gs361"
+   },
+   {
+    "label": "B1: chosen Stairwell",
+    "src": "table/index.html#ruleset-b-stairwell"
+   },
+   {
+    "label": "B2: Stairwell, no Flee",
+    "src": "table/index.html#ruleset-b-stairwell-noflee"
    }
   ]
  },
- "rulesets": [],
+ "rulesets": [
+  {
+   "letter": "B1",
+   "title": "#344: the team chooses when to go to the Stairwell. A Flee is allowed.",
+   "summary": "The Stairwell is set aside. After 2 rooms of the floor are Cleared, the team may go to the Stairwell instead of revealing rooms. The novice wins 69% of 400 held-back development seeds. The rule set fails two targets: a Flee still follows a Flee far more often than it follows a Clear, and the second player wins only 53%.",
+   "changes": [
+    "Stairwell set aside; the team goes instead of revealing rooms, once 2 rooms are Cleared (your idea in #344; the timing and the 2-room gate are machine proposals).",
+    "Bad Stuff owed from an empty pool becomes Exhaust 1 for each player (machine proposal; it ends the free-Flee stall).",
+    "Floors 2 and 3, rooms and Stairwell: thresholds ×0.9. Floor 4: ×0.8. Floor 5 rooms: ×0.6 (machine proposals).",
+    "Comrade Black 25/16 becomes 10/6. The Supreme Commander 30/30 becomes 9/9 (machine proposals)."
+   ],
+   "rows": [
+    {
+     "player": "Today's rules, novice",
+     "seeds": "16000 to 16399",
+     "n": 400,
+     "win": 0.0,
+     "lo": 0.0,
+     "hi": 0.01,
+     "fleeAfterFlee": 0.82,
+     "fleeAfterClear": 0.39,
+     "bothAct": 0.42,
+     "turns": 48.0
+    },
+    {
+     "player": "Today's rules, second player",
+     "seeds": "16000 to 16039",
+     "n": 40,
+     "win": 0.0,
+     "lo": 0.0,
+     "hi": 0.09,
+     "fleeAfterFlee": 0.48,
+     "fleeAfterClear": 0.29,
+     "bothAct": 0.77,
+     "turns": 30.3
+    },
+    {
+     "player": "First-game level",
+     "seeds": "16000 to 16399",
+     "n": 400,
+     "win": 0.31,
+     "lo": 0.26,
+     "hi": 0.35,
+     "fleeAfterFlee": 0.63,
+     "fleeAfterClear": 0.43,
+     "bothAct": 0.53,
+     "turns": 32.3
+    },
+    {
+     "player": "Novice level",
+     "seeds": "16000 to 16399",
+     "n": 400,
+     "win": 0.69,
+     "lo": 0.65,
+     "hi": 0.74,
+     "fleeAfterFlee": 0.54,
+     "fleeAfterClear": 0.24,
+     "bothAct": 0.66,
+     "turns": 32.7
+    },
+    {
+     "player": "Regular level",
+     "seeds": "16000 to 16399",
+     "n": 400,
+     "win": 0.82,
+     "lo": 0.78,
+     "hi": 0.86,
+     "fleeAfterFlee": 0.54,
+     "fleeAfterClear": 0.14,
+     "bothAct": 0.7,
+     "turns": 32.3
+    },
+    {
+     "player": "Careful level",
+     "seeds": "16000 to 16399",
+     "n": 400,
+     "win": 0.89,
+     "lo": 0.86,
+     "hi": 0.92,
+     "fleeAfterFlee": 0.47,
+     "fleeAfterClear": 0.11,
+     "bothAct": 0.72,
+     "turns": 32.9
+    },
+    {
+     "player": "Second player",
+     "seeds": "16000 to 16099",
+     "n": 100,
+     "win": 0.53,
+     "lo": 0.43,
+     "hi": 0.62,
+     "fleeAfterFlee": 0.34,
+     "fleeAfterClear": 0.24,
+     "bothAct": 0.82,
+     "turns": 31.1
+    }
+   ],
+   "notes": "Targets: win rate pass; both act pass; no stall pass; Flee chain FAIL (54% after a Flee against 24% after a Clear); second player FAIL (53%, interval 43 to 62). A Flee that follows a Flee is mostly the same card coming back: a Fled Stairwell, a Relentless room, or a Floor deck down to its last cards. File: design/lab/rulesets/b-stairwell.yaml. Evidence and tipping points: design/lab/rulesets/b-stairwell.evidence.md. Not yet checked on held-out seeds or by blind playtesters.",
+   "replays": [
+    {
+     "label": "Typical win, seed 16046",
+     "href": "replays/b-stairwell-novice-16046-victory.json"
+    },
+    {
+     "label": "Typical loss, seed 16032",
+     "href": "replays/b-stairwell-novice-16032-defeat.json"
+    },
+    {
+     "label": "Closest finish, seed 16278",
+     "href": "replays/b-stairwell-novice-16278-victory.json"
+    }
+   ]
+  },
+  {
+   "letter": "B2",
+   "title": "#344 with your 23 December note: the Stairwell cannot be Fled.",
+   "summary": "The Stairwell is set aside and the team may go from the first turn of the floor. A Stairwell cannot be Fled, the Roof included: if no challenge is met, the run is lost. The novice wins 64% and the second player wins 70%. The Flee chain target still fails on the 15-point rule. First-game level wins 21%.",
+   "changes": [
+    "Stairwell set aside; the team may go from the first turn (your idea in #344).",
+    "No Flee from a Stairwell or the Roof; a miss loses the run (your 23 December note; the miss-loses-the-run reading is a machine choice, see the evidence file for the other two readings).",
+    "Bad Stuff owed from an empty pool becomes Exhaust 1 for each player (machine proposal; it ends the free-Flee stall).",
+    "Floors 2 and 3, rooms and Stairwell: thresholds ×0.8. Floor 4: ×0.6. Floor 5 rooms: ×0.5 (machine proposals).",
+    "Comrade Black 25/16 becomes 8/5. The Supreme Commander 30/30 becomes 8/8 (machine proposals)."
+   ],
+   "rows": [
+    {
+     "player": "Today's rules, novice",
+     "seeds": "16000 to 16399",
+     "n": 400,
+     "win": 0.0,
+     "lo": 0.0,
+     "hi": 0.01,
+     "fleeAfterFlee": 0.82,
+     "fleeAfterClear": 0.39,
+     "bothAct": 0.42,
+     "turns": 48.0
+    },
+    {
+     "player": "Today's rules, second player",
+     "seeds": "16000 to 16039",
+     "n": 40,
+     "win": 0.0,
+     "lo": 0.0,
+     "hi": 0.09,
+     "fleeAfterFlee": 0.48,
+     "fleeAfterClear": 0.29,
+     "bothAct": 0.77,
+     "turns": 30.3
+    },
+    {
+     "player": "First-game level",
+     "seeds": "16000 to 16399",
+     "n": 400,
+     "win": 0.21,
+     "lo": 0.18,
+     "hi": 0.26,
+     "fleeAfterFlee": 0.5,
+     "fleeAfterClear": 0.19,
+     "bothAct": 0.7,
+     "turns": 19.4
+    },
+    {
+     "player": "Novice level",
+     "seeds": "16000 to 16399",
+     "n": 400,
+     "win": 0.64,
+     "lo": 0.59,
+     "hi": 0.69,
+     "fleeAfterFlee": 0.49,
+     "fleeAfterClear": 0.08,
+     "bothAct": 0.74,
+     "turns": 29.0
+    },
+    {
+     "player": "Regular level",
+     "seeds": "16000 to 16399",
+     "n": 400,
+     "win": 0.77,
+     "lo": 0.72,
+     "hi": 0.81,
+     "fleeAfterFlee": 0.5,
+     "fleeAfterClear": 0.04,
+     "bothAct": 0.69,
+     "turns": 33.3
+    },
+    {
+     "player": "Careful level",
+     "seeds": "16000 to 16399",
+     "n": 400,
+     "win": 0.79,
+     "lo": 0.75,
+     "hi": 0.83,
+     "fleeAfterFlee": 0.5,
+     "fleeAfterClear": 0.03,
+     "bothAct": 0.65,
+     "turns": 35.1
+    },
+    {
+     "player": "Second player",
+     "seeds": "16000 to 16099",
+     "n": 100,
+     "win": 0.7,
+     "lo": 0.6,
+     "hi": 0.78,
+     "fleeAfterFlee": 0.19,
+     "fleeAfterClear": 0.21,
+     "bothAct": 0.85,
+     "turns": 30.7
+    }
+   ],
+   "notes": "Targets: win rate pass; both act pass; no stall pass; second player pass; Flee chain FAIL on the 15 points (49% after a Flee against 8% after a Clear). Flees are rare on floors 2 to 5 (5% to 25% of turns), so the pressure is the one attempt at each boss: 134 of 143 novice losses are a failed attempt at a boss, 54 of them on the Roof. File: design/lab/rulesets/b-stairwell-noflee.yaml. Not yet checked on held-out seeds or by blind playtesters.",
+   "replays": [
+    {
+     "label": "Typical win, seed 16030",
+     "href": "replays/b-stairwell-noflee-novice-16030-victory.json"
+    },
+    {
+     "label": "Typical loss, seed 16025",
+     "href": "replays/b-stairwell-noflee-novice-16025-defeat.json"
+    },
+    {
+     "label": "Closest finish, seed 16246",
+     "href": "replays/b-stairwell-noflee-novice-16246-victory.json"
+    }
+   ]
+  }
+ ],
  "rulesetsPending": "No rule set yet. The search starts when the players, the feel meter and the engine switches are merged.",
  "questions": [
   {
@@ -380,7 +614,7 @@
   {
    "name": "Rule-set search",
    "state": "running",
-   "note": "Four directions: numbers only, chosen Stairwell, Last Stand with Down, the Flee chain."
+   "note": "Chosen Stairwell: done, two rule sets (B1, B2). Still running: numbers only, Last Stand with Down, the Flee chain."
   },
   {
    "name": "Final checks",

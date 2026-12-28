@@ -81,6 +81,8 @@ export const BANDS = {
   pFleeAfterFlee: { max: 0.5, source: "proposed", question: "B" },
   /** A third of turns decided by a point or two. */
   closeShare: { min: 1 / 3, source: "proposed", question: "C" },
+  /** In the tightest five turns of a run, three are a scramble. */
+  stretchedWindow: { min: 0.6, source: "proposed", question: "I" },
   /** Flees happen, and are the minority. */
   fleeShare: { min: 0.1, max: 0.35, source: "proposed", question: "D" },
   /** About seven things to weigh at once. */
@@ -130,6 +132,17 @@ export const OPEN_QUESTIONS: readonly OpenQuestion[] = [
       "C1. At least a third of turns (proposed).",
       "C2. At least half of turns.",
       "C3. No share for the whole run: at least half of turns from floor 3 on, none asked of floors 1 and 2.",
+    ],
+  },
+  {
+    letter: "I",
+    about: "overYourHead",
+    question:
+      "The playtest notes call a run a scramble when its hardest stretch was tight, not when a share of all its turns was. In a run's tightest five turns in a row, how many should be close turns the team spent most of its hand on?",
+    options: [
+      "I1. Three of the five (proposed).",
+      "I2. Four of the five.",
+      "I3. Hold the whole run to a share instead (question C) and report the window only.",
     ],
   },
   {

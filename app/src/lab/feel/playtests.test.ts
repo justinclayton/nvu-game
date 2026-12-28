@@ -126,25 +126,66 @@ describe("the meter ranks the playtests as their notes do", () => {
     expect(ten.turns.filter((t) => t.slack !== null && t.slack.best < 0)).toHaveLength(11);
   });
 
-  it("does NOT rank them as the notes do on the scramble: rank correlation -0.30", () => {
+  it("ranks them as the notes do on the scramble once it looks at the tightest stretch: rank correlation 0.81", () => {
     // The notes grade a run's memorable stretch (11 and 12: "a sequence of
-    // exact-fit turns" in the last three floors). The meter counts a share of
-    // all turns, and 25 comfortable early turns dilute five tight ones. It also
-    // finds tight turns the notes never felt as such (04, 07). The line's own
-    // score, which adds Flee share and decision load, does better and still
-    // not well. Pinned so a change to the measure shows up here.
-    const share = agreement("scramble", (r) => valueOf(r, "scrambleShare"));
-    const score = agreement("scramble", (r) => scoreOf(r, "overYourHead"));
-    expect(share.rho).toBeCloseTo(-0.3, 1);
-    expect(score.rho).toBeCloseTo(0.48, 1);
+    // exact-fit turns" in the last three floors). The tightest five turns, on
+    // close turns the team spent most of its hand on, follow that reading.
+    const window = agreement("scramble", (r) => valueOf(r, "stretchedWindow"));
+    expect(window.rho).toBeCloseTo(0.81, 1);
+    // 08's two exact fits were ten turns apart; 09's last stretch was all
+    // spent hands, which the notes put a grade below 11 and 12.
+    expect(window.discordant).toEqual(["08>03", "08>04", "11>09", "12>09"]);
+    expect(agreement("scramble", (r) => scoreOf(r, "overYourHead")).rho).toBeCloseTo(0.73, 1);
   });
 
-  it("only weakly ranks them as the notes do on the shape of the run: rank correlation 0.44", () => {
+  it("keeps every scramble formula that was tried, with its rank correlation", () => {
+    const rho = (key: string): number => Number(agreement("scramble", (r) => valueOf(r, key)).rho.toFixed(2));
+    expect({
+      // As first built: shares of all turns.
+      scrambleShare: rho("scrambleShare"),
+      closeShare: rho("closeShare"),
+      scoreV1: rho("scoreV1"),
+      // The slack search, where in the run: none of the four agrees.
+      scrambleWindow: rho("scrambleWindow"),
+      scrambleLateFloors: rho("scrambleLateFloors"),
+      scrambleFloorWeighted: rho("scrambleFloorWeighted"),
+      scramblePeakEnd: rho("scramblePeakEnd"),
+      // The played pool with the hand spent, needing no search.
+      stretchedShare: rho("stretchedShare"),
+      stretchedWindow: rho("stretchedWindow"),
+      stretchedLateFloors: rho("stretchedLateFloors"),
+      stretchedFloorWeighted: rho("stretchedFloorWeighted"),
+      stretchedPeakEnd: rho("stretchedPeakEnd"),
+    }).toEqual({
+      scrambleShare: -0.3,
+      closeShare: -0.2,
+      scoreV1: 0.48,
+      scrambleWindow: 0.21,
+      scrambleLateFloors: 0.31,
+      scrambleFloorWeighted: 0.17,
+      scramblePeakEnd: 0.42,
+      stretchedShare: 0.6,
+      stretchedWindow: 0.81,
+      stretchedLateFloors: 0.37,
+      stretchedFloorWeighted: 0.66,
+      stretchedPeakEnd: 0.58,
+    });
+  });
+
+  it("ranks them a little better on the shape of the run with a run under no pressure scored 0: rank correlation 0.58", () => {
     // The shape score has no target from the designer to aim at (question D).
-    // Its proposed band does not punish a run with no pressure at all, so 03
-    // and 04 score as high as the two Victories.
-    const a = agreement("shape", (r) => scoreOf(r, "shape"));
-    expect(a.rho).toBeCloseTo(0.44, 1);
+    const first = agreement("shape", (r) => valueOf(r, "shapeFloorsScore"));
+    const graded = agreement("shape", (r) => valueOf(r, "shapeR1"));
+    const now = agreement("shape", (r) => scoreOf(r, "shape"));
+    expect(first.rho).toBeCloseTo(0.44, 1);
+    expect(graded.rho).toBeCloseTo(0.52, 1);
+    expect(now.rho).toBeCloseTo(0.58, 1);
+    // 03 never Fled and never ran anyone low: no pressure, no shape.
+    expect(scoreOf(reports.get("03") as FeelReport, "shape")).toBe(0);
+    // 04 Fled twice in 25 turns, so it counts as pressed and still scores as
+    // high as the Victories; the notes call it a run with nothing at stake.
+    // 07 and 08 sit a rank off 12 and 10.
+    expect(now.discordant).toEqual(["05>04", "07>04", "09>04", "10>04", "10>08", "11>04", "12>04", "12>07"]);
     expect(scoreOf(reports.get("13") as FeelReport, "shape")).toBeLessThan(scoreOf(reports.get("11") as FeelReport, "shape") ?? 0);
   });
 });

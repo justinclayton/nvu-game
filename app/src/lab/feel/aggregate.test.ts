@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { aggregate, bandScore, floorScore, isClose, isFreeFlee, isHopelessFlee, renderReport, scoreOf, slackClass, streaks, transitions, valueOf } from "./aggregate";
+import { aggregate, bandScore, floorScore, isClose, isFreeFlee, isHopelessFlee, isStretched, pressureOf, renderReport, scoreOf, slackClass, streaks, transitions, valueOf } from "./aggregate";
 import { BANDS, FEEL_LINES, OPEN_QUESTIONS } from "./lines";
 import { measureRun } from "./measure";
 import { discordantPairs, ranks, spearman } from "./rank";
-import { lettersRun, runSteps } from "./testkit";
+import { bestWindow, floorWeighted, lateFloors, peakEnd } from "./stretch";
+import { lettersRun, runSteps, turnSteps } from "./testkit";
 
 const letters = (s: string) => measureRun(lettersRun(s));
 
@@ -283,5 +284,56 @@ describe("rank agreement", () => {
       { higher: "b", lower: "c" },
     ]);
     expect(discordantPairs(["a", "b"], [1, 1], [1, 2])).toEqual([]);
+  });
+});
+
+describe("where in the run the close turns sit", () => {
+  const fit = { pool: { oomph: 3, scramble: 0 }, thresholds: [{ oomph: 3, scramble: 0 }], spare: 0 };
+  const easy = { pool: { oomph: 9, scramble: 0 }, thresholds: [{ oomph: 3, scramble: 0 }], spare: 4 };
+  const turn = (n: number, floor: number, tight: boolean) =>
+    turnSteps({ turn: n, floor, red: 2, gray: 1, result: "Cleared", ...(tight ? fit : easy) });
+  // Ten easy turns on floor 1, then five exact fits with the hand spent on floor 2.
+  const run = measureRun([...Array.from({ length: 10 }, (_, i) => turn(i + 1, 1, false)), ...Array.from({ length: 5 }, (_, i) => turn(i + 11, 2, true))].flat());
+
+  it("finds the tightest five turns that a share of all turns dilutes", () => {
+    expect(run.turns.filter(isStretched)).toHaveLength(5);
+    expect(bestWindow(run, isStretched)).toBe(1);
+    expect(lateFloors(run, isStretched, 1)).toBe(1);
+    expect(lateFloors(run, isStretched)).toBeCloseTo(1 / 3);
+    expect(floorWeighted(run, isStretched)).toBeCloseTo(10 / 20);
+    expect(peakEnd(run, isStretched)).toBe(1);
+    const report = aggregate([run]);
+    expect(valueOf(report, "stretchedShare")).toBeCloseTo(1 / 3);
+    expect(valueOf(report, "stretchedWindow")).toBe(1);
+    // No turn was searched, so the searched versions have nothing to say.
+    expect(valueOf(report, "scrambleWindow")).toBeNull();
+  });
+
+  it("does not call a close turn stretched when most of the hand stayed unspent", () => {
+    const held = measureRun(turnSteps({ turn: 1, red: 1, gray: 0, result: "Cleared", pool: fit.pool, thresholds: fit.thresholds, spare: 5 }));
+    expect(held.turns.filter(isClose)).toHaveLength(1);
+    expect(held.turns.filter(isStretched)).toHaveLength(0);
+  });
+
+  it("takes the whole run as the window when it is shorter than five turns", () => {
+    const short = measureRun([turn(1, 1, true), turn(2, 1, false)].flat());
+    expect(bestWindow(short, isStretched)).toBe(0.5);
+  });
+});
+
+describe("a run under no pressure has no shape", () => {
+  it("scores 0 when nobody Fled and nobody ran low, and keeps the first score beside it", () => {
+    const calm = measureRun(lettersRun("CCCCCC"));
+    expect(pressureOf(calm)).toBe(0);
+    const report = aggregate([calm]);
+    expect(scoreOf(report, "shape")).toBe(0);
+    expect(valueOf(report, "shapeFloorsScore")).toBeGreaterThan(0.5);
+  });
+
+  it("counts one Flee, or one turn near zero, as pressure", () => {
+    expect(pressureOf(measureRun(lettersRun("CCFCCC")))).toBe(1);
+    const low = measureRun(turnSteps({ turn: 1, red: 1, gray: 1, result: "Cleared", live: { Red: 4, Gray: 12 } }));
+    expect(pressureOf(low)).toBe(1);
+    expect(scoreOf(aggregate([measureRun(lettersRun("CCFCCC"))]), "shape")).toBeGreaterThan(0);
   });
 });

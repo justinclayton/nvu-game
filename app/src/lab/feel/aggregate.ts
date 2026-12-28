@@ -9,6 +9,7 @@
 import { BANDS, FEEL_LINES, FEEL_SETTINGS, type Band } from "./lines";
 import type { RunFeel, TurnFeel } from "./measure";
 import { ENOUGH_SLACK } from "./slack";
+import { bestWindow, floorWeighted, lateFloors, LATE_FLOORS, meanOverRuns, peakEnd, WINDOW } from "./stretch";
 
 export interface Measure {
   readonly key: string;
@@ -106,6 +107,21 @@ export const isClose = (t: TurnFeel): boolean =>
   t.margin !== null &&
   ((t.result === "Cleared" && t.margin <= FEEL_SETTINGS.closeClear) ||
     (t.result === "Fled" && -t.margin <= FEEL_SETTINGS.closeFlee && cardsPlayed(t) > 0));
+
+/** Of the cards the team could have spent on a turn, the share it did; null when the hands were not recorded. */
+export const effortOf = (t: TurnFeel): number | null =>
+  t.spare === null || t.used + t.spare === 0 ? null : t.used / (t.used + t.spare);
+
+/** A close turn needs at least this share of the spendable cards spent to count as stretched. */
+export const STRETCHED_EFFORT = 2 / 3;
+
+/**
+ * The played-pool stand-in for a scramble, for batches too big to search: a
+ * close turn (`isClose`) on which the team also spent most of what it held.
+ * The second half is what keeps "stopped at the threshold with a hand to
+ * spare" from reading as a tight turn.
+ */
+export const isStretched = (t: TurnFeel): boolean => isClose(t) && (effortOf(t) ?? 1) >= STRETCHED_EFFORT;
 
 /**
  * What a search says about a turn, whatever was played on it:
@@ -211,7 +227,7 @@ export function transitions(runs: readonly RunFeel[], sameFloorOnly = false): Tr
 
 const pct = (x: number): string => `${String(Math.round(x * 100))}%`;
 
-function overYourHead(turns: readonly TurnFeel[]): LineReport {
+function overYourHead(turns: readonly TurnFeel[], runs: readonly RunFeel[]): LineReport {
   const rooms = turns.filter(isRoomTurn);
   const measured = rooms.filter((t) => t.margin !== null);
   const clears = measured.filter((t) => t.result === "Cleared");
@@ -229,13 +245,22 @@ function overYourHead(turns: readonly TurnFeel[]): LineReport {
   const optionsPerDecision = ratio(options, decisions);
 
   const parts: number[] = [];
-  // The searched measure when there is one; the played-pool proxy otherwise.
-  const close = scrambleShare ?? closeShare;
-  if (close !== null) parts.push(clamp01(close / BANDS.closeShare.min));
-  if (fleeShare !== null) parts.push(bandScore(fleeShare, BANDS.fleeShare.min, BANDS.fleeShare.max, 0.25));
+  const stretchedWindow = meanOverRuns(runs, (r) => bestWindow(r, isStretched));
+  const anySearched = (r: RunFeel): boolean => r.turns.some((t) => t.slack !== null);
+  const searchedRun = (f: (r: RunFeel) => number | null) => meanOverRuns(runs.filter(anySearched), f);
+  // The first score's scramble part: the searched share when there is one, the played-pool share otherwise.
+  const closeV1 = scrambleShare ?? closeShare;
+  const rest: number[] = [];
+  if (fleeShare !== null) rest.push(bandScore(fleeShare, BANDS.fleeShare.min, BANDS.fleeShare.max, 0.25));
   if (optionsPerDecision !== null) {
-    parts.push(bandScore(optionsPerDecision, 0, BANDS.optionsPerDecision.max, BANDS.optionsPerDecision.max));
+    rest.push(bandScore(optionsPerDecision, 0, BANDS.optionsPerDecision.max, BANDS.optionsPerDecision.max));
   }
+  if (stretchedWindow.value !== null) parts.push(clamp01(stretchedWindow.value / BANDS.stretchedWindow.min));
+  parts.push(...rest);
+  const scoreV1 = mean([...(closeV1 === null ? [] : [clamp01(closeV1 / BANDS.closeShare.min)]), ...rest]);
+  const stretchedRooms = rooms.filter((t) => t.margin !== null);
+  const perRun = (key: string, label: string, got: { value: number | null; n: number }, formula: string, band: Band | null = null): Measure =>
+    measure(key, label, got.value, got.n, `mean over runs of: ${formula}`, band);
   const line = FEEL_LINES[0];
   return {
     id: "overYourHead",
@@ -244,8 +269,24 @@ function overYourHead(turns: readonly TurnFeel[]): LineReport {
     source: line?.source ?? null,
     score: mean(parts),
     scoreFormula:
-      "mean of the parts that could be measured: min(1, scrambleShare / (1/3)), or closeShare in its place when no turn was searched; fleeShare inside 10%..35% scores 1, falling to 0 at 25 points outside; optionsPerDecision up to 7 scores 1, falling to 0 at 14",
+      "mean of the parts that could be measured: min(1, stretchedWindow / 0.6); fleeShare inside 10%..35% scores 1, falling to 0 at 25 points outside; optionsPerDecision up to 7 scores 1, falling to 0 at 14",
     measures: [
+      perRun(
+        "stretchedWindow",
+        `scramble in the tightest ${String(WINDOW)} turns`,
+        stretchedWindow,
+        `the highest share of stretched turns in any ${String(WINDOW)} room-ending turns in a row. A stretched turn is a close turn (see closeShare) on which the team spent at least two-thirds of the cards it could have spent. Needs no search`,
+        BANDS.stretchedWindow,
+      ),
+      measure("stretchedShare", "stretched turns", ratio(stretchedRooms.filter(isStretched).length, stretchedRooms.length), stretchedRooms.length, "room-ending turns with a known margin that were close and on which the team spent at least two-thirds of the cards it could have spent"),
+      perRun("stretchedLateFloors", `stretched turns, last ${String(LATE_FLOORS)} floors`, meanOverRuns(runs, (r) => lateFloors(r, isStretched)), `the share of stretched turns on the last ${String(LATE_FLOORS)} floors the run played`),
+      perRun("stretchedFloorWeighted", "stretched turns, weighted by floor", meanOverRuns(runs, (r) => floorWeighted(r, isStretched)), "the share of stretched turns, each turn weighted by its floor number"),
+      perRun("stretchedPeakEnd", "stretched turns, peak and end", meanOverRuns(runs, (r) => peakEnd(r, isStretched)), `the mean of the best ${String(WINDOW)}-turn window and the run's last ${String(WINDOW)} room-ending turns`),
+      perRun("scrambleWindow", `scramble turns in the tightest ${String(WINDOW)} (searched)`, searchedRun((r) => bestWindow(r, isScramble)), `the highest share of searched scramble turns (see scrambleShare) in any ${String(WINDOW)} room-ending turns in a row`),
+      perRun("scrambleLateFloors", `scramble turns, last ${String(LATE_FLOORS)} floors (searched)`, searchedRun((r) => lateFloors(r, isScramble)), `the share of searched scramble turns on the last ${String(LATE_FLOORS)} floors the run played`),
+      perRun("scrambleFloorWeighted", "scramble turns, weighted by floor (searched)", searchedRun((r) => floorWeighted(r, isScramble)), "the share of searched scramble turns, each turn weighted by its floor number"),
+      perRun("scramblePeakEnd", "scramble turns, peak and end (searched)", searchedRun((r) => peakEnd(r, isScramble)), `the mean of the best ${String(WINDOW)}-turn window and the run's last ${String(WINDOW)} room-ending turns, on searched scramble turns`),
+      measure("scoreV1", "this line's first score", scoreV1, parts.length, "the line's score as first built: min(1, scrambleShare / (1/3)), or closeShare in its place when no turn was searched, averaged with the same two other parts"),
       measure(
         "scrambleShare",
         "scramble turns (searched)",
@@ -381,8 +422,63 @@ export function floorScore(cleared: number, fled: number, liveMin: number | null
   return 0.5 * flee + 0.5 * live;
 }
 
+/**
+ * Did the run push back at all? 1 when it had a Flee, or a turn with a
+ * character at `lowLive` live cards or fewer; 0 when it had neither. Over many
+ * runs the mean is the share of runs with any pressure.
+ */
+export function pressureOf(run: RunFeel): number | null {
+  const all = run.turns.filter(isRoomTurn);
+  if (all.length === 0) return null;
+  const fled = all.some((t) => t.result === "Fled");
+  const low = all.some((t) => (lowestLive(t.liveMin) ?? Infinity) <= FEEL_SETTINGS.lowLive);
+  return fled || low ? 1 : 0;
+}
+
+/**
+ * The graded pressure tried first and kept for comparison: the larger of
+ * min(1, Flee share / 10%) and min(1, share of turns near zero / 5%).
+ */
+export function gradedPressureOf(run: RunFeel): number | null {
+  const all = run.turns.filter(isRoomTurn);
+  if (all.length === 0) return null;
+  const flee = all.filter((t) => t.result === "Fled").length / all.length;
+  const low = all.filter((t) => (lowestLive(t.liveMin) ?? Infinity) <= FEEL_SETTINGS.lowLive).length / all.length;
+  return Math.max(clamp01(flee / BANDS.fleeShare.min), clamp01(low / 0.05));
+}
+
+/** One run's floor scores (`floorScore`) averaged, each floor counting once or once per turn spent on it. */
+export function floorsScoreOf(run: RunFeel, byTurns = false): number | null {
+  let sum = 0;
+  let weight = 0;
+  for (const f of run.floors) {
+    const score = floorScore(f.cleared, f.fled, lowestLive(f.liveMin));
+    if (score === null) continue;
+    const w = byTurns ? f.cleared + f.fled : 1;
+    sum += score * w;
+    weight += w;
+  }
+  return weight > 0 ? sum / weight : null;
+}
+
+/** One run's shape: its floor scores, weighted by the turns spent on each floor, times whether it pushed back at all. */
+export function shapeOf(run: RunFeel): number | null {
+  const floors = floorsScoreOf(run, true);
+  const pressure = pressureOf(run);
+  return floors === null || pressure === null ? null : floors * pressure;
+}
+
+/** The first revision, kept for comparison: floors counted once each, times the graded pressure. */
+export function shapeR1Of(run: RunFeel): number | null {
+  const floors = floorsScoreOf(run);
+  const pressure = gradedPressureOf(run);
+  return floors === null || pressure === null ? null : floors * pressure;
+}
+
 function shapeLine(runs: readonly RunFeel[]): LineReport {
   const scores = runs.flatMap((r) => r.floors.map((f) => floorScore(f.cleared, f.fled, lowestLive(f.liveMin)))).filter((s): s is number => s !== null);
+  const shaped = meanOverRuns(runs, shapeOf);
+  const pressure = meanOverRuns(runs, pressureOf);
   const floorsReached = runs.map((r) => r.floors.length);
   const line = FEEL_LINES[3];
   return {
@@ -390,9 +486,12 @@ function shapeLine(runs: readonly RunFeel[]): LineReport {
     title: line?.title ?? "",
     quote: line?.quote ?? null,
     source: line?.source ?? null,
-    score: mean(scores),
-    scoreFormula: `mean over every floor of every run of: half (that floor's Flee share inside 10%..35% scores 1, falling to 0 at 25 points outside) plus half (min(1, lowest live count on the floor / ${String(FEEL_SETTINGS.lowLive + 1)}))`,
+    score: shaped.value,
+    scoreFormula: `mean over runs of: the run's floor scores, each floor weighted by the turns spent on it, times its pressure. Floor score: half (that floor's Flee share inside 10%..35% scores 1, falling to 0 at 25 points outside) plus half (min(1, lowest live count on the floor / ${String(FEEL_SETTINGS.lowLive + 1)})). Pressure: 1 for a run with a Flee or a turn with a character at ${String(FEEL_SETTINGS.lowLive)} live cards or fewer, 0 for a run with neither`,
     measures: [
+      measure("pressure", "pressure", pressure.value, pressure.n, `runs with a Flee, or a turn with a character at ${String(FEEL_SETTINGS.lowLive)} live cards or fewer, over runs; a run with neither was under no pressure at all and scores 0 on shape`, { source: "proposed", question: "D" }),
+      measure("shapeR1", "shape, first revision", meanOverRuns(runs, shapeR1Of).value, runs.length, "mean over runs of: floors counted once each, times a graded pressure (the larger of min(1, Flee share / 10%) and min(1, share of turns near zero / 5%)); kept for comparison"),
+      measure("shapeFloorsScore", "floor score before pressure (the first shape score)", mean(scores), scores.length, "the shape score as first built: the mean over every floor of every run of the floor score, with nothing taken off for a run under no pressure"),
       measure("floorsPlayed", "floors played per run", mean(floorsReached), runs.length, "mean number of floors a run played at least one turn on (the per-floor table is `shape` in the report)", null, "number"),
       measure(
         "floorsInBand",
@@ -526,7 +625,7 @@ export function aggregate(runs: readonly RunFeel[]): FeelReport {
     outcomes,
     winRate: ratio(outcomes.Victory ?? 0, runs.length),
     turns: turns.length,
-    lines: [overYourHead(turns), bothAct(turns, characters), fleeChain(runs), shapeLine(runs), paceSection(runs), stallsSection(runs), staminaSection(runs)],
+    lines: [overYourHead(turns, runs), bothAct(turns, characters), fleeChain(runs), shapeLine(runs), paceSection(runs), stallsSection(runs), staminaSection(runs)],
     shape: shapeTable(runs, characters),
     staminaByTurn: staminaByTurn(runs),
     unknownEvents: unknown,

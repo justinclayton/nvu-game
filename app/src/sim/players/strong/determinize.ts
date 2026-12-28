@@ -34,13 +34,40 @@ function shuffled<T extends HasId>(items: readonly T[], rng: Rng): readonly [T[]
   return [out, s];
 }
 
-/** A copy with every hidden order replaced by one drawn from `rng`. */
+/** The ids of everything a question on the table is showing: those cards are face up where they lie. */
+function shown(state: GameState): Set<string> {
+  const out = new Set<string>();
+  const walk = (value: unknown, depth: number): void => {
+    if (value === null || typeof value !== "object" || depth > 8) return;
+    if (Array.isArray(value)) {
+      for (const item of value) walk(item, depth + 1);
+      return;
+    }
+    const record = value as Record<string, unknown>;
+    if (typeof record["id"] === "string") out.add(record["id"]);
+    for (const key of Object.keys(record)) walk(record[key], depth + 1);
+  };
+  walk(state.pending, 0);
+  walk(state.thisTurn.questions, 0);
+  walk(state.unfinishedPlay, 0);
+  return out;
+}
+
+/**
+ * A copy with every hidden order replaced by one drawn from `rng`. A card a
+ * pending question has turned face up (revealed rooms, a Level Up's three, a
+ * Peek) stays where it lies: the table can see it there.
+ */
 export function determinize(state: GameState, rng: Rng): readonly [GameState, Rng] {
   let s = rng;
+  const faceUp = shown(state);
   const pile = <T extends HasId>(items: readonly T[]): T[] => {
-    const [out, next] = shuffled(items, s);
+    const hidden = items.filter((x) => !faceUp.has(x.id));
+    const [mixed, next] = shuffled(hidden, s);
     s = next;
-    return out;
+    if (hidden.length === items.length) return mixed;
+    let at = 0;
+    return items.map((x) => (faceUp.has(x.id) ? x : (mixed[at++] as T)));
   };
   const player = (p: PlayerState): PlayerState => ({ ...p, deck: pile(p.deck) });
   const Red = player(state.Red);

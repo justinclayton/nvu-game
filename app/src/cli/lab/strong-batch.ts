@@ -1,13 +1,20 @@
 /* Runs the strong player over a range of seeds, one JSON line per run and a summary.
  *
  *   node_modules/.bin/tsx --tsconfig tsconfig.json src/cli/lab/strong-batch.ts \
- *     --from 10000 --seeds 100 [--budget fast|default|best] [--weights '{"hand":2}'] [--quiet]
+ *     --from 10000 --seeds 100 [--budget fast|default|best] [--knobs '{"turn":800}']
+ *     [--weights '{"hand":2}'] [--quiet]
  *
  * One core. Development seeds are 10000 to 19999.
  */
 
 import { CARD_CONTENT } from "@content/index";
-import { BUDGETS, createStrongPlayer, type BudgetName, type Weights } from "@sim/players/strong/index";
+import {
+  BUDGETS,
+  createStrongPlayer,
+  type BudgetName,
+  type StrongBudget,
+  type Weights,
+} from "@sim/players/strong/index";
 import { simulate } from "@sim/run";
 
 function flag(name: string): string | undefined {
@@ -21,6 +28,8 @@ const budgetName = (flag("budget") ?? "default") as BudgetName;
 const quiet = process.argv.includes("--quiet");
 const weights = JSON.parse(flag("weights") ?? "{}") as Partial<Weights>;
 if (!(budgetName in BUDGETS)) throw new Error(`unknown budget ${budgetName}`);
+// `--knobs '{"turn":800}'` overrides single numbers of the named budget.
+const budget: StrongBudget = { ...BUDGETS[budgetName], ...(JSON.parse(flag("knobs") ?? "{}") as Partial<StrongBudget>) };
 
 const floors = new Map<number, number>();
 let wins = 0;
@@ -32,7 +41,7 @@ const stops = new Map<string, number>();
 
 for (let i = 0; i < seeds; i++) {
   const seed = from + i;
-  const player = createStrongPlayer({ budget: budgetName, weights });
+  const player = createStrongPlayer({ budget, weights });
   const started = performance.now();
   const run = simulate(seed, player, CARD_CONTENT, { maxCommands: 20_000 });
   const ms = Math.round(performance.now() - started);
@@ -62,6 +71,7 @@ console.log(
   JSON.stringify({
     summary: true,
     budget: budgetName,
+    knobs: budget,
     from,
     seeds,
     wins,

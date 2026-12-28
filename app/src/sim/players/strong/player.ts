@@ -13,6 +13,7 @@ import type { Command, GameState } from "@domain/types";
 import type { Policy } from "../../policy";
 import type { Rng } from "../../rng";
 import { determinize, visibleKey } from "./determinize";
+import { Capacity } from "./capacity";
 import { DEFAULT_WEIGHTS, Model, type Weights } from "./model";
 import { distinct, searchTurn, settle, type Budget, type PlanStep } from "./search";
 import { WorthTable } from "./values";
@@ -26,12 +27,14 @@ export interface StrongBudget {
   readonly worlds: number;
   /** Determinizations averaged for every other decision. */
   readonly aheadWorlds: number;
+  /** Sample turns played to measure a pair of decks when a reward or a Scrap is on the table; 0 for none. */
+  readonly samples: number;
 }
 
 export const BUDGETS = {
-  fast: { turn: 150, ahead: 60, worlds: 1, aheadWorlds: 1 },
-  default: { turn: 400, ahead: 150, worlds: 1, aheadWorlds: 2 },
-  best: { turn: 2500, ahead: 800, worlds: 3, aheadWorlds: 6 },
+  fast: { turn: 150, ahead: 60, worlds: 1, aheadWorlds: 1, samples: 0 },
+  default: { turn: 400, ahead: 150, worlds: 1, aheadWorlds: 2, samples: 6 },
+  best: { turn: 2500, ahead: 800, worlds: 3, aheadWorlds: 6, samples: 16 },
 } as const satisfies Record<string, StrongBudget>;
 
 export type BudgetName = keyof typeof BUDGETS;
@@ -41,6 +44,14 @@ export interface StrongOptions {
   readonly budget?: BudgetName | StrongBudget;
   readonly weights?: Partial<Weights>;
   readonly name?: string;
+  /** Called with every decision that was weighed: the options and what each was judged worth. */
+  readonly onDecision?: (decision: Decision) => void;
+}
+
+export interface Decision {
+  readonly state: GameState;
+  readonly options: readonly { readonly command: Command; readonly value: number }[];
+  readonly chosen: Command;
 }
 
 const same = (a: Command, b: Command): boolean => JSON.stringify(a) === JSON.stringify(b);
@@ -48,13 +59,21 @@ const same = (a: Command, b: Command): boolean => JSON.stringify(a) === JSON.str
 export function createStrongPlayer(options: StrongOptions = {}): Policy {
   const budgetOption = options.budget ?? "default";
   const knobs: StrongBudget = typeof budgetOption === "string" ? BUDGETS[budgetOption] : budgetOption;
-  const model = new Model(new WorthTable(), { ...DEFAULT_WEIGHTS, ...options.weights });
+  const worth = new WorthTable();
+  const model = new Model(
+    worth,
+    { ...DEFAULT_WEIGHTS, ...options.weights },
+    knobs.samples > 0 ? new Capacity(worth, knobs.samples) : null,
+  );
+  const report = options.onDecision;
   let plan: readonly PlanStep[] = [];
 
   /** The value of a position reached by a command outside the Play phase, looking through to the turn's end. */
   function ahead(state: GameState, budget: Budget, depth: number): number {
     const s = settle(model, state, budget);
     if (s.phase === "GameOver") return model.value(s);
+    // Straight to the next turn's start: a reward, a Scrap. Worth measuring the decks for.
+    if (s.phase === "Turn Start" && !s.pending) return model.value(s, true);
     if (s.phase === "Play") {
       const found = searchTurn(model, s, budget, knobs.ahead);
       return found ? found.value : model.value(s);
@@ -98,6 +117,11 @@ export function createStrongPlayer(options: StrongOptions = {}): Policy {
     const chosen = best?.command ?? lines[0]?.command ?? legal[0];
     if (!chosen) throw new Error("strong: Play phase offered no legal move");
     const answer = legal.find((c) => same(c, chosen)) ?? chosen;
+    report?.({
+      state,
+      options: [...totals.values()].map((t) => ({ command: t.command, value: t.sum / t.n })),
+      chosen: answer,
+    });
     const kept = lines.find((l) => same(l.command, chosen));
     plan = kept ? kept.line.slice(1) : [];
     return [answer, r];
@@ -133,6 +157,11 @@ export function createStrongPlayer(options: StrongOptions = {}): Policy {
     const chosen = options[pick] ?? legal[0];
     if (!chosen) throw new Error("strong: no legal move");
     plan = [];
+    report?.({
+      state,
+      options: options.map((command, i) => ({ command, value: (counts[i] ?? 0) > 0 ? (sums[i] ?? 0) / (counts[i] ?? 1) : -Infinity })),
+      chosen,
+    });
     return [chosen, r];
   }
 

@@ -1,0 +1,78 @@
+{
+  "updated": "28 December 2026, first version",
+  "headline": "The lab is being built. No rule set is proposed yet.",
+  "lede": "This page will hold three to five rule sets where novice-level play wins over half its runs, a Flee does not start a chain of Flees, and both players act on most turns. It is kept current while the work runs. Today it shows the baseline, the open questions, and the state of each part.",
+  "needs": [
+    { "title": "Nothing blocks the work today", "text": "The build runs without input. Answers to the lettered questions below will narrow the search when you have them.", "how": "Answer in the Claude session, or on the issue each question names." },
+    { "title": "Playtest 21 stays unread", "text": "Pull request #431 (your 23 December run) and playtests 15 to 20 are held back from the agents that build the novice player and the feel meter. A separate checker uses them as a blind test.", "how": "No action is needed. Merging #431 does not break the check." },
+    { "title": "One real pair, when a rule set is ready", "text": "The measure in real use is you and a partner at the table. When a rule set passes every check here, one or two runs of it at the web table will show whether wins, Flee share per floor and turns per run match the prediction.", "how": "The Try it section will carry each rule set." }
+  ],
+  "table": {
+    "src": "",
+    "note": "The web table, with a switch for each rule set.",
+    "pending": "The table arrives on this page when the engine switches are merged. Until then the published game at justinclayton.github.io/nvu-game plays today's rules."
+  },
+  "rulesets": [],
+  "rulesetsPending": "No rule set yet. The search starts when the players, the feel meter and the engine switches are merged.",
+  "questions": [
+    { "id": "Q1", "topic": "Archetype mechanics on room clear", "source": "Issue #212", "quote": "No specific archetype or card in mind yet — open question for design discussion.", "text": "The issue names three directions and no rule, so the lab builds no switch for it. Which direction do you want measured first?", "options": [
+      { "letter": "A", "text": "Recycling spent stamina on a Clear.", "evidence": "Needs from you: how many cards, from which pile, for which character." },
+      { "letter": "B", "text": "Drawing cards into the next room on a Clear.", "evidence": "Needs from you: how many cards, and whether the draw is above the hand of five." },
+      { "letter": "C", "text": "Cross-character card interaction unlocked on a Clear.", "evidence": "Needs from you: one example card or line." },
+      { "letter": "D", "text": "Leave #212 out of this job." }
+    ] },
+    { "id": "Q2", "topic": "A Stairwell the team cannot Flee", "source": "Issue #344, your 23 December note", "quote": "what if you couldn't flee the boss? like, you have to grind until you think you can beat the boss, then take a stab at it?", "text": "Your note does not say what happens when the team takes a stab and misses. The lab builds each reading as a switch value and will show numbers for each.", "options": [
+      { "letter": "A", "text": "A miss ends the run." },
+      { "letter": "B", "text": "A miss pays the Flee line's cost, and the team faces the Stairwell again next turn." },
+      { "letter": "C", "text": "A miss pays the Flee line's cost, and the team goes back to the rooms." }
+    ] },
+    { "id": "Q3", "topic": "Last Stand on today's zones", "source": "Archive ticket 17", "quote": "When a character's deck is empty, that character enters last stand.", "text": "The ticket was written before the discard pile reshuffled into the deck. Today an empty deck refills from the discard pile. When does last stand begin on today's zones?", "options": [
+      { "letter": "A", "text": "When the deck and the discard pile are both empty." },
+      { "letter": "B", "text": "Each time the deck runs out, before the discard pile is reshuffled." }
+    ] },
+    { "id": "Q4", "topic": "The free Flee when the Bad Stuff pool is empty", "source": "Found by the lab", "text": "The rulebook says that you gain nothing from an empty pool. Once the 20 Bad Stuff cards are out, a Flee that costs only Bad Stuff is free, and a team can Flee without end. The fixes below are machine proposals. The lab will measure each.", "options": [
+      { "letter": "A", "text": "Leave the rule. Size the pool so that it does not run out." },
+      { "letter": "B", "text": "When the pool is empty, Exhaust 1 card instead." },
+      { "letter": "C", "text": "When the pool is empty, shuffle the scrapped Bad Stuff back in to form a new pool." }
+    ] }
+  ],
+  "ruling": [
+    { "title": "What you ruled", "quote": "MCTS or any further heuristic bots. A bot measures itself as much as the game; the solver answers winnability as a fact.", "text": "Issue #233 put search bots out of scope. In #98 you also ruled that the sim does not pick the numbers. This job builds search players, so it reopens the first ruling. It does not touch the second: every change here is a proposal and you rule on the numbers." },
+    { "title": "Why reopen it", "text": "The solver that #233 relied on was found not tractable in #240: turn 2 of seed 1 has 10^8 to 10^9 states. The shipped greedy bot wins 0 of 500 runs, and agent playtesters won 0 of 7 since October. Nothing in the project can say today whether a rule change moves the win rate." },
+    { "title": "Check 1: two players built apart", "text": "A second player is built by agents who never see the first player's code or results, with a different method. A rule set counts only if it meets the targets under both. A number that only one player produces is that player measuring itself." },
+    { "title": "Check 2: seeds the builders never see", "text": "A separate checker holds a seed list that is not in the repository and is never sent to a building agent. Tuning on seeds and then scoring on the same seeds is not possible." },
+    { "title": "Check 3: playtesters who do not read the code", "text": "Agent playtesters follow your /playtest skill, read nothing under app/src, and play each rule set through the CLI. Their wins and Flee counts must match the prediction." },
+    { "title": "Check 4: the novice is fitted to your recorded playtests", "text": "The target is the novice player's win rate, not the strong player's. The novice is fitted to playtests 03 to 14 and tested blind on 15 to 21. Where the novice sits against a real new pair is a judgement, so it comes to you as a lettered question with the evidence." }
+  ],
+  "checks": [
+    { "name": "Held-out seeds", "state": "waiting", "how": "A checker runs each rule set on seeds that no builder saw. Seeds 1 to 500 and 5001 to 5060 are spent. Builders use 10000 to 19999." },
+    { "name": "The second player", "state": "running", "how": "Built independently. Each rule set must meet the targets under both players.", "result": "The second player is being built." },
+    { "name": "Source-blind playtesters", "state": "waiting", "how": "Agents follow /playtest on each rule set and read nothing under app/src." },
+    { "name": "Recorded playtests", "state": "running", "how": "The feel meter must rank the recorded playtests as their notes do. It is built on 01 to 14 and tested blind on 15 to 21.", "result": "The feel meter is being built." }
+  ],
+  "players": [
+    { "name": "Strong player", "state": "running", "role": "A search player that plays both hands as a team, with only the information two people at the table have. It shows what the rules allow." },
+    { "name": "Second player", "state": "running", "role": "A different method, built without sight of the strong player. It is the cross-check." },
+    { "name": "Novice player", "state": "running", "role": "Bounded play: this turn only, a few candidate lines, ordinary mistakes. Fitted to the recorded playtests. Every win rate on this page is this player's." },
+    { "name": "Feel meter", "state": "running", "role": "Scores your written feel lines from the event log: in over your head, both players act, a Flee is a scramble and not a chain." }
+  ],
+  "baseline": [
+    { "value": "0 of 500", "label": "Runs the shipped greedy bot wins on today's rules. It mostly dies on floor 2.", "source": "bin/nvu sim, kit R46.C71" },
+    { "value": "0 of 7", "label": "Runs agent playtesters won since October.", "source": "design/playtests" },
+    { "value": "87.6%", "label": "After a Flee, the next turn is a Flee. After a Clear, 34.4%.", "source": "Greedy bot, seeds 1 to 500" },
+    { "value": "33 of 60", "label": "Runs where a trial search player reached the Roof with late-floor thresholds at ×0.65. It won none. The Roof is a separate wall.", "source": "Trial before this job" },
+    { "value": "Free Flee", "label": "Once the 20-card Bad Stuff pool is empty, a Flee that costs only Bad Stuff costs nothing.", "source": "Found before this job" }
+  ],
+  "progress": [
+    { "name": "Engine switches (#344, Last Stand, Down, the stall)", "state": "running", "note": "Rules become an options object. Default is R46, bit for bit." },
+    { "name": "Strong player", "state": "running", "note": "" },
+    { "name": "Second player", "state": "running", "note": "Independent build." },
+    { "name": "Novice player", "state": "running", "note": "Calibration against playtests 03 to 14." },
+    { "name": "Feel meter", "state": "running", "note": "" },
+    { "name": "Lab harness and overlay files", "state": "running", "note": "Includes the #361 Good Stuff draft as an overlay." },
+    { "name": "Rule-set search", "state": "waiting", "note": "Starts when the parts above are merged." },
+    { "name": "Final checks", "state": "waiting", "note": "Held-out seeds, second player, blind playtesters." },
+    { "name": "Answers on #344, #212 and #361", "state": "waiting", "note": "One comment per issue with the evidence for each letter." }
+  ],
+  "footer": "Baseline facts are from kit R46.C71. Work is on branch claude/loving-mccarthy-c7t5fq of justinclayton/nvu-game. Nothing on this page changes cards.yaml or rulebook.md."
+}

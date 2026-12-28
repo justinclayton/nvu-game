@@ -8,6 +8,7 @@
  */
 
 import type { CardId, RoomId } from "./ids";
+import type { RuleOptions } from "./rules";
 import type {
   CardKind,
   CardSet,
@@ -25,6 +26,7 @@ import type {
 
 export type { Challenge, Character, Rarity, RoomEffect, Stat, Threshold, FleeLine } from "./printed";
 export type { CardId, RoomId } from "./ids";
+export type { RuleOptions } from "./rules";
 
 /** The registry key for a card's behaviour. `cards.yaml` makes the name unique. */
 export type CardName = string;
@@ -439,6 +441,8 @@ export interface GameState {
   readonly seed: number;
   /** The simplified playthrough option: an order the players would name is picked from the seed instead. */
   readonly simplified: boolean;
+  /** The rules this run is played under: rulebook R46 unless set otherwise at setup (rules.ts). */
+  readonly rules: RuleOptions;
   readonly floor: number;
   readonly turn: number;
   readonly phase: Phase;

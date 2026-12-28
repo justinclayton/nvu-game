@@ -5,7 +5,7 @@
  */
 
 import { behaviourOf, type HeldModifiers } from "./cards/behaviours";
-import { DIM_HAND_CAP, HAND_CAP } from "./setup";
+import { DEFAULT_RULES } from "./rules";
 import type {
   Card,
   CardId,
@@ -92,7 +92,7 @@ export const handsShared = (state: GameState): boolean =>
 
 /** Each Turn, Turn Start, step 5: draw up to 5, or up to 4 under a Dim Active Room. */
 export const drawTargetFor = (state: GameState): number =>
-  state.activeRoom?.keywords.includes("Dim") ? DIM_HAND_CAP : HAND_CAP;
+  state.activeRoom?.keywords.includes("Dim") ? state.rules.dimHandSize : state.rules.handSize;
 
 /* ------------------------------------------------------------- the play zone */
 
@@ -313,12 +313,12 @@ export function lockedOut(state: GameState, c: Character): boolean {
   return (state.activeRoom?.keywords.includes("Lockstep") ?? false) && state.thisTurn.lastPlayer === c;
 }
 
-/** Cap: the most cards the play zone holds, both sides together. */
-export const CAP_LIMIT = 3;
+/** Cap: the most cards the play zone holds, both sides together, as the rulebook prints it. */
+export const CAP_LIMIT = DEFAULT_RULES.capLimit;
 
 /** Cap (at most 3 cards in the play zone, both sides together): once it holds that many, no one plays. */
 export function capReached(state: GameState): boolean {
-  return (state.activeRoom?.keywords.includes("Cap") ?? false) && state.playZone.length >= CAP_LIMIT;
+  return (state.activeRoom?.keywords.includes("Cap") ?? false) && state.playZone.length >= state.rules.capLimit;
 }
 
 /** The cards this character could play right now, cost and all. */

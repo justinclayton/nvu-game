@@ -140,7 +140,7 @@ export function validate(state: GameState, command: Command): Rejection | null {
         return reject("LockedOut", `Lockstep: ${c} played the last card and waits for their partner.`);
       }
       if (capReached(state)) {
-        return reject("CapReached", "Cap: the play zone already holds 3 cards.");
+        return reject("CapReached", `Cap: the play zone already holds ${String(state.rules.capLimit)} cards.`);
       }
       const card = p.hand.find((x) => x.id === command.cardId);
       if (!card) return reject("NotInHand", `That card is not in ${c}'s hand.`);
@@ -601,9 +601,6 @@ function answerExhaust(state: GameState, cardId: CardId | null, run: Run): GameS
 
 /* ------------------------------------------------------------ Turn Start */
 
-/** Rulebook, Each Turn, Turn Start: how many rooms are revealed to choose from. */
-const ROOMS_REVEALED = 3;
-
 /**
  * Rulebook, Each Turn, Turn Start, step 1: resolve `At Turn Start` effects
  * (Corrosive Acid) of the cards held now. If an Exhaust asks which card, the
@@ -643,7 +640,7 @@ function finishTurnStart(state: GameState, run: Run): GameState {
  * entered at once; this is how a Stairwell left alone must be fought.
  */
 function revealRooms(started: GameState, run: Run): GameState {
-  const revealed = started.floorDeck.slice(0, ROOMS_REVEALED);
+  const revealed = started.floorDeck.slice(0, started.rules.roomsRevealed);
   const [only] = revealed;
   if (!only) throw new CorruptStateError("Flipped an empty floor deck.");
   if (revealed.length === 1) return enterRoom(started, only.id, [], run);
@@ -672,7 +669,7 @@ function enterRoom(
   bottom: readonly RoomId[],
   run: Run,
 ): GameState {
-  const revealedCount = Math.min(ROOMS_REVEALED, state.floorDeck.length);
+  const revealedCount = Math.min(state.rules.roomsRevealed, state.floorDeck.length);
   const revealed = state.floorDeck.slice(0, revealedCount);
   const room = revealed.find((r) => r.id === roomId);
   if (!room) throw new CorruptStateError("Entered a room that was not revealed.");
@@ -966,7 +963,7 @@ function heavyExhaust(state: GameState, c: Character, card: Card, run: Run): Gam
   if (state.pending || state.phase === "GameOver") return state;
   if (!state.activeRoom?.keywords.includes("Heavy")) return state;
   const at = run.events.length;
-  const next = printedExhaust(state, c, 1, "Heavy", run, true);
+  const next = printedExhaust(state, c, state.rules.heavyExhaust, "Heavy", run, true);
   attribute(run, at, card.name);
   return settle(next, run);
 }
@@ -1103,7 +1100,7 @@ function unstablePenalty(state: GameState, room: Room, outcome: RoomOutcome, run
   const from = run.events.length;
   const [order, shuffled] = bothInOrder(state);
   let s = shuffled;
-  for (const c of order) s = printedExhaust(s, c, 2, room.name, run);
+  for (const c of order) s = printedExhaust(s, c, state.rules.unstableExhaust, room.name, run);
   attribute(run, from, room.name);
   return s;
 }
@@ -1667,7 +1664,7 @@ function revealLevelUp(
   source: string,
   run: Run,
 ): readonly LevelUpReveal[] {
-  const cards = state.pools[character].slice(0, REVEALED);
+  const cards = state.pools[character].slice(0, state.rules.levelUpReveal);
   if (cards.length === 0) {
     run.events.push({ type: "REWARD_POOL_EMPTY", character, source });
     return [];
@@ -1793,9 +1790,6 @@ function offerQueuedQuestion(state: GameState): GameState {
   return { ...state, pending: next, thisTurn: { ...state.thisTurn, questions: rest } };
 }
 
-/** How many cards a Good Stuff spread or a Level Up reveals (rulebook). */
-const REVEALED = 3;
-
 /**
  * Rulebook, Keywords: `Get Good Stuff`. Every standing character still owed
  * Good Stuff reveals one spread of up to 3 at the same time, the first
@@ -1817,7 +1811,7 @@ function offerGoodStuff(state: GameState, run: Run): GameState {
     owed[c] -= 1;
     const [source, ...later] = sources[c];
     sources[c] = later;
-    const cards = pool.slice(0, REVEALED);
+    const cards = pool.slice(0, state.rules.goodStuffReveal);
     pool = pool.slice(cards.length);
     if (cards.length === 0) {
       run.events.push({ type: "STUFF_POOL_EMPTY", character: c, pool: "good_stuff", ...fromSource(source) });

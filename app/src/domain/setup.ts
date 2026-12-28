@@ -9,6 +9,7 @@
 import { cardId, roomId } from "./ids";
 import type { Band, CardContent, CardFace, Character, RoomFace } from "./printed";
 import { shuffle } from "./rng";
+import { DEFAULT_RULES, resolveRules, type RuleOptions } from "./rules";
 import type { Card, DomainEvent, GameState, PlayerState, Room, TurnRecord } from "./types";
 
 /**
@@ -19,10 +20,10 @@ import type { Card, DomainEvent, GameState, PlayerState, Room, TurnRecord } from
 export const TOP_FLOOR = 6;
 
 /** Draw up to this many, each turn (Each Turn, Turn Start: Draw up to five). A card may tighten it. */
-export const HAND_CAP = 5;
+export const HAND_CAP = DEFAULT_RULES.handSize;
 
 /** The draw target under a Dim Active Room ("Dim (only draw up to 4 cards)"). */
-export const DIM_HAND_CAP = 4;
+export const DIM_HAND_CAP = DEFAULT_RULES.dimHandSize;
 
 /** What the players call a floor: "Floor 3", and "The Roof" for the sixth. */
 export const floorName = (floor: number): string =>
@@ -160,6 +161,8 @@ const freshPlayer = (deck: readonly Card[]): PlayerState => ({
 export interface GameSetup {
   /** On unless turned off: the engine picks orders at random instead of asking for them. */
   readonly simplified?: boolean;
+  /** Rulebook R46 unless named otherwise: the options to change, laid over `DEFAULT_RULES` (rules.ts). */
+  readonly rules?: Partial<RuleOptions>;
 }
 
 /**
@@ -193,6 +196,7 @@ export function createInitialState(
   const base: GameState = {
     seed: s6,
     simplified: setup.simplified ?? true,
+    rules: resolveRules(setup.rules),
     floor: 1,
     turn: 0,
     phase: "Turn Start",

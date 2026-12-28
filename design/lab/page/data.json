@@ -1,7 +1,7 @@
 {
- "updated": "28 December 2026, 21:10 UTC",
- "headline": "Four first rule sets bring novice play over one half. No single rule set passes every check yet.",
- "lede": "On today's rules the novice player, the second player and the strong player's first version all win 0 runs. Three finished searches give four proposed rule sets where the novice wins 64% to 74%. Each rule set fails one check. Rule sets A, B1 and B2 fail the Flee target, because most Flees have no card played and the same hand meets the next room. Rule set D adds one rule, \"when you Flee, discard your hand\", and passes the Flee target, but the second player wins only 29% on the thresholds of rule set D. A new search now combines the rule of D with the thresholds of A. Every rule set needs large threshold cuts on floors 4 and 5 and on the Roof. None of these numbers is confirmed on held-out seeds yet.",
+ "updated": "28 December 2026, 21:20 UTC",
+ "headline": "Five first rule sets bring novice play over one half. No single rule set passes every check yet.",
+ "lede": "On today's rules the novice player, the second player and the strong player's first version all win 0 runs. Four finished searches give five proposed rule sets where the novice wins 63% to 74%. Each rule set fails at least one check. Rule sets A, B1, B2 and C fail the Flee target, because most Flees have no card played and the same hand meets the next room. Rule set D adds one rule, \"when you Flee, discard your hand\", and passes the Flee target, but the second player wins only 29% on the thresholds of rule set D. A new search (E) now combines the rule of D with thresholds that the second player survives. Every rule set needs large threshold cuts on floors 4 and 5 and on the Roof: on today's thresholds, no rule switch wins a single run. None of these numbers is confirmed on held-out seeds yet.",
  "needs": [
   {
    "title": "Where does a real new pair sit?",
@@ -46,6 +46,10 @@
    {
     "label": "B2: Stairwell, no Flee",
     "src": "table/index.html#ruleset-b-stairwell-noflee"
+   },
+   {
+    "label": "C: Last Stand",
+    "src": "table/index.html#ruleset-c-laststand"
    },
    {
     "label": "D: Flee discards the hand",
@@ -425,6 +429,130 @@
     {
      "label": "Closest finish, seed 16246",
      "href": "replays/b-stairwell-noflee-novice-16246-victory.json"
+    }
+   ]
+  },
+  {
+   "letter": "C",
+   "title": "Last Stand (archive ticket 17) and Down for the floor (ticket 14).",
+   "summary": "A character with an empty deck and an empty discard pile plays the hand at no cost; a Clear shuffles the play zone back less 2 cards Exhausted; a Flee in last stand is a Down. The novice wins 63.5% of 400 runs, but the thresholds carry that result: last stand is worth about 6 points to the novice. The rule set fails the Flee target (57% after a Flee against 14% after a Clear), and the second player wins 43%.",
+   "changes": [
+    "Last stand, as archived ticket 17 (amended 25 August) with the exit cost of ticket 07: deck and discard both empty; hand played at no cost; a Clear shuffles the play zone back less 2 Exhausted; a Flee is a Down. The readings of each gap are machine choices; the evidence file gives numbers for each reading.",
+    "Bad Stuff owed from an empty pool becomes Exhaust 1 for each player (machine proposal).",
+    "Floors 2 and 3: thresholds ×0.8. Floor 4: ×0.7. Floor 5: ×0.5. Comrade Black 25/16 becomes 13/8. The Supreme Commander 30/30 becomes 12/12 (machine proposals).",
+    "Alternative file c-laststand-out adds ticket 14: a Down character is out for the rest of the floor and the survivor takes both shares."
+   ],
+   "rows": [
+    {
+     "player": "Today's rules, novice",
+     "seeds": "18000 to 18399",
+     "n": 400,
+     "win": 0.0,
+     "lo": 0.0,
+     "hi": 0.01,
+     "fleeAfterFlee": 0.7709999999999999,
+     "fleeAfterClear": 0.396,
+     "bothAct": 0.418,
+     "turns": 41.3
+    },
+    {
+     "player": "First-game level",
+     "seeds": "18000 to 18399",
+     "n": 400,
+     "win": 0.262,
+     "lo": 0.222,
+     "hi": 0.308,
+     "fleeAfterFlee": 0.591,
+     "fleeAfterClear": 0.322,
+     "bothAct": 0.564,
+     "turns": 37.3
+    },
+    {
+     "player": "Novice level",
+     "seeds": "18000 to 18399",
+     "n": 400,
+     "win": 0.635,
+     "lo": 0.5870000000000001,
+     "hi": 0.6809999999999999,
+     "fleeAfterFlee": 0.5720000000000001,
+     "fleeAfterClear": 0.14300000000000002,
+     "bothAct": 0.682,
+     "turns": 33.7
+    },
+    {
+     "player": "Regular level",
+     "seeds": "18000 to 18399",
+     "n": 400,
+     "win": 0.695,
+     "lo": 0.648,
+     "hi": 0.738,
+     "fleeAfterFlee": 0.64,
+     "fleeAfterClear": 0.081,
+     "bothAct": 0.677,
+     "turns": 33.6
+    },
+    {
+     "player": "Careful level",
+     "seeds": "18000 to 18399",
+     "n": 400,
+     "win": 0.862,
+     "lo": 0.825,
+     "hi": 0.893,
+     "fleeAfterFlee": 0.579,
+     "fleeAfterClear": 0.059000000000000004,
+     "bothAct": 0.6779999999999999,
+     "turns": 34.3
+    },
+    {
+     "player": "Second player",
+     "seeds": "18000 to 18099",
+     "n": 100,
+     "win": 0.43,
+     "lo": 0.337,
+     "hi": 0.528,
+     "fleeAfterFlee": 0.213,
+     "fleeAfterClear": 0.218,
+     "bothAct": 0.838,
+     "turns": 30.3
+    },
+    {
+     "player": "With Down for the floor: novice",
+     "seeds": "18000 to 18399",
+     "n": 400,
+     "win": 0.662,
+     "lo": 0.615,
+     "hi": 0.7070000000000001,
+     "fleeAfterFlee": 0.5820000000000001,
+     "fleeAfterClear": 0.14400000000000002,
+     "bothAct": 0.6809999999999999,
+     "turns": 34.0
+    },
+    {
+     "player": "With Down for the floor: second player",
+     "seeds": "18000 to 18099",
+     "n": 100,
+     "win": 0.54,
+     "lo": 0.44299999999999995,
+     "hi": 0.634,
+     "fleeAfterFlee": 0.295,
+     "fleeAfterClear": 0.23,
+     "bothAct": 0.797,
+     "turns": 30.7
+    }
+   ],
+   "notes": "Targets: win rate pass; both act pass; Flee chain FAIL; second player FAIL (43%; 54% with Down for the floor). On today's thresholds no combination of these switches wins a run (0 of 100 for each of 21 combinations). The warning in ticket 17 is real for the second player: it empties its deck on purpose 8 times a run, and all 43 of its wins passed through a last stand; the exit cost keeps that from winning runs by cycling alone. The novice does not do this: 95% of its Downs in last stand come from a Flee. The warning in ticket 14 is real for the novice: a lone survivor clears the floor in 8% of cases. Down for the floor also has a stall: a lone survivor with Hit 'n Run can Flee an Exhaust 1 room for ever (seen in 2 of about 10,000 runs). Files: design/lab/rulesets/c-laststand.yaml, c-laststand-out.yaml, c-laststand.evidence.md. Not yet checked on held-out seeds or by blind playtesters.",
+   "replays": [
+    {
+     "label": "Typical win, seed 18108",
+     "href": "replays/c-laststand-novice-18108-victory.json"
+    },
+    {
+     "label": "Typical loss, seed 18116",
+     "href": "replays/c-laststand-novice-18116-defeat.json"
+    },
+    {
+     "label": "Closest finish, seed 18228",
+     "href": "replays/c-laststand-novice-18228-victory.json"
     }
    ]
   },
@@ -875,7 +1003,7 @@
   {
    "name": "Rule-set search",
    "state": "running",
-   "note": "Done: numbers only (A), chosen Stairwell (B1, B2), the Flee chain (D). Running: Last Stand with Down (C), and a combined rule set (E)."
+   "note": "Done: numbers only (A), chosen Stairwell (B1, B2), Last Stand with Down (C), the Flee chain (D). Running: a combined rule set (E)."
   },
   {
    "name": "Final checks",

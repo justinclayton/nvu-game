@@ -15,7 +15,6 @@ import { legalCommands } from "../../moves";
 import type { Policy } from "../../policy";
 import type { Rng } from "../../rng";
 import { determinize, visibleKey } from "./determinize";
-import { Capacity } from "./capacity";
 import { DEFAULT_WEIGHTS, Model, type Weights } from "./model";
 import { distinct, searchTurn, settle, type Budget, type PlanStep } from "./search";
 import { WorthTable } from "./values";
@@ -30,16 +29,16 @@ export interface StrongBudget {
   /** Determinizations averaged for every other decision. */
   readonly aheadWorlds: number;
   /**
-   * Sample turns played to measure a pair of decks when a reward or a Scrap is
-   * on the table; 0 for none. Experimental: see capacity.ts for what it measured.
+   * A Play phase in a room with a way up is read in this many times the worlds:
+   * the floor, or the run, turns on it, and such turns are few.
    */
-  readonly samples: number;
+  readonly gateWorlds: number;
 }
 
 export const BUDGETS = {
-  fast: { turn: 150, ahead: 60, worlds: 1, aheadWorlds: 1, samples: 0 },
-  default: { turn: 400, ahead: 150, worlds: 1, aheadWorlds: 2, samples: 0 },
-  best: { turn: 1000, ahead: 300, worlds: 2, aheadWorlds: 4, samples: 0 },
+  fast: { turn: 150, ahead: 60, worlds: 1, aheadWorlds: 1, gateWorlds: 1 },
+  default: { turn: 400, ahead: 150, worlds: 1, aheadWorlds: 2, gateWorlds: 3 },
+  best: { turn: 1000, ahead: 300, worlds: 2, aheadWorlds: 4, gateWorlds: 4 },
 } as const satisfies Record<string, StrongBudget>;
 
 export type BudgetName = keyof typeof BUDGETS;
@@ -59,6 +58,11 @@ export interface Decision {
   readonly chosen: Command;
 }
 
+/** Whether the room on the table prints a line that goes up. */
+function atGate(state: GameState): boolean {
+  return state.activeRoom?.challenges.some((c) => c.thresholds.some((t) => t.ascends)) ?? false;
+}
+
 /** Turns on one floor before the player starts to worry less about stamina and more about getting out. */
 const PATIENCE = 30;
 
@@ -68,11 +72,7 @@ export function createStrongPlayer(options: StrongOptions = {}): Policy {
   const budgetOption = options.budget ?? "default";
   const knobs: StrongBudget = typeof budgetOption === "string" ? BUDGETS[budgetOption] : budgetOption;
   const worth = new WorthTable();
-  const model = new Model(
-    worth,
-    { ...DEFAULT_WEIGHTS, ...options.weights },
-    knobs.samples > 0 ? new Capacity(worth, knobs.samples) : null,
-  );
+  const model = new Model(worth, { ...DEFAULT_WEIGHTS, ...options.weights });
   const report = options.onDecision;
   let plan: readonly PlanStep[] = [];
   let floorSeen = -1;
@@ -83,7 +83,7 @@ export function createStrongPlayer(options: StrongOptions = {}): Policy {
     const s = settle(model, state, budget);
     if (s.phase === "GameOver") return model.value(s);
     // Straight to the next turn's start: a reward, a Scrap. Worth measuring the decks for.
-    if (s.phase === "Turn Start" && !s.pending) return model.value(s, true);
+    if (s.phase === "Turn Start" && !s.pending) return model.value(s);
     if (s.phase === "Play") {
       const found = searchTurn(model, s, budget, knobs.ahead);
       return found ? found.value : model.value(s);
@@ -101,35 +101,43 @@ export function createStrongPlayer(options: StrongOptions = {}): Policy {
 
   function choosePlay(state: GameState, legal: readonly Command[], rng: Rng): readonly [Command, Rng] {
     let r = rng;
-    const totals = new Map<string, { command: Command; sum: number; n: number }>();
+    const commands = new Map<string, Command>();
     const lines: { command: Command; line: readonly PlanStep[] }[] = [];
-    for (let w = 0; w < knobs.worlds; w++) {
+    const read: { readonly values: Map<string, number>; readonly worst: number }[] = [];
+    const worlds = knobs.worlds * (atGate(state) ? knobs.gateWorlds : 1);
+    for (let w = 0; w < worlds; w++) {
       const [world, next] = determinize(state, r);
       r = next;
       const found = searchTurn(model, world, { left: Number.MAX_SAFE_INTEGER }, knobs.turn);
       if (!found) continue;
       lines.push({ command: found.command, line: found.line });
+      const values = new Map<string, number>();
+      let worst = Infinity;
       for (const [sig, slot] of found.byRoot) {
         if (slot.value === -Infinity) continue;
-        const t = totals.get(sig) ?? { command: slot.command, sum: 0, n: 0 };
-        t.sum += slot.value;
-        t.n += 1;
-        totals.set(sig, t);
+        worst = Math.min(worst, slot.value);
+        values.set(sig, slot.value);
+        if (!commands.has(sig)) commands.set(sig, slot.command);
       }
+      read.push({ values, worst: worst === Infinity ? 0 : worst });
     }
+    // The search does not open every first move in every world. A move it left
+    // closed in a world counts there as that world's worst opened move, so a
+    // move that wins in one world is not thrown out for being unread in another.
+    const totals = [...commands].map(([sig, command]) => ({
+      command,
+      mean: read.reduce((n, world) => n + (world.values.get(sig) ?? world.worst), 0) / Math.max(1, read.length),
+    }));
     let best: { command: Command; mean: number } | null = null;
-    for (const t of totals.values()) {
-      // A command not scored in every world is not compared on fewer.
-      if (t.n < lines.length) continue;
-      const mean = t.sum / t.n;
-      if (!best || mean > best.mean) best = { command: t.command, mean };
+    for (const t of totals) {
+      if (!best || t.mean > best.mean) best = t;
     }
     const chosen = best?.command ?? lines[0]?.command ?? legal[0];
     if (!chosen) throw new Error("strong: Play phase offered no legal move");
     const answer = legal.find((c) => same(c, chosen)) ?? chosen;
     report?.({
       state,
-      options: [...totals.values()].map((t) => ({ command: t.command, value: t.sum / t.n })),
+      options: totals.map((t) => ({ command: t.command, value: t.mean })),
       chosen: answer,
     });
     const kept = lines.find((l) => same(l.command, chosen));

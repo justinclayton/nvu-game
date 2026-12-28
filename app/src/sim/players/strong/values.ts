@@ -46,6 +46,12 @@ export interface CardWorth {
 /** What one more card in hand is worth, in stat points. */
 const DRAW_WORTH = 1.5;
 
+/** Plays each character makes after the probed card in the whole-turn scene. */
+const FULL_TURN_PLAYS = 3;
+const FULL_TURN_HAND = 14;
+/** Share of a card's numbers taken from its best scene. */
+const BEST_SCENE = 0.7;
+
 const OTHER: Record<Character, Character> = { Red: "Gray", Gray: "Red" };
 
 const faceKey = (c: Card): string =>
@@ -139,9 +145,9 @@ export class WorthTable {
     return { deck, hand: [...hand, ...fill], discard: [], exhaust, down: false, drewThisTurn: 0 };
   }
 
-  private base(state: GameState, owner: Character, card: Card | null): GameState {
-    const own = this.side(owner, state, card ? [card] : [], 5);
-    const partner = this.side(OTHER[owner], state, [], 5);
+  private base(state: GameState, owner: Character, card: Card | null, handSize = 5): GameState {
+    const own = this.side(owner, state, card ? [card] : [], handSize);
+    const partner = this.side(OTHER[owner], state, [], handSize);
     const s: GameState = {
       ...state,
       phase: "Play",
@@ -222,6 +228,48 @@ export class WorthTable {
     };
   }
 
+  /**
+   * The card over a whole turn: it is played first, then each character plays
+   * `FULL_TURN_PLAYS` more cards, and the end of that turn is set against the
+   * end of the same turn without the card. A card whose numbers grow with what
+   * is played around it shows its full size only here.
+   */
+  private fullTurn(cold: GameState, owner: Character, card: Card): Measure | null {
+    const first = this.playIn(cold, owner, card);
+    if (!first) return null;
+    const plays = legalCommands(cold).filter(
+      (x): x is Extract<Command, { type: "PLAY_CARD" }> => x.type === "PLAY_CARD" && x.cardId === card.id,
+    );
+    plays.sort((a, b) => a.payWith.length - b.payWith.length);
+    const play = plays[0];
+    if (!play) return null;
+    const r = execute(cold, play);
+    if (!r.ok) return null;
+    let withIt = this.settle(r.state);
+    let without: GameState = { ...cold, [owner]: { ...cold[owner], hand: cold[owner].hand.filter((x) => x.id !== card.id) } };
+    for (let i = 0; i < FULL_TURN_PLAYS; i++) {
+      for (const c of [OTHER[owner], owner]) {
+        withIt = this.warmUp(withIt, c, card);
+        without = this.warmUp(without, c, card);
+      }
+    }
+    const p1 = statPool(withIt);
+    const p0 = statPool(without);
+    const hands = (s: GameState) => s.Red.hand.length + s.Gray.hand.length;
+    const exhausted = (s: GameState) => s.Red.exhaust.length + s.Gray.exhaust.length;
+    const dExhaust = exhausted(withIt) - exhausted(without);
+    const selfScrapped = withIt.scrapyard.some((x) => x.id === card.id) ? 1 : 0;
+    return {
+      oomph: p1.oomph - p0.oomph,
+      scramble: p1.scramble - p0.scramble,
+      cost: first.cost,
+      draws: hands(withIt) - hands(without) + play.payWith.length,
+      exhausts: Math.max(0, dExhaust),
+      recovers: Math.max(0, -dExhaust),
+      scraps: Math.max(0, withIt.scrapyard.length - without.scrapyard.length - selfScrapped),
+    };
+  }
+
   private measure(state: GameState, card: Card): CardWorth {
     const owner: Character = card.owner ?? "Gray";
     const probe: Card = { ...card, id: cardId(`${card.name}#probe`) };
@@ -237,6 +285,9 @@ export class WorthTable {
       warm = this.warmUp(warm, OTHER[owner], probe);
       const c = this.playIn(warm, owner, probe);
       if (c) measures.push({ m: c, weight: 1 });
+      // Hands big enough that neither turn runs out of cards to play or pay with.
+      const full = this.fullTurn(this.base(state, owner, probe, FULL_TURN_HAND), owner, probe);
+      if (full) measures.push({ m: full, weight: 1 });
     } catch {
       // A card the made-up scene cannot hold is read off its printed numbers below.
     }
@@ -259,8 +310,14 @@ export class WorthTable {
       // No held line that can be read.
     }
     const total = measures.reduce((n, x) => n + x.weight, 0);
+    // Whoever plays the card chooses when: the scene that shows the most of it
+    // counts for most of the number, the average of all of them for the rest.
+    const size = (m: Measure): number => m.oomph + m.scramble + DRAW_WORTH * m.draws - 0.6 * m.exhausts;
+    const top = measures.reduce<Measure | null>((b, x) => (b === null || size(x.m) > size(b) ? x.m : b), null);
     const avg = (f: (m: Measure) => number): number =>
-      total > 0 ? measures.reduce((n, x) => n + f(x.m) * x.weight, 0) / total : 0;
+      total > 0 && top
+        ? BEST_SCENE * f(top) + (1 - BEST_SCENE) * (measures.reduce((n, x) => n + f(x.m) * x.weight, 0) / total)
+        : 0;
     const dead = card.kind === "bad_stuff";
     // Playing a held card gives up its held line, so the pool moves by less
     // than the card adds; the held line is what the card is good for either way.

@@ -14,7 +14,7 @@ import { distinct } from "./search";
 /** Whole runs are played here; the machine may be busy. */
 const SLOW = 60_000;
 
-const FAST = { turn: 120, ahead: 50, worlds: 1, aheadWorlds: 1, samples: 0 } as const;
+const FAST = { turn: 120, ahead: 50, worlds: 1, aheadWorlds: 1, gateWorlds: 1 } as const;
 
 /** The states a short run passes through where the player has a real choice. */
 function decisionStates(seed: number, limit: number): GameState[] {
@@ -77,6 +77,14 @@ describe("the strong player", () => {
     const b = simulate(10_002, createStrongPlayer({ budget: FAST }), CARD_CONTENT, { maxCommands: 150 });
     expect(b.commands).toEqual(a.commands);
   });
+
+  it("reads several worlds a decision, more at a way up, and still plays the same run twice", () => {
+    const wide = { turn: 60, ahead: 30, worlds: 2, aheadWorlds: 2, gateWorlds: 2 } as const;
+    const a = simulate(10_004, createStrongPlayer({ budget: wide }), CARD_CONTENT, { maxCommands: 400 });
+    const b = simulate(10_004, createStrongPlayer({ budget: wide }), CARD_CONTENT, { maxCommands: 400 });
+    expect(a.rejection).toBeNull();
+    expect(b.commands).toEqual(a.commands);
+  }, SLOW);
 
   it("chooses the same command whatever order the face-down piles lie in", () => {
     const states = decisionStates(10_003, 110).filter((_, i) => i % 2 === 0);

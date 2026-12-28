@@ -259,6 +259,8 @@ export interface TurnResult {
   /** The line the best value was found on, root first. */
   readonly line: readonly PlanStep[];
   readonly spent: number;
+  /** The most both stats reached together on any position searched: `min(Oomph, Scramble)` at its highest. */
+  readonly peakBoth: number;
 }
 
 /** A cheap guess at how good a pool is against a room: a met Clearing line, or how far the nearest is. */
@@ -309,6 +311,7 @@ export function searchTurn(model: Model, root: GameState, budget: Budget, cap: n
   const byRoot = new Map<string, { command: Command; value: number }>();
   let best: { node: Node; last: Command; value: number } | null = null;
   const rootNames = cardNames(root);
+  let peakBoth = 0;
 
   const leaf = (node: Node, command: Command, after: GameState): void => {
     const value = model.value(settle(model, after, budget));
@@ -348,6 +351,7 @@ export function searchTurn(model: Model, root: GameState, budget: Budget, cap: n
       return;
     }
     const pool = statPool(state);
+    peakBoth = Math.max(peakBoth, Math.min(pool.oomph, pool.scramble));
     const cards = state.Red.hand.length + state.Gray.hand.length;
     const eager = node.parent === null || node.met !== node.parent.met;
     const plays = new Map<string, Edge[]>();
@@ -410,5 +414,5 @@ export function searchTurn(model: Model, root: GameState, budget: Budget, cap: n
     walk = walk.parent;
   }
   const first = line[0] as PlanStep;
-  return { command: first.command, value: found.value, byRoot, line, spent: start - budget.left };
+  return { command: first.command, value: found.value, byRoot, line, spent: start - budget.left, peakBoth };
 }

@@ -186,10 +186,13 @@ export function loadSession(
   saved: SavedRun,
   content: CardContent,
   notes: readonly Note[] = [],
+  /** The rule options of the rule set the run was recorded under, when the caller knows it; otherwise the run's own `ruleOptions`. `content` is then that rule set's card list. */
+  rules?: Partial<RuleOptions>,
 ): Session {
+  const options = rules ?? saved.ruleOptions;
   const session = createSession(saved.seed, content, {
     simplified: saved.simplified ?? false,
-    ...(saved.ruleOptions ? { rules: saved.ruleOptions } : {}),
+    ...(options ? { rules: options } : {}),
   });
   for (const [index, command] of saved.commands.entries()) {
     const result = session.getState().dispatch(command);

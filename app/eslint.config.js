@@ -45,7 +45,7 @@ function forbidLayers(path, allowed, extraPackages = []) {
 }
 
 export default tseslint.config(
-  { ignores: ["dist", "node_modules", "src/content/cards.generated.ts"] },
+  { ignores: ["dist", "node_modules", "src/content/cards.generated.ts", "src/content/rulesets.generated.ts"] },
 
   js.configs.recommended,
   ...tseslint.configs.recommended,

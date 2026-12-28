@@ -10,7 +10,7 @@
  */
 
 import { describeEvent } from "@application/narrate";
-import type { RunFile } from "@application/exportRun";
+import { rulesFieldOf, type RunFile } from "@application/exportRun";
 import type { RuleOptionsJson } from "./ruleset";
 import type { RunTrace } from "./runOne";
 
@@ -38,14 +38,7 @@ export interface RunFileContext {
   readonly player: string;
 }
 
-/**
- * The base rules version, or with any rule option set, that version plus the
- * rule set's hash. A rule set that changes only rule options has today's card
- * list, so without this a loader that knows nothing of rule sets would open
- * the file and replay it under the default rules.
- */
-export const rulesFieldOf = (ruleset: RunFileContext["ruleset"]): string =>
-  Object.keys(ruleset.rules).length === 0 ? ruleset.base.rules : `${ruleset.base.rules}+${ruleset.hash}`;
+export { rulesFieldOf };
 
 export function labRunFile(trace: RunTrace, context: RunFileContext): LabRunFile {
   return {

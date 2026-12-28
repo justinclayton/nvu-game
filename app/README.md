@@ -101,12 +101,14 @@ The same engine, driven from a terminal instead of a browser. The plan is
 it installs and regenerates whatever it needs on first use.
 
 ```
-bin/nvu play new  --seed N [--ask-order] [--run FILE]
+bin/nvu play new  --seed N [--ask-order] [--ruleset ID|FILE] [--run FILE]
 bin/nvu play move N        [--run FILE]
 bin/nvu play undo          [--run FILE]
 bin/nvu play note "text"   [--run FILE]
 bin/nvu play show          [--run FILE]
-bin/nvu replay FILE [--quiet]
+bin/nvu card "Name" [--ruleset ID|FILE]
+bin/nvu rules --ruleset ID|FILE
+bin/nvu replay FILE [--quiet] [--ruleset FILE]
 bin/nvu fuzz --seeds N [--from SEED]
 bin/nvu web
 bin/nvu revision
@@ -130,6 +132,24 @@ the CLI can continue a run the web game saved. `--run` defaults to `runs/<seed>.
 playtest note. After every move the CLI prints what just happened (`application/narrate.ts`), then
 the table (after `flip`, `end`, `new` and `undo`) or only what changed (after any other move), then
 the legal moves, numbered; `show` prints the table and the moves without moving.
+
+### Playing under a rule set
+
+A rule set is a proposal, never a ruling: an overlay file in `design/lab/rulesets/<id>.yaml` that
+names rule options (`src/domain/rules.ts`) and card overrides against `cards.yaml`. `play new
+--ruleset <id>` starts a run under one, with its card list and rule options. The run file records
+the rule set's id, the hash of what it resolved to, and its options (`ruleset` in the `nvu-run/1`
+file); every later `play` call, `replay` and the web table open that file only under the same rule
+set and refuse it with a sentence otherwise. `bin/nvu rules --ruleset <id>` prints what differs from
+the rulebook as the rules a player follows, and each changed card as before -> after
+(`application/rulesText.ts`, which the web table's panel prints too); `bin/nvu card "<name>"
+--ruleset <id>` prints one card as the rule set has it. `play stairwell [Name]` is the move for a
+rule set that sets the Stairwell aside.
+
+The web table lists the rule sets bundled at build time (`src/content/rulesets.generated.ts`,
+written by `make build` from the overlay files) in its header, starts under one named in the
+address as `#ruleset-<id>`, and shows a "PROPOSED rule set" strip with the same sentences. `make
+lab-table` builds the table into `design/lab/page/table/` for the lab page to embed.
 
 `src/sim/moves.ts` lists what is legal by asking the same queries the UI asks — the engine still
 checks every command it is handed, so the list only saves a caller from guessing. There is no

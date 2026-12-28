@@ -2,12 +2,17 @@
 
 import {
   allThresholds,
+  canFlip,
+  cannotFlee,
+  clearedOnFloor,
   contributionOf,
   costOf,
   enterableRooms,
+  inLastStand,
   metThresholds,
   payOptions,
   playableCards,
+  stairwellsOnOffer,
   statPool,
   thresholdLines,
 } from "@domain/queries";
@@ -97,7 +102,8 @@ export function printedRoomLines(room: RoomFace): string[] {
 }
 
 function roomLines(state: GameState, room: Room, label = "Room"): string[] {
-  const met = new Set(metThresholds(state));
+  // Only the Active Room's lines are checked against the pool; any other room is printed bare.
+  const met = new Set(room.id === state.activeRoom?.id ? metThresholds(state) : []);
   const lines = [`${label}: ${room.name} (${room.kind})`];
   if (room.text.trim() !== "") lines.push(`  ${room.text.trim()}`);
   const firsts = new Set(room.challenges.slice(1).map((c) => c.thresholds[0]));
@@ -109,14 +115,30 @@ function roomLines(state: GameState, room: Room, label = "Room"): string[] {
       .join(" and ");
     lines.push(`  ${mark} ${need}: ${t.outcome}`);
   }
-  lines.push(`    Flee: ${room.flee.text}`);
+  // A rule set may forbid Fleeing a Stairwell (rules.stairwellFlee); the printed line then is not a way out.
+  const noFlee = cannotFlee(state, room)
+    ? state.rules.stairwellStand === "payFleeAndStay"
+      ? "  (cannot be Fled: this is the price of meeting no challenge, and the room stays)"
+      : state.rules.stairwellStand === "stay"
+        ? "  (cannot be Fled: not resolved; with no challenge met the room stays)"
+        : "  (cannot be Fled: not resolved; with no challenge met the run is lost)"
+    : "";
+  lines.push(`    Flee: ${room.flee.text}${noFlee}`);
   return lines;
+}
+
+/** What a rule set's states add after a character's counts: Down, out for the floor, last stand. */
+function playerFlags(state: GameState, c: Character): string {
+  const p = playerOf(state, c);
+  if (p.down) return state.rules.down === "outForFloor" ? "DOWN (out for the rest of the floor)" : "DOWN";
+  if (inLastStand(state, c)) return "LAST STAND (their cards cost nothing; a Flee puts them Down)";
+  return "";
 }
 
 /** A character's live-card count: deck, discard and hand added together — exhaust is not counted. */
 function playerHeadLine(state: GameState, c: Character): string {
   const p = playerOf(state, c);
-  const flags = [p.down ? "DOWN" : ""].filter((s) => s !== "");
+  const flags = [playerFlags(state, c)].filter((s) => s !== "");
   const live = p.deck.length + p.discard.length + p.hand.length;
   return (
     `${c}: live ${String(live)} (deck ${String(p.deck.length)}, discard ${String(p.discard.length)}, ` +
@@ -164,9 +186,13 @@ export function renderTable(state: GameState): string {
       `   Good Stuff ${String(state.pools.goodStuff.length)}, Bad Stuff ${String(state.pools.badStuff.length)}`,
   );
   if (state.activeRoom) lines.push(...roomLines(state, state.activeRoom));
+  // rules.stairwellFlee: a Stairwell the team did not beat, faced again next turn.
+  if (state.heldRoom) lines.push(...roomLines(state, state.heldRoom, "Still facing (no rooms are revealed next turn)"));
   if (state.pending?.kind === "ChooseRoom") {
     for (const room of state.pending.options) lines.push(...roomLines(state, room, "Revealed"));
   }
+  // rules.stairwell "chosen": this floor's Stairwell, face up beside the Floor deck until the team goes to it.
+  for (const room of state.stairwells) lines.push(...roomLines(state, room, "Set aside"));
   const pool = state.resolution?.pool ?? statPool(state);
   if (state.phase === "Play" || state.playZone.length > 0 || state.resolution?.pool) {
     lines.push(`Stat pool: Oomph ${String(pool.oomph)}, Scramble ${String(pool.scramble)}`);
@@ -183,6 +209,11 @@ export function renderTable(state: GameState): string {
  * printed after each call ... lists the verbs open in this phase with the
  * cards eligible for each, not every combination").
  */
+const names = (rooms: readonly Room[]): string => rooms.map((r) => r.name).join(", ");
+
+/** With one Stairwell on offer the move needs no name; with more it does. */
+const stairwellName = (rooms: readonly Room[]): string => (rooms.length > 1 ? " <Name>" : "");
+
 export function moveHint(state: GameState): string {
   if (state.phase === "GameOver") return "No legal moves — the run is over.";
 
@@ -267,6 +298,14 @@ export function moveHint(state: GameState): string {
                 "name the rest to set the order they go to the bottom (default: as shown)"
             : `choose <Room> — ${which}; the rest go to the bottom in a random order`,
         );
+        if (pending.stairwells && pending.stairwells.length > 0) {
+          lines.push(
+            `stairwell${stairwellName(pending.stairwells)} — go to ${names(pending.stairwells)} instead; ` +
+              (pending.ordersRest
+                ? "every revealed room goes to the bottom, in the order you name after it (default: as shown)"
+                : "every revealed room goes to the bottom in a random order"),
+          );
+        }
         break;
       }
     }
@@ -275,13 +314,30 @@ export function moveHint(state: GameState): string {
   }
 
   switch (state.phase) {
-    case "Turn Start":
-      lines.push(
-        state.floorDeck.length > 0
-          ? "flip — reveal the top 3 rooms of the floor deck"
-          : "No legal moves — the run is over.",
-      );
+    case "Turn Start": {
+      const offered = stairwellsOnOffer(state);
+      if (state.heldRoom) {
+        lines.push(`flip — face ${state.heldRoom.name} again; no rooms are revealed`);
+      } else if (canFlip(state)) {
+        lines.push(`flip — reveal the top ${String(state.rules.roomsRevealed)} rooms of the floor deck`);
+      }
+      if (offered.length > 0) {
+        lines.push(
+          `stairwell${stairwellName(offered)} — go to ${names(offered)}` +
+            (canFlip(state) ? " instead of revealing rooms" : ": the Floor deck is empty, so it is all that is left"),
+        );
+      } else if (state.stairwells.length > 0 && !state.heldRoom) {
+        // Set aside, but not to be gone to yet: say why, so the missing move is not a puzzle.
+        const short = state.rules.stairwellAfterCleared - clearedOnFloor(state);
+        lines.push(
+          short > 0
+            ? `(${names(state.stairwells)} cannot be chosen yet: Clear ${String(short)} more room${short === 1 ? "" : "s"} of this floor)`
+            : `(${names(state.stairwells)} can be chosen once the rooms are revealed)`,
+        );
+      }
+      if (lines.length === 0) lines.push("No legal moves.");
       break;
+    }
 
     case "Play": {
       for (const c of CHARACTERS) {

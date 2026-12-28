@@ -4,7 +4,9 @@
 # shows a card is generated from it or checked against it.
 #
 #   make            what each target does
-#   make build      regenerate the generated card modules from cards.yaml
+#   make build      regenerate the generated card modules from cards.yaml, and the
+#                   rule sets bundled with the web table from design/lab/rulesets
+#   make lab-table  build the web table into design/lab/page/table/ for the lab page
 #   make check      fail if anything has drifted from the card list
 #   make app        run the web game's dev server (an alias for bin/nvu web)
 #   make app-check  lint, typecheck and test the web game, the sim and the CLI
@@ -15,11 +17,12 @@
 #   make pdf        create the card sheet PDF, fronts and backs, print/card-sheet-R29.C43.pdf
 #   make rulebook   create the rulebook PDF, print/rulebook-R29.C43.pdf
 
-.PHONY: help build check bump-revision bump-rules-version revision app app-check app-install sheet card-editor pdf rulebook all
+.PHONY: help build check lab-table bump-revision bump-rules-version revision app app-check app-install sheet card-editor pdf rulebook all
 default: build
 
 help:
-	@echo "make build   regenerate the generated card modules from cards.yaml"
+	@echo "make build   regenerate the generated card modules from cards.yaml, and the bundled rule sets"
+	@echo "make lab-table  build the web table into design/lab/page/table/ for the lab page (rules lab)"
 	@echo "make check   fail if a generated card module is stale or the card sheet stops printing it"
 	@echo "make app        run the web game's dev server (an alias for bin/nvu web)"
 	@echo "make app-check  lint, typecheck and test the web game, the sim and the CLI"
@@ -32,12 +35,33 @@ help:
 	@echo ""
 	@echo "Change a card in cards.yaml, then: make build check"
 
-build: tools/cards.js
+build: tools/cards.js app/src/content/rulesets.generated.ts
 
 # Regenerating is cheap, so cards.js is rebuilt whenever a source is newer.
 # The rulebook is one: its rules version is stamped on every printed card.
 tools/cards.js: cards.yaml rulebook.md tools/cards.mjs
 	node tools/cards.mjs build
+
+# The rule sets the web table can start a game under: every
+# design/lab/rulesets/*.yaml resolved against cards.yaml into one module
+# (app/scripts/rulesets.ts). The folder is a prerequisite so that adding or
+# removing a file rebuilds it. The resolver is the app's own TypeScript, so on
+# a clone with app/ not installed yet the committed module stands.
+TSX = app/node_modules/.bin/tsx --tsconfig app/tsconfig.json
+app/src/content/rulesets.generated.ts: design/lab/rulesets $(wildcard design/lab/rulesets/*.yaml) \
+		cards.yaml rulebook.md tools/cards.mjs app/scripts/rulesets.ts app/src/cli/lab/bundle.ts app/src/lab/ruleset.ts
+	@if [ -x app/node_modules/.bin/tsx ]; then \
+		$(TSX) app/scripts/rulesets.ts && touch $@; \
+	else \
+		echo "app/ not installed — leaving app/src/content/rulesets.generated.ts as committed (run: make app-install)"; \
+	fi
+
+# The web table as static files the lab page embeds in an iframe:
+# design/lab/page/table/index.html#ruleset-<id>. Relative asset paths, so the
+# folder works from any address. Not committed (.gitignore).
+lab-table: app/node_modules build
+	cd app && npx vite build --base=./ --outDir ../design/lab/page/table --emptyOutDir
+	@echo "built design/lab/page/table/ — open table/index.html#ruleset-<id>"
 
 # Raise R or C if the rulebook or the card list changed without one, then
 # rebuild the generated card modules that stamp them. The pre-commit hook and
@@ -56,7 +80,7 @@ revision:
 check: build
 	node tools/cards.mjs check
 	@if [ -d app/node_modules ]; then \
-		cd app && npx vitest run src/content; \
+		$(TSX) app/scripts/rulesets.ts check && cd app && npx vitest run src/content; \
 	else \
 		echo "app/ not installed — skipping the content drift test (run: make app-install)"; \
 	fi

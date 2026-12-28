@@ -1,0 +1,48 @@
+# The game as it stands: cards.yaml and rulebook.md at the base revision, with
+# no rule option and no override. Every other rule set is read against this one.
+#
+# THE FORMAT (read by app/src/lab/ruleset.ts, with the parser cards.yaml uses)
+#
+#   id          the file's name without .yaml
+#   title       one line
+#   status      proposed, always: the designer rules, a file never marks itself ruled
+#   base        { rules: R<n>, cards: C<n> } the revision the file was written
+#               against; it is refused on any other
+#   provenance  where the ideas in the file come from
+#   rules       the engine's rule switches, as an indented block; {} for none
+#   cards       a list of overrides, applied top to bottom; [] for none
+#
+# Every override carries  set: proposed,  a  source:  (an issue such as "#361",
+# an archive file, or "machine proposal"; quote a value that starts with #) and
+# an optional  why:.  Challenge and threshold indexes count from 1, in printed
+# order. The ops:
+#
+#   op: set               card, and any of cost / oomph / scramble / count / rarity
+#   op: threshold         card, challenge, threshold, then value (same stat), or
+#                         stat + value, or stats: { Oomph: N, Scramble: M }, and/or
+#                         outcome: "..." to replace the outcome line
+#   op: add_threshold     card, challenge (one past the last adds a challenge),
+#                         stat + value or stats, outcome, optional at: position
+#   op: remove_threshold  card, challenge, threshold
+#   op: flee              card, text: "..." to replace the Flee line, or remove: true
+#   op: scale_thresholds  tier (1-5, roof, all), optional kind (room, stairwell),
+#                         factor, rounding (nearest = half up, up, down), optional
+#                         min (default 1)
+#   op: remove            card
+#   op: add               a whole card, written as cards.yaml writes one (name,
+#                         kind, ...); only a card that exists in the designer's text
+#
+# An outcome or Flee line must use wording the card grammar already reads
+# (tools/cards.mjs); anything else is an error, never a line with no effect.
+
+id: baseline
+title: Today's rules and cards, unchanged
+status: proposed
+base: { rules: R46, cards: C71 }
+provenance: >-
+  Nothing here is a proposal. This file exists so the lab measures today's
+  game through the same path as every proposed rule set.
+
+rules: {}
+
+cards: []

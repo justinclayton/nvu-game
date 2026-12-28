@@ -102,12 +102,11 @@ describe("the splash screen", () => {
   const splash = () => document.querySelector(".splash");
   const buttons = () => screen.getAllByRole("button").map((b) => b.textContent);
 
-  it("comes before the table, says what the game is, and starts a run", async () => {
+  it("comes before the table and starts a run", async () => {
     await openPage();
     expect(screen.getByRole("heading", { name: "North vs Up" })).toBeDefined();
-    expect(splash()?.textContent).toMatch(/cooperative roguelike deckbuilding card game/);
     expect(document.querySelector(".table")).toBeNull();
-    expect(buttons()).toEqual(["Start a run"]);
+    expect(buttons()).toEqual(["Start a run", "Rulebook"]);
 
     press("Start a run");
     expect(splash()).toBeNull();
@@ -118,8 +117,8 @@ describe("the splash screen", () => {
     keepInBrowser(botRun(1, 12));
     const kept = localStorage.getItem(KEPT);
     await openPage();
-    expect(splash()?.textContent).toMatch(/Your last run: Floor \d+, turn \d+C/);
-    expect(buttons()).toEqual(["Continue run"]);
+    expect(splash()?.textContent).toMatch(/Your last run: Floor \d+, turn \d+$/);
+    expect(buttons()).toEqual(["Continue run", "Rulebook"]);
     expect(localStorage.getItem(KEPT)).toBe(kept);
 
     press("Continue run");
@@ -131,7 +130,7 @@ describe("the splash screen", () => {
     keepInBrowser(botRun(9));
     await openPage();
     expect(splash()?.textContent).toMatch(/finished/);
-    expect(buttons()).toEqual(["New run", "See how it ended"]);
+    expect(buttons()).toEqual(["New run", "See how it ended", "Rulebook"]);
     press("New run");
     isNewRun();
     expect(localStorage.getItem(KEPT)).toBeNull();
@@ -151,7 +150,7 @@ describe("the splash screen", () => {
     keepInBrowser(botRun(1, 12), { rules: "R1" });
     const kept = localStorage.getItem(KEPT);
     await openPage();
-    expect(buttons()).toEqual(["Start a run"]);
+    expect(buttons()).toEqual(["Start a run", "Rulebook"]);
     expect(localStorage.getItem(KEPT)).toBe(kept);
     expect(localStorage.getItem(LOST)).toBeNull();
 

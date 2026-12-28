@@ -94,11 +94,11 @@ it in the CLI.
 
 ## The splash screen
 
-The page opens on `Splash.tsx`: what the game is, who Red and Gray are, and the way to the table.
-`main.tsx` renders it in place of the table, so there is no table behind it and nothing in the run
-waits on it. It shows once per page load. New run, Go again and opening a run file go straight to
-the table, and so does `?fixture=`. Its words are `rulebook.md`'s. Its styles are in `splash.css`,
-on the colors and typefaces `table.css` sets.
+The page opens on `Splash.tsx`, a title screen: the game's name, the way to the table, and the
+Rulebook button. `main.tsx` renders it in place of the table, so there is no table behind it and
+nothing in the run waits on it. It shows once per page load. New run, Go again and opening a run
+file go straight to the table, and so does `?fixture=`. Its styles are in `splash.css`, on the
+colors and typefaces `table.css` sets.
 
 A kept run changes what the buttons say: Continue run for one in progress, New run and See how it
 ended for a finished one. The splash only reads that run. It is picked up, or set aside, when a

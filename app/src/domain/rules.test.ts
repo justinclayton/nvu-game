@@ -52,6 +52,9 @@ describe("DEFAULT_RULES is the rulebook", () => {
       lastStand: "off",
       down: "runLost",
       badStuffPoolEmpty: "nothing",
+      fleeHand: "kept",
+      fledRoom: "bottom",
+      badStuffPays: "never",
     });
   });
 });

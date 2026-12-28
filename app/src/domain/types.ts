@@ -682,6 +682,8 @@ type DomainEventBody =
   | { readonly type: "ROOM_FLED"; readonly room: Room }
   | { readonly type: "FLED_TO_BOTTOM"; readonly room: Room }
   | { readonly type: "FLED_TO_TOP"; readonly room: Room }
+  /** `rules.fledRoom: "removed"`: a Fled Room left the floor instead of going under the Floor deck. */
+  | { readonly type: "FLED_OUT_OF_FLOOR"; readonly room: Room }
   | {
       readonly type: "WENT_DOWN";
       readonly character: Character;

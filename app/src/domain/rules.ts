@@ -241,6 +241,52 @@ export interface RuleOptions {
    *   and `Exhaust 1` for each Bad Stuff still not to be had.
    */
   readonly badStuffPoolEmpty: "nothing" | "exhaust1" | "reshuffleScrapped" | "reshuffleThenExhaust1";
+
+  /* ------------------------------------------ the Flee chain */
+
+  /**
+   * A found pattern, not a designer idea: after a Flee the next turn is a
+   * Flee far more often than after a Clear. One measured cause is the hand.
+   * Rulebook, About the game: "Cards you don't spend stay in your hand", so a
+   * team that Flees with little or nothing played meets the next room with
+   * the cards that just fell short.
+   *
+   * - `kept`: today, as the rulebook says.
+   * - `discarded`: MACHINE-MADE proposal. "When you Flee, discard your hand."
+   *   At Cleanup of a turn that ends in a Flee, after any held card's own
+   *   Cleanup line, each player moves every card in their hand to their
+   *   discard pile, Bad Stuff included, and so draws a new hand next turn.
+   * - `discardedButBadStuff`: MACHINE-MADE proposal. The same, but Bad Stuff
+   *   stays in the hand: a Flee does not shake it off.
+   *
+   * Under `stairwellFlee: "forbidden"`, a Stairwell the team met no challenge
+   * on and could not Flee counts as a Flee here.
+   */
+  readonly fleeHand: "kept" | "discarded" | "discardedButBadStuff";
+
+  /**
+   * Rulebook, Outcome, Flee: "then put the room card on the bottom of the
+   * Floor deck." A floor is seven cards and three are revealed a turn, so a
+   * Fled room is back in front of the team within two turns.
+   *
+   * - `bottom`: today, as the rulebook says.
+   * - `removed`: MACHINE-MADE proposal. A Fled `Room` is out of the floor: it
+   *   goes back to the box (not the Rooms pile: it was not Cleared). A Fled
+   *   `Stairwell` still goes to the bottom, or the floor could not be left,
+   *   and a `Relentless` room still goes on top, as its keyword prints.
+   */
+  readonly fledRoom: "bottom" | "removed";
+
+  /**
+   * Rulebook, Play: "you can only pay for a card with other cards from your
+   * own hand, and never with `Bad Stuff`."
+   *
+   * - `never`: today, as the rulebook says.
+   * - `allowed`: MACHINE-MADE proposal. Bad Stuff may be discarded to pay for
+   *   a card like any other card. (It goes to the discard pile and comes back
+   *   round; only playing it Scraps it.)
+   */
+  readonly badStuffPays: "never" | "allowed";
 }
 
 /** Rulebook R46 as printed. A run with these rules is today's game, bit for bit. */
@@ -271,6 +317,10 @@ export const DEFAULT_RULES: RuleOptions = {
   downShare: "skipped",
 
   badStuffPoolEmpty: "nothing",
+
+  fleeHand: "kept",
+  fledRoom: "bottom",
+  badStuffPays: "never",
 };
 
 /** What each option may be: a lowest whole number, or the list of its values. */
@@ -305,6 +355,10 @@ export const RULE_VALUES: {
   downShare: ["skipped", "survivor"],
 
   badStuffPoolEmpty: ["nothing", "exhaust1", "reshuffleScrapped", "reshuffleThenExhaust1"],
+
+  fleeHand: ["kept", "discarded", "discardedButBadStuff"],
+  fledRoom: ["bottom", "removed"],
+  badStuffPays: ["never", "allowed"],
 };
 
 export const RULE_KEYS = Object.keys(DEFAULT_RULES) as readonly (keyof RuleOptions)[];

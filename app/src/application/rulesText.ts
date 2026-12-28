@@ -265,6 +265,33 @@ function badStuffDifferences(r: RuleOptions): RuleDifference[] {
   }
 }
 
+/** The Flee chain switches (rules.ts): every one a machine-made proposal. */
+function fleeDifferences(r: RuleOptions): RuleDifference[] {
+  const out: RuleDifference[] = [];
+  if (r.badStuffPays === "allowed") {
+    out.push({
+      where: "Play",
+      text: "Bad Stuff may be discarded to pay for a card, like any other card in your hand (the rulebook says never with Bad Stuff). It goes to your discard pile; only playing it Scraps it.",
+    });
+  }
+  if (r.fleeHand !== "kept") {
+    out.push({
+      where: "Outcome, Flee",
+      text:
+        r.fleeHand === "discarded"
+          ? "When you Flee, discard your hand: at Cleanup of a turn that ended in a Flee, after any card's own Cleanup effect, each player moves every card in their hand to their discard pile, Bad Stuff included. (The rulebook has unspent cards stay in your hand; they still do after a Clear.)"
+          : "When you Flee, discard your hand, except Bad Stuff: at Cleanup of a turn that ended in a Flee, after any card's own Cleanup effect, each player moves every card in their hand that is not Bad Stuff to their discard pile. (The rulebook has unspent cards stay in your hand; they still do after a Clear.)",
+    });
+  }
+  if (r.fledRoom === "removed") {
+    out.push({
+      where: "Outcome, Flee",
+      text: "A `Room` you Flee leaves the floor: put it back in the box, not on the bottom of the Floor deck and not on the Rooms pile. A `Stairwell` you Flee still goes to the bottom of the Floor deck, and a `Relentless` room still goes on top.",
+    });
+  }
+  return out;
+}
+
 /** False for a line that restates a number an override left as it was ("oomph: 8 -> 8"). */
 function isChange(line: string): boolean {
   const m = /^(?:[^:]+: )?(.+) -> (.+)$/.exec(line);
@@ -285,6 +312,7 @@ export function ruleSetDifferences(facts: Pick<RuleSetFacts, "rules" | "override
       ...lastStandDifferences(r),
       ...downDifferences(r),
       ...badStuffDifferences(r),
+      ...fleeDifferences(r),
     ],
     cards: facts.overrides.map((o) => ({ ...o, changes: o.changes.filter(isChange) })),
   };

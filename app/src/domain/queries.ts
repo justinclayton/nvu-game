@@ -325,7 +325,8 @@ export function costOverrideSpentBy(
 export function payOptions(state: GameState, c: Character, cardId: CardId): readonly Card[] {
   const own = playerOf(state, c).hand.filter((x) => x.id !== cardId);
   const pool = handsShared(state) ? [...own, ...playerOf(state, other(c)).hand] : own;
-  return pool.filter((x) => x.kind !== "bad_stuff");
+  // `rules.badStuffPays: "allowed"` (MACHINE-MADE proposal, rules.ts): Bad Stuff pays like any card.
+  return state.rules.badStuffPays === "allowed" ? pool : pool.filter((x) => x.kind !== "bad_stuff");
 }
 
 /**

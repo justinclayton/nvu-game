@@ -1,0 +1,91 @@
+# The Flee chain, direction D of the rule-set search: one rule, "When you
+# Flee, discard your hand", and the smallest threshold changes that let a
+# novice pair win most runs under it.
+#
+# WHY THIS RULE. On today's rules the turn after a Flee is a Flee 72% of the
+# time for the novice, against 39% after a Clear. Measured causes, in the
+# evidence file next to this one: where runs can be won at all, the largest is
+# the hand. A Flee with nothing played (6 or 7 Flees in 10) leaves the same
+# ten cards for the next room; "Cards you don't spend stay in your hand".
+# Throwing the hand in after a Flee takes P(Flee | Flee) from 51% to 35% with
+# every number in this file held the same, and novice wins from 54% to 74%.
+#
+# QUESTIONS FOR THE DESIGNER (evidence per letter in d-chain.evidence.md)
+#
+#   A  Is "When you Flee, discard your hand" a rule you want at all? It is an
+#      exception to "Cards you don't spend stay in your hand" (which still
+#      holds after a Clear). Options: (a) every Flee, as here; (b) not at all;
+#      (c) "may discard": not built, because the novice by its calibration
+#      never sees the point of throwing cards in, so (c) measures as (b).
+#   B  Does the discard take Bad Stuff with it? (a) yes, as here: the Bad Stuff
+#      goes round with the deck; (b) no, Bad Stuff stays in the hand
+#      (`fleeHand: discardedButBadStuff`): the chain comes most of the way back.
+#   C  The empty Bad Stuff pool. With (A) a free Flee would also be a free new
+#      hand, so this file closes it with `exhaust1`. The four readings measure
+#      the same for the novice; the choice is the designer's.
+#   D  The Roof's Flee line. It is the dial for the win rate that does not
+#      move the chain: Exhaust 5 (today) / 10 / 12 / 15.
+#   E  The thresholds are cut by floor, not by card: floors 2-3 x0.9, floor 4
+#      x0.8, floor 5 x0.5, the Roof x1/3. The curve for each is in the
+#      evidence file.
+
+id: d-chain
+title: "When you Flee, discard your hand; thresholds cut by floor (x0.9, x0.9, x0.8, x0.5, Roof x1/3)"
+status: proposed
+base: { rules: R46, cards: C71 }
+provenance: >-
+  Machine proposal from the rule-set search, direction D (the Flee chain).
+  Neither rule option is the designer's idea; the threshold factors are the
+  search's. Nothing here is ruled.
+
+rules:
+  fleeHand: discarded
+  badStuffPoolEmpty: exhaust1
+
+cards:
+  - op: scale_thresholds
+    tier: 2
+    factor: 0.9
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "Floors 2-3 at x1.0 with the rest of this file: novice wins 59% and Flees 39-46% of turns there; at x0.9, 74% and 24-31%."
+
+  - op: scale_thresholds
+    tier: 3
+    factor: 0.9
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "As floor 2: one factor for both floors."
+
+  - op: scale_thresholds
+    tier: 4
+    factor: 0.8
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "Floor 4 is where the chain is longest (Sexy Blob, Communist Botox Lab). x0.9: novice wins 64%, P(Flee|Flee) 39% against 23% after a Clear; x0.8: 74%, 35% against 20%."
+
+  - op: scale_thresholds
+    tier: 5
+    factor: 0.5
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "Floor 5 asks 30-41 stats of a team that makes about 20. x0.6: novice wins 59%, 45% of floor 5 turns are Flees and P(Flee|Flee) is 45%; x0.5: 74%, 22% and 35%."
+
+  - op: scale_thresholds
+    tier: roof
+    factor: 0.33
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "The Supreme Commander 30/30 becomes 10/10. Novice wins 8% at 15/15 (x0.5), 43% at 12/12, 59% at 11/11, 74% at 10/10; the team makes a median 11 Oomph and 10 Scramble there."
+
+  - op: flee
+    card: The Supreme Commander
+    text: "Both players Exhaust 15."
+    set: proposed
+    source: machine proposal
+    why: "Novice wins 90% at Exhaust 5 (printed), 83% at 10, 78% at 12, 74% at 15, 69% at 20. P(Flee|Flee) is 34-35% at every one: this line sets the win rate and leaves the chain alone."

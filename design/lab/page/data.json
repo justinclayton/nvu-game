@@ -1,7 +1,7 @@
 {
- "updated": "28 December 2026, 21:02 UTC",
+ "updated": "28 December 2026, 21:03 UTC",
  "headline": "Five proposed rule sets let a new-player bot win over half its runs. No rule set passes every check yet.",
- "lede": "The rules lab is a machine search for rule and card-number changes that meet your written targets for North vs Up. Programs (bots) play thousands of runs; no person played. On today's rules every bot wins 0 runs. Five proposed rule sets bring the bot that stands in for new players to 63% to 74% wins, and each one still fails at least one check. One more search is running, and the final checks have not started. The section below explains the bots, the terms and the current state.",
+ "lede": "On today's rules every bot wins 0 runs. Five proposed rule sets bring the novice bot to 63% to 74% wins, and each one still fails at least one check. Rule sets A, B1, B2 and C fail the Flee target: most Flees have no card played, so the same hand meets the next room. Rule set D adds one rule, \"when you Flee, discard your hand\", and passes the Flee target, but the second player wins only 29% on its thresholds. Search E is combining that rule with thresholds that the second player survives. Every rule set needs large threshold cuts on floors 4 and 5 and on the Roof.",
  "needs": [
   {
    "title": "Where does a real new pair sit?",
@@ -63,11 +63,26 @@
    "title": "Numbers only: lower thresholds, no rule change except the stall fix.",
    "summary": "Thresholds alone bring the novice to 74% of 400 runs. The rule set fails the Flee target (52% after a Flee against 9% after a Clear), and the second player wins 62%, 12 points below the novice. Nearly every novice run reaches the Roof, so the Roof number alone decides the win rate.",
    "changes": [
-    "Floor 1: no change.",
-    "Floor 2: every threshold ×0.8. Floors 3 and 4: ×0.7. Floor 5: ×0.4 (machine proposals). Side effect: floor 5 then asks for less than floor 4.",
-    "The Supreme Commander 30/30 becomes 11/11 (machine proposal).",
-    "Bad Stuff owed from an empty pool becomes Exhaust 1 for each player (machine proposal; it ends the free-Flee stall).",
-    "No Flee line, starter, reward or Stuff card changes."
+    {
+     "text": "Floor 1: no change.",
+     "source": "unchanged"
+    },
+    {
+     "text": "Floor 2: every threshold ×0.8. Floors 3 and 4: ×0.7. Floor 5: ×0.4. Side effect: floor 5 then asks for less than floor 4.",
+     "source": "machine proposals"
+    },
+    {
+     "text": "The Supreme Commander 30/30 becomes 11/11.",
+     "source": "machine proposal"
+    },
+    {
+     "text": "Bad Stuff owed from an empty pool becomes Exhaust 1 for each player.",
+     "source": "machine proposal; it ends the free-Flee stall"
+    },
+    {
+     "text": "No Flee line, starter, reward or Stuff card changes.",
+     "source": "unchanged"
+    }
    ],
    "rows": [
     {
@@ -212,10 +227,22 @@
    "title": "#344: the team chooses when to go to the Stairwell. A Flee is allowed.",
    "summary": "The Stairwell is set aside. After 2 rooms of the floor are Cleared, the team may go to the Stairwell instead of revealing rooms. The novice wins 69% of 400 held-back development seeds. The rule set fails two targets: a Flee still follows a Flee far more often than it follows a Clear, and the second player wins only 53%.",
    "changes": [
-    "Stairwell set aside; the team goes instead of revealing rooms, once 2 rooms are Cleared (your idea in #344; the timing and the 2-room gate are machine proposals).",
-    "Bad Stuff owed from an empty pool becomes Exhaust 1 for each player (machine proposal; it ends the free-Flee stall).",
-    "Floors 2 and 3, rooms and Stairwell: thresholds ×0.9. Floor 4: ×0.8. Floor 5 rooms: ×0.6 (machine proposals).",
-    "Comrade Black 25/16 becomes 10/6. The Supreme Commander 30/30 becomes 9/9 (machine proposals)."
+    {
+     "text": "Stairwell set aside; the team goes instead of revealing rooms, once 2 rooms are Cleared.",
+     "source": "your idea in #344; the timing and the 2-room gate are machine proposals"
+    },
+    {
+     "text": "Bad Stuff owed from an empty pool becomes Exhaust 1 for each player.",
+     "source": "machine proposal; it ends the free-Flee stall"
+    },
+    {
+     "text": "Floors 2 and 3, rooms and Stairwell: thresholds ×0.9. Floor 4: ×0.8. Floor 5 rooms: ×0.6.",
+     "source": "machine proposals"
+    },
+    {
+     "text": "Comrade Black 25/16 becomes 10/6. The Supreme Commander 30/30 becomes 9/9.",
+     "source": "machine proposals"
+    }
    ],
    "rows": [
     {
@@ -324,11 +351,26 @@
    "title": "#344 with your 23 December note: the Stairwell cannot be Fled.",
    "summary": "The Stairwell is set aside and the team may go from the first turn of the floor. A Stairwell cannot be Fled, the Roof included: if no challenge is met, the run is lost. The novice wins 64% and the second player wins 70%. The Flee chain target still fails on the 15-point rule. First-game level wins 21%.",
    "changes": [
-    "Stairwell set aside; the team may go from the first turn (your idea in #344).",
-    "No Flee from a Stairwell or the Roof; a miss loses the run (your 23 December note; the miss-loses-the-run reading is a machine choice, see the evidence file for the other two readings).",
-    "Bad Stuff owed from an empty pool becomes Exhaust 1 for each player (machine proposal; it ends the free-Flee stall).",
-    "Floors 2 and 3, rooms and Stairwell: thresholds ×0.8. Floor 4: ×0.6. Floor 5 rooms: ×0.5 (machine proposals).",
-    "Comrade Black 25/16 becomes 8/5. The Supreme Commander 30/30 becomes 8/8 (machine proposals)."
+    {
+     "text": "Stairwell set aside; the team may go from the first turn.",
+     "source": "your idea in #344"
+    },
+    {
+     "text": "No Flee from a Stairwell or the Roof; a miss loses the run.",
+     "source": "your 23 December note; the miss-loses-the-run reading is a machine choice, see the evidence file for the other two readings"
+    },
+    {
+     "text": "Bad Stuff owed from an empty pool becomes Exhaust 1 for each player.",
+     "source": "machine proposal; it ends the free-Flee stall"
+    },
+    {
+     "text": "Floors 2 and 3, rooms and Stairwell: thresholds ×0.8. Floor 4: ×0.6. Floor 5 rooms: ×0.5.",
+     "source": "machine proposals"
+    },
+    {
+     "text": "Comrade Black 25/16 becomes 8/5. The Supreme Commander 30/30 becomes 8/8.",
+     "source": "machine proposals"
+    }
    ],
    "rows": [
     {
@@ -437,10 +479,22 @@
    "title": "Last Stand (archive ticket 17) and Down for the floor (ticket 14).",
    "summary": "A character with an empty deck and an empty discard pile plays the hand at no cost; a Clear shuffles the play zone back less 2 cards Exhausted; a Flee in last stand is a Down. The novice wins 63.5% of 400 runs, but the thresholds carry that result: last stand is worth about 6 points to the novice. The rule set fails the Flee target (57% after a Flee against 14% after a Clear), and the second player wins 43%.",
    "changes": [
-    "Last stand, as archived ticket 17 (amended 25 August) with the exit cost of ticket 07: deck and discard both empty; hand played at no cost; a Clear shuffles the play zone back less 2 Exhausted; a Flee is a Down. The readings of each gap are machine choices; the evidence file gives numbers for each reading.",
-    "Bad Stuff owed from an empty pool becomes Exhaust 1 for each player (machine proposal).",
-    "Floors 2 and 3: thresholds ×0.8. Floor 4: ×0.7. Floor 5: ×0.5. Comrade Black 25/16 becomes 13/8. The Supreme Commander 30/30 becomes 12/12 (machine proposals).",
-    "Alternative file c-laststand-out adds ticket 14: a Down character is out for the rest of the floor and the survivor takes both shares."
+    {
+     "text": "Last stand, as archived ticket 17 (amended 25 August) with the exit cost of ticket 07: deck and discard both empty; hand played at no cost; a Clear shuffles the play zone back less 2 Exhausted; a Flee is a Down. The readings of each gap are machine choices; the evidence file gives numbers for each reading.",
+     "source": "your archived tickets; the readings of each gap are machine choices"
+    },
+    {
+     "text": "Bad Stuff owed from an empty pool becomes Exhaust 1 for each player.",
+     "source": "machine proposal"
+    },
+    {
+     "text": "Floors 2 and 3: thresholds ×0.8. Floor 4: ×0.7. Floor 5: ×0.5. Comrade Black 25/16 becomes 13/8. The Supreme Commander 30/30 becomes 12/12.",
+     "source": "machine proposals"
+    },
+    {
+     "text": "Alternative file c-laststand-out adds ticket 14: a Down character is out for the rest of the floor and the survivor takes both shares.",
+     "source": "your archived ticket 14; the survivor-takes-both reading is a machine choice"
+    }
    ],
    "rows": [
     {
@@ -561,10 +615,22 @@
    "title": "The Flee chain: when you Flee, discard your hand.",
    "summary": "One new rule, a machine proposal: when the team Flees, each player discards the hand. The novice wins 71% of 500 runs. A Flee follows a Flee 34% of the time, against 20% after a Clear: this is the first rule set inside the 15-point band. The rule set fails the cross-check: the second player wins 29%, because these thresholds are too high for the thin decks that the second player builds.",
    "changes": [
-    "When you Flee, discard your hand (machine proposal; new engine switch fleeHand, off by default).",
-    "Bad Stuff owed from an empty pool becomes Exhaust 1 for each player (machine proposal). Without this fix a free Flee would also give a free new hand.",
-    "Floors 2 and 3: thresholds ×0.9. Floor 4: ×0.8. Floor 5: ×0.5 (machine proposals).",
-    "The Supreme Commander 30/30 becomes 10/10, and the Flee line of The Supreme Commander goes from Exhaust 5 to Exhaust 15 (machine proposals). With Exhaust 5 the novice wins 90%."
+    {
+     "text": "When you Flee, discard your hand.",
+     "source": "machine proposal; new engine switch fleeHand, off by default"
+    },
+    {
+     "text": "Bad Stuff owed from an empty pool becomes Exhaust 1 for each player. Without this fix a free Flee would also give a free new hand.",
+     "source": "machine proposal"
+    },
+    {
+     "text": "Floors 2 and 3: thresholds ×0.9. Floor 4: ×0.8. Floor 5: ×0.5.",
+     "source": "machine proposals"
+    },
+    {
+     "text": "The Supreme Commander 30/30 becomes 10/10, and the Flee line of The Supreme Commander goes from Exhaust 5 to Exhaust 15. With Exhaust 5 the novice wins 90%.",
+     "source": "machine proposals"
+    }
    ],
    "rows": [
     {
@@ -1016,34 +1082,5 @@
    "note": "One comment per issue with the evidence for each letter."
   }
  ],
- "footer": "Baseline facts are from kit R46.C71. Work is on draft pull request #443 (github.com/justinclayton/nvu-game/pull/443). Nothing on this page changes cards.yaml or rulebook.md.",
- "overview": {
-  "intro": "This page is the report of a machine search over the rules and card numbers of North vs Up. No person played any game on this page. Every number comes from computer programs that play whole runs through the game's own engine.",
-  "cards": [
-   {
-    "title": "The goal",
-    "text": "Your issue #98 says that real new players usually win, in more than 50% of runs. Your feel lines say that the players are in over their heads, that both players act on most turns, and that a Flee is a scramble and not a chain. On today's rules (rulebook R46, card list C71) no program wins a run. The lab searches for rule sets that meet your lines, and shows you the evidence. You rule on each proposal."
-   },
-   {
-    "title": "Who the novice player is",
-    "text": "The novice player is a bot: a program, not a person and not an idea. The program plays both characters with only the information that two people at the table have. The program looks at this turn only, compares a few lines of play, and makes ordinary mistakes at a set rate. The mistake rates were fitted to your recorded playtests 05 to 14, so that the bot Flees and Clears about as often as the playtesters did. The bot has four levels: first-game, novice, regular and careful. Every headline win rate on this page is the novice level. The bot stands in for a new human pair. It is an estimate, and it is not a human playtest."
-   },
-   {
-    "title": "The other programs",
-    "text": "The second player is a different bot, built by agents that never saw the other bots. A rule set must also hold under the second player, so that a result does not depend on one bot's habits. The strong player is a search bot that plays as well as it can; it shows what the rules allow, not what new players do. The feel meter is not a player. It reads the event log of each run and scores your feel lines, for example how often a Flee follows a Flee."
-   },
-   {
-    "title": "What a rule set is",
-    "text": "A rule set is one file of proposed changes on top of today's rules and cards: rule switches and card numbers. Each change is tagged proposed, with its source. A change is either your idea from an issue or an archived ticket, or a machine proposal, and the page says which. Nothing changes cards.yaml or rulebook.md. You can play each rule set in the table below."
-   },
-   {
-    "title": "How to read a number",
-    "text": "A seed is one shuffle of the game. A row such as \"Novice level, 400, 69% (65% to 74%)\" means: the novice bot played 400 different seeds under that rule set and won 69% of the runs, and the true rate is probably between 65% and 74%. \"Flee after Flee\" is how often the turn after a Flee is another Flee. \"Flee after Clear\" is the same count after a Clear. If the two figures are close, a Flee does not start a chain. \"Both act\" is the share of turns where both characters play a card."
-   },
-   {
-    "title": "The current state",
-    "text": "Built and merged: the engine switches for your proposals, the three bots, the feel meter, and a table that plays any rule set. Four searches are finished and gave five rule sets (A, B1, B2, C, D). In each one the novice bot wins 63% to 74%, and each one fails at least one check. A fifth search (E) is combining the parts that worked. The final checks have not started: seeds that no search has seen, the second player, and agent playtesters who do not read the source code. Until those checks pass, treat every number here as a first result."
-   }
-  ]
- }
+ "footer": "Baseline facts are from kit R46.C71. Work is on draft pull request #443 (github.com/justinclayton/nvu-game/pull/443). Nothing on this page changes cards.yaml or rulebook.md."
 }

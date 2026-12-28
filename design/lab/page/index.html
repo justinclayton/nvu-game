@@ -103,13 +103,37 @@ footer { color: var(--print); font-size: 16px; padding: 30px 0 60px; max-width: 
 <body>
 <div class="wrap">
 <header class="top"><span class="name">North vs Up · Rules lab</span><span class="updated" id="updated"></span></header>
+<section id="overview" style="padding-top:14px"><h2>What this page is</h2>
+<div class="grid two" style="margin-top:12px">
+<div class="card"><h3>The background</h3>
+<p>This is a report from an experiment on <em>North vs Up</em>. The question: which rule or number changes would let a new pair of players win about half their runs or more, and still make the game feel the way you want?</p>
+<p>It started because nobody was winning. On today's rules, the simple bot that ships with the game won 0 of 500 runs, and the Claude agents that playtest it won 0 of 7 since October.</p>
+<p>The lab writes a set of rule changes (a "rule set"), has bots play hundreds of runs with it, and reports the win rate. Every rule set is a proposal. The real game does not change unless you say so.</p></div>
+<div class="card"><h3>Who the players are</h3>
+<p>Every player in the results is a bot: a program that plays both Red and Gray. No real people have been measured.</p>
+<ul class="plain">
+<li><strong>Novice player:</strong> a bot that stands in for a new pair of people. It looks only at the current turn, considers a few plays and makes ordinary mistakes. It has four skill levels: first game, novice, regular and careful. The main win rates are its novice level.</li>
+<li><strong>Second player:</strong> a separate bot, not the second person at the table. It was built a different way to double-check the novice's results.</li>
+<li><strong>Strong player:</strong> a bot that searches for the best play, to show what the rules allow.</li>
+</ul></div>
+<div class="card"><h3>Where it stands</h3>
+<p id="overview-state"></p>
+<p class="soft">The latest result is just below. What the lab needs from you comes after it.</p></div>
+<div class="card"><h3>Words used below</h3>
+<ul class="plain">
+<li><strong>R46 and C71:</strong> today's version of the rulebook and of the cards.</li>
+<li><strong>Threshold:</strong> the Oomph or Scramble a room asks for. "×0.8" means cut to 80%.</li>
+<li><strong>Flee target:</strong> a Flee should not simply lead to another Flee. The proposed limit is on question Q7.</li>
+<li><strong>Seed:</strong> the number that fixes a run's shuffles. "Held-out" seeds are ones that the bots' builders never saw.</li>
+</ul></div>
+</div></section>
+<p class="src" style="color:var(--gray-light);margin:26px 0 0">Latest result</p>
 <h1 id="headline">Rules lab</h1>
 <p class="lede" id="lede"></p>
 <nav class="jump" aria-label="Sections">
   <a href="#overview">Overview</a><a href="#try">Try it</a><a href="#sets">Rule sets</a><a href="#questions">Questions for you</a><a href="#ruling">Your #233 ruling</a><a href="#checks">Checks</a><a href="#players">Players</a><a href="#progress">Progress</a>
 </nav>
 
-<section id="overview"><h2>What this page is</h2><p class="sub" id="overview-sub"></p><div class="grid two" id="overview-body"></div></section>
 <section id="needs-s"><h2>What is needed from you</h2><p class="sub">Nothing here changes <code>cards.yaml</code> or <code>rulebook.md</code>. Every change is a tagged proposal. You rule on the numbers.</p><div class="grid two" id="needs"></div></section>
 <section id="try"><h2>Try it</h2><p class="sub" id="try-sub"></p><div id="try-body"></div></section>
 <section id="sets"><h2>Rule sets</h2><p class="sub">Each rule set is an overlay file on R46 and C71, tagged <code>proposed</code>. The win rate is the novice player's. The bar shows the 95% interval. The line marks one half.</p><div class="grid" id="sets-body"></div></section>
@@ -135,8 +159,14 @@ function render(d) {
   $("updated").textContent = "Updated " + d.updated;
   $("headline").textContent = d.headline;
   $("lede").textContent = d.lede;
-  $("overview-sub").textContent = (d.overview && d.overview.intro) || "";
-  $("overview-body").innerHTML = ((d.overview && d.overview.cards) || []).map(n => `<div class="card"><h3>${esc(n.title)}</h3><p>${esc(n.text)}</p></div>`).join("");
+  // overview: worked out from the progress list, so it stays current
+  const named = st => d.progress.filter(p => p.state === st).map(p => p.name).join("; ");
+  $("overview-state").textContent = [
+    `${d.rulesets.length} proposed rule sets have results so far.`,
+    named("running") && `Still running: ${named("running")}.`,
+    named("waiting") && `Not started: ${named("waiting")}.`,
+    d.checks.every(c => c.state === "done") ? "" : "The checks are not finished, so treat every win rate as an early result."
+  ].filter(Boolean).join(" ");
   $("needs").innerHTML = d.needs.map(n => `<div class="card"><h3>${esc(n.title)}</h3><p>${esc(n.text)}</p>${n.how ? `<p class="soft">${esc(n.how)}</p>` : ""}</div>`).join("");
   // try it
   $("try-sub").textContent = d.table.note;

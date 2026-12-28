@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { CARD_CONTENT } from "@content/index";
+import { execute } from "@domain/engine";
+import type { RuleOptions } from "@domain/rules";
+import { createInitialState } from "@domain/setup";
 import type { DomainEvent, GameState } from "@domain/types";
 import { capacity } from "@sim/capacity";
 import { legalCommands } from "@sim/moves";
@@ -130,5 +133,75 @@ describe("turn slack on today's engine", () => {
     const report = aggregate([feel]);
     expect(valueOf(report, "noClearFoundShare")).not.toBeNull();
     expect(valueOf(report, "searchCutShare")).not.toBeNull();
+  });
+});
+
+describe("the feel recorder under the rule switches", () => {
+  /** A run on today's engine with some rules switched, the recorder fed by hand. */
+  function play(seed: number, rules: Partial<RuleOptions>, policy = greedyPolicy) {
+    const recorder = createFeelRecorder({ countLegal: false });
+    const events: DomainEvent[] = [];
+    const types: string[] = [];
+    let [state] = createInitialState(seed, CARD_CONTENT, { rules });
+    let rng = seed;
+    for (let n = 0; n < 600 && state.phase !== "GameOver"; n += 1) {
+      const legal = legalCommands(state);
+      if (legal.length === 0) break;
+      const [command, next] = policy.choose(state, legal, rng);
+      rng = next;
+      const result = execute(state, command);
+      if (!result.ok) throw new Error(result.reason.message);
+      recorder.onStep(state, command, result.state, result.events);
+      events.push(...result.events);
+      types.push(command.type);
+      state = result.state;
+    }
+    return { feel: recorder.result({ seed }), events, types, state };
+  }
+  const count = (events: readonly DomainEvent[], type: string): number => events.filter((e) => e.type === type).length;
+  const SEEDS = [10100, 10101, 10102, 10103];
+
+  it("counts a Stairwell that cannot be Fled as Held, once per FLEE_FORBIDDEN, with the pool it fell short by", () => {
+    const runs = SEEDS.map((seed) => play(seed, { stairwellFlee: "forbidden", stairwellStand: "payFleeAndStay" }, randomPolicy));
+    const held = runs.flatMap((r) => r.feel.turns).filter((t) => t.result === "Held");
+    expect(held.length).toBeGreaterThan(0);
+    for (const r of runs) {
+      expect(r.feel.turns.filter((t) => t.result === "Held")).toHaveLength(count(r.events, "FLEE_FORBIDDEN"));
+      expect(r.feel.turns.filter((t) => t.result === "Fled")).toHaveLength(count(r.events, "ROOM_FLED"));
+      expect(r.feel.unknownEvents).toEqual({});
+    }
+    expect(held.every((t) => t.fleeCost !== null && (t.margin === null || t.margin < 0))).toBe(true);
+    expect(valueOf(aggregate(runs.map((r) => r.feel)), "heldShare")).toBeGreaterThan(0);
+  });
+
+  it("goes on measuring after a Down that does not end the run", () => {
+    const runs = SEEDS.map((seed) => play(seed, { down: "outForFloor" }, randomPolicy));
+    for (const r of runs) {
+      const outs = r.events.filter((e) => e.type === "WENT_DOWN" && e.out === true).length;
+      expect(r.feel.turns.reduce((a, t) => a + t.wentOut.length, 0)).toBe(outs);
+      expect(r.feel.unknownEvents).toEqual({});
+    }
+    const turns = runs.flatMap((r) => r.feel.turns);
+    expect(turns.some((t) => t.wentOut.length > 0)).toBe(true);
+    // Turns were played, and measured, with a character out.
+    expect(turns.filter((t) => t.satOut.length > 0 && t.result !== "None").length).toBeGreaterThan(0);
+    expect(turns.filter((t) => t.satOut.length > 0).every((t) => !t.bothActed)).toBe(true);
+  });
+
+  it("follows last stand and reads GO_TO_STAIRWELL as the start of a turn", () => {
+    const stand = SEEDS.map((seed) => play(seed, { lastStand: "deckEmpty" }));
+    for (const r of stand) {
+      expect(r.feel.turns.reduce((a, t) => a + t.survived.length, 0)).toBe(count(r.events, "LAST_STAND_SURVIVED"));
+      expect(r.feel.unknownEvents).toEqual({});
+    }
+    expect(stand.flatMap((r) => r.feel.turns).some((t) => t.lastStand.length > 0)).toBe(true);
+
+    const chosen = SEEDS.map((seed) => play(seed, { stairwell: "chosen" }));
+    for (const r of chosen) {
+      expect(r.feel.turns.filter((t) => t.stairwell)).toHaveLength(r.types.filter((t) => t === "GO_TO_STAIRWELL").length);
+      expect(r.feel.turns).toHaveLength(r.state.turn);
+      expect(r.feel.unknownEvents).toEqual({});
+    }
+    expect(chosen.flatMap((r) => r.feel.turns).some((t) => t.stairwell)).toBe(true);
   });
 });

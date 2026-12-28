@@ -10,7 +10,7 @@ import tseslint from "typescript-eslint";
  *   infrastructure  domain, application
  *   ui              domain, application, content. Never infrastructure directly.
  *   sim             domain, content, application. Pure: no IO, no clock, no Math.random.
- *   lab             domain, content, application, sim. Pure, as sim is: measures and experiments over runs.
+ *   lab             domain, content, application, sim. The rules lab; pure like sim.
  *   cli             domain, content, application, infrastructure, sim, lab. The terminal.
  *
  * Every layer is named twice in a pattern — once as an alias (`@ui/...`) and once

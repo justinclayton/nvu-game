@@ -56,6 +56,8 @@ export interface FeelEvent {
   readonly floor?: number;
   /** `COST_PAID`: how many cards. */
   readonly n?: number;
+  /** `WENT_DOWN` under a rule that lets the run go on: the character is out, not the run over. */
+  readonly out?: true;
 }
 
 /** One stat requirement, both stats; 0 means the line does not ask for that stat. */
@@ -207,12 +209,15 @@ export function eventOf(event: unknown): FeelEvent | null {
       return { ...base, floor: num(e.floor) };
     case "COST_PAID":
       return { ...base, n: lengthOf(e.cards) };
+    case "WENT_DOWN":
+      return e.out === true ? { ...base, out: true } : base;
     default:
       return base;
   }
 }
 
-const ROOM_END_TYPES: ReadonlySet<string> = new Set(["ROOM_CLEARED", "ROOM_FLED"]);
+/** `FLEE_FORBIDDEN` ends the fight for the turn as a Flee does, though the room stays. */
+export const ROOM_END_TYPES: ReadonlySet<string> = new Set(["ROOM_CLEARED", "ROOM_FLED", "FLEE_FORBIDDEN"]);
 
 /** One accepted command as the meter reads it. Never throws on a shape it does not know. */
 export function toFeelStep(

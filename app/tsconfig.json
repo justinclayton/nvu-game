@@ -29,6 +29,7 @@
       "@infrastructure/*": ["./src/infrastructure/*"],
       "@ui/*": ["./src/ui/*"],
       "@sim/*": ["./src/sim/*"],
+      "@lab/*": ["./src/lab/*"],
       "@cli/*": ["./src/cli/*"]
     }
   },

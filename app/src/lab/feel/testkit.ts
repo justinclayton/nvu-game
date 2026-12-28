@@ -8,7 +8,8 @@ export interface TurnScript {
   /** Cards each character plays, in order Red then Gray. */
   readonly red?: number;
   readonly gray?: number;
-  readonly result: "Cleared" | "Fled";
+  /** `Held`: the room could not be Fled and was not beaten (`FLEE_FORBIDDEN`, then `ROOM_HELD`). */
+  readonly result: "Cleared" | "Fled" | "Held";
   readonly pool?: FeelRequirement;
   readonly thresholds?: readonly FeelRequirement[];
   /** Events after the room ends and before the turn does: what the Flee cost, an Ascend, a Down. */
@@ -74,7 +75,12 @@ export function turnSteps(t: TurnScript): readonly FeelStep[] {
     pending: null,
     legal: t.options ?? 4,
     distinct: t.options ?? 4,
-    events: [{ type: t.result === "Cleared" ? "ROOM_CLEARED" : "ROOM_FLED" }, ...(t.after ?? []), { type: "TURN_ENDED" }],
+    events: [
+      { type: t.result === "Cleared" ? "ROOM_CLEARED" : t.result === "Held" ? "FLEE_FORBIDDEN" : "ROOM_FLED" },
+      ...(t.after ?? []),
+      ...(t.result === "Held" ? [{ type: "ROOM_HELD" }] : []),
+      { type: "TURN_ENDED" },
+    ],
     after: snap(t.outcome ? "GameOver" : "Turn Start", {
       floor: t.nextFloor ?? (ascends ? floor + 1 : floor),
       outcome: t.outcome ?? null,
@@ -86,15 +92,15 @@ export function turnSteps(t: TurnScript): readonly FeelStep[] {
 
 export const runSteps = (turns: readonly TurnScript[]): readonly FeelStep[] => turns.flatMap(turnSteps);
 
-/** A run that reads "CFFC...": one letter a turn, each a plain Clear or a Flee that costs an Exhaust. */
+/** A run that reads "CFHC...": one letter a turn, each a plain Clear, or a Flee or a Held room that costs an Exhaust. */
 export function lettersRun(letters: string): readonly FeelStep[] {
   return runSteps(
     [...letters].map((letter, i) => ({
       turn: i + 1,
       red: 1,
       gray: 1,
-      result: letter === "F" ? ("Fled" as const) : ("Cleared" as const),
-      after: letter === "F" ? [{ type: "CARD_EXHAUSTED", character: "Red" }] : [],
+      result: letter === "F" ? ("Fled" as const) : letter === "H" ? ("Held" as const) : ("Cleared" as const),
+      after: letter === "F" || letter === "H" ? [{ type: "CARD_EXHAUSTED", character: "Red" }] : [],
     })),
   );
 }

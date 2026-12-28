@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Card, DomainEvent } from "@domain/types";
+import type { Card, DomainEvent, Room } from "@domain/types";
 import { describeEvent, lineKindOf, logLines, tailEvents } from "./narrate";
 
 const events: readonly DomainEvent[] = [
@@ -149,5 +149,51 @@ describe("describeEvent", () => {
       "Cleanup phase starts.",
       "Cleanup phase ends.",
     ]);
+  });
+});
+
+describe("events of the rule options (domain/rules.ts)", () => {
+  const room = { name: "The Sentry Drone" } as Room;
+  const card = (name: string) => ({ name }) as Card;
+
+  it("says each one in a sentence", () => {
+    const lines: readonly (readonly [DomainEvent, string])[] = [
+      [{ type: "STAIRWELL_SET_ASIDE", rooms: [room] }, "Set aside until you choose to go: The Sentry Drone."],
+      [{ type: "FLED_TO_SET_ASIDE", room }, "The Sentry Drone is set aside again."],
+      [{ type: "FLEE_FORBIDDEN", room }, "No challenge met — and you cannot Flee The Sentry Drone."],
+      [{ type: "ROOM_HELD", room }, "The Sentry Drone stays in front of you."],
+      [{ type: "LAST_STAND_BEGAN", character: "Red" }, "Red is out of deck: last stand. Their cards cost nothing."],
+      [{ type: "LAST_STAND_ENDED", character: "Red" }, "Red's last stand is over."],
+      [
+        { type: "LAST_STAND_SURVIVED", character: "Gray", exhausted: [card("Shove"), card("Charge")], returned: [card("Dodge")] },
+        "Gray survives their last stand: Exhausts Shove, Charge, and shuffles 1 card back into their deck.",
+      ],
+      [
+        { type: "LAST_STAND_SURVIVED", character: "Gray", exhausted: [], returned: [] },
+        "Gray survives their last stand: Exhausts nothing, and shuffles 0 cards back into their deck.",
+      ],
+      [
+        { type: "BAD_STUFF_RESHUFFLED", cards: 3 },
+        "The Bad Stuff pool is empty — the Scrapped Bad Stuff shuffles in to make a new one (3 cards).",
+      ],
+      [
+        { type: "STUFF_POOL_EMPTY", character: "Red", pool: "bad_stuff", exhausts: 2 },
+        "The Bad Stuff pool is empty — Red Exhausts 2 instead.",
+      ],
+      [
+        { type: "WENT_DOWN", character: "Red", cause: "Fled while in last stand", out: true },
+        "Red is Down — Fled while in last stand. They are out until the next floor.",
+      ],
+    ];
+    for (const [event, text] of lines) expect(describeEvent(event)).toBe(text);
+  });
+
+  it("keeps today's sentences for today's events", () => {
+    expect(describeEvent({ type: "WENT_DOWN", character: "Red", cause: "had no cards left to draw" })).toBe(
+      "Red is Down — had no cards left to draw. The run is lost.",
+    );
+    expect(describeEvent({ type: "STUFF_POOL_EMPTY", character: "Red", pool: "bad_stuff" })).toBe(
+      "The Bad Stuff pool is empty — Red gets nothing.",
+    );
   });
 });

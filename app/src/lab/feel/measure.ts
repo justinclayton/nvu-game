@@ -1,7 +1,7 @@
 /* One run's feel, turn by turn: a fold over `FeelStep`s.
  *
  * Nothing here knows a rule. A turn is the steps that share a turn number; a
- * room ended Cleared or Fled because an event said so; a character acted
+ * room ended Cleared, Fled or Held because an event said so; a character acted
  * because a `CARD_PLAYED` event or a Play-phase command named them; a Flee
  * cost what the events after `ROOM_FLED` took. An event type this file has
  * never heard of is counted in `unknownEvents` and otherwise ignored, so a
@@ -10,7 +10,12 @@
 
 import type { FeelRequirement, FeelRoomEnd, FeelSlack, FeelSnapshot, FeelStep } from "./steps";
 
-export type TurnResult = "Cleared" | "Fled" | "None";
+/**
+ * How a turn's room ended. `Held` is a room the team did not beat and could
+ * not Flee (`FLEE_FORBIDDEN`): it is still there next turn. It is neither a
+ * Clear nor a Flee; see `missed` in aggregate.ts for where it counts as one.
+ */
+export type TurnResult = "Cleared" | "Fled" | "Held" | "None";
 
 export interface FleeCost {
   /** Cards Exhausted after the room was Fled, both characters together. */
@@ -35,7 +40,7 @@ export interface TurnFeel {
   /** Characters who were Down when the turn began (a rule that lets a Down character sit out). */
   readonly satOut: readonly string[];
   readonly bothActed: boolean;
-  /** Null unless the room was Fled. */
+  /** What the turn cost after the room was Fled or Held; null on any other turn. */
   readonly fleeCost: FleeCost | null;
   /** The Flee asked for Bad Stuff and the pool had none to give. */
   readonly badPoolEmpty: boolean;
@@ -64,6 +69,14 @@ export interface TurnFeel {
   readonly liveMin: Readonly<Record<string, number>>;
   readonly liveEnd: Readonly<Record<string, number>>;
   readonly wentDown: readonly string[];
+  /** Of `wentDown`, those whose Down did not end the run (`WENT_DOWN` with `out`). */
+  readonly wentOut: readonly string[];
+  /** Characters in last stand at any point of the turn (`LAST_STAND_BEGAN` to `LAST_STAND_ENDED`). */
+  readonly lastStand: readonly string[];
+  /** Characters who came out of last stand alive on this turn (`LAST_STAND_SURVIVED`). */
+  readonly survived: readonly string[];
+  /** The team chose to go to the Stairwell (`GO_TO_STAIRWELL`). */
+  readonly stairwell: boolean;
   /** A `FLOOR_CLEARED` event: the turn ended the floor. */
   readonly ascended: boolean;
 }
@@ -73,6 +86,8 @@ export interface FloorFeel {
   readonly turns: number;
   readonly cleared: number;
   readonly fled: number;
+  /** Turns on which the room was Held. */
+  readonly held: number;
   readonly ascended: boolean;
   readonly liveMin: Readonly<Record<string, number>>;
   /** Live cards when the floor's last turn ended: after the heal when it Ascended. */
@@ -129,6 +144,15 @@ const KNOWN_EVENTS: ReadonlySet<string> = new Set([
   "DRAW_BURNED",
   "LAST_STAND",
   "LAST_STAND_ESCAPED",
+  // Rule switches (domain/rules.ts).
+  "FLEE_FORBIDDEN",
+  "ROOM_HELD",
+  "LAST_STAND_BEGAN",
+  "LAST_STAND_ENDED",
+  "LAST_STAND_SURVIVED",
+  "STAIRWELL_SET_ASIDE",
+  "FLED_TO_SET_ASIDE",
+  "BAD_STUFF_RESHUFFLED",
 ]);
 
 /* ------------------------------------------------------------- closeness */
@@ -180,6 +204,10 @@ interface OpenTurn {
   liveMin: Record<string, number>;
   liveEnd: Record<string, number>;
   wentDown: string[];
+  wentOut: string[];
+  lastStand: string[];
+  survived: string[];
+  stairwell: boolean;
   ascended: boolean;
 }
 
@@ -192,6 +220,8 @@ export function measureRun(steps: readonly FeelStep[], meta: RunMeta = {}): RunF
   const turns: OpenTurn[] = [];
   let open: OpenTurn | null = null;
   let previous: FeelSnapshot | null = null;
+  // Last stand lasts from its BEGAN to its ENDED, across turns.
+  const standing = new Set<string>();
 
   for (const step of steps) {
     for (const c of Object.keys(step.after.players)) if (!characters.includes(c)) characters.push(c);
@@ -224,6 +254,10 @@ export function measureRun(steps: readonly FeelStep[], meta: RunMeta = {}): RunF
         liveMin: liveOf(step.after),
         liveEnd: liveOf(step.after),
         wentDown: [],
+        wentOut: [],
+        lastStand: [...standing],
+        survived: [],
+        stairwell: false,
         ascended: false,
       };
       turns.push(open);
@@ -243,6 +277,7 @@ export function measureRun(steps: readonly FeelStep[], meta: RunMeta = {}): RunF
     if (step.command.character !== undefined && step.phase === "Play" && step.pending === null) {
       turn.commanded.add(step.command.character);
     }
+    if (step.command.type === "GO_TO_STAIRWELL") turn.stairwell = true;
     if (step.slack && turn.slack === null) turn.slack = step.slack;
     if (step.roomEnd && !turn.roomEnd) turn.roomEnd = step.roomEnd;
 
@@ -263,6 +298,23 @@ export function measureRun(steps: readonly FeelStep[], meta: RunMeta = {}): RunF
           if (turn.result === "None") turn.result = "Fled";
           turn.fledAt = true;
           break;
+        case "FLEE_FORBIDDEN":
+          // The room stays. Whatever the rule charges for it is counted as a Flee's cost is.
+          if (turn.result === "None") turn.result = "Held";
+          turn.fledAt = true;
+          break;
+        case "LAST_STAND_BEGAN":
+          if (event.character !== undefined) {
+            standing.add(event.character);
+            if (!turn.lastStand.includes(event.character)) turn.lastStand.push(event.character);
+          }
+          break;
+        case "LAST_STAND_ENDED":
+          if (event.character !== undefined) standing.delete(event.character);
+          break;
+        case "LAST_STAND_SURVIVED":
+          if (event.character !== undefined) turn.survived.push(event.character);
+          break;
         case "TURN_ENDED":
           turn.ended = true;
           break;
@@ -279,7 +331,10 @@ export function measureRun(steps: readonly FeelStep[], meta: RunMeta = {}): RunF
           if (turn.fledAt && !turn.ended && event.pool === "bad") turn.badPoolEmpty = true;
           break;
         case "WENT_DOWN":
-          if (event.character !== undefined) turn.wentDown.push(event.character);
+          if (event.character !== undefined) {
+            turn.wentDown.push(event.character);
+            if (event.out === true) turn.wentOut.push(event.character);
+          }
           break;
         case "FLOOR_CLEARED":
           turn.ascended = true;
@@ -313,8 +368,8 @@ export function measureRun(steps: readonly FeelStep[], meta: RunMeta = {}): RunF
         idle,
         satOut: t.satOut,
         bothActed: characters.length > 0 && idle.length === 0,
-        fleeCost: t.result === "Fled" ? { ...t.cost, total } : null,
-        badPoolEmpty: t.result === "Fled" && t.badPoolEmpty,
+        fleeCost: t.result === "Fled" || t.result === "Held" ? { ...t.cost, total } : null,
+        badPoolEmpty: (t.result === "Fled" || t.result === "Held") && t.badPoolEmpty,
         margin: marginOf(t.result, t.roomEnd),
         decisions: t.decisions,
         options: t.options,
@@ -327,6 +382,10 @@ export function measureRun(steps: readonly FeelStep[], meta: RunMeta = {}): RunF
         liveMin: t.liveMin,
         liveEnd: t.liveEnd,
         wentDown: t.wentDown,
+        wentOut: t.wentOut,
+        lastStand: t.lastStand,
+        survived: t.survived,
+        stairwell: t.stairwell,
         ascended: t.ascended,
       };
     });
@@ -335,7 +394,7 @@ export function measureRun(steps: readonly FeelStep[], meta: RunMeta = {}): RunF
   for (const t of closed) {
     let f = floors.find((x) => x.floor === t.floor);
     if (!f) {
-      f = { floor: t.floor, turns: 0, cleared: 0, fled: 0, ascended: false, liveMin: { ...t.liveMin }, liveEnd: { ...t.liveEnd } };
+      f = { floor: t.floor, turns: 0, cleared: 0, fled: 0, held: 0, ascended: false, liveMin: { ...t.liveMin }, liveEnd: { ...t.liveEnd } };
       floors.push(f);
     }
     const liveMin: Record<string, number> = { ...f.liveMin };
@@ -345,6 +404,7 @@ export function measureRun(steps: readonly FeelStep[], meta: RunMeta = {}): RunF
       turns: f.turns + 1,
       cleared: f.cleared + (t.result === "Cleared" ? 1 : 0),
       fled: f.fled + (t.result === "Fled" ? 1 : 0),
+      held: f.held + (t.result === "Held" ? 1 : 0),
       ascended: f.ascended || t.ascended,
       liveMin,
       liveEnd: { ...t.liveEnd },

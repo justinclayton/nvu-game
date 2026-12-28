@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aggregate, bandScore, floorScore, isClose, isFreeFlee, isHopelessFlee, isStretched, pressureOf, renderReport, scoreOf, slackClass, streaks, transitions, valueOf } from "./aggregate";
+import { aggregate, bandScore, floorScore, isClose, isFreeFlee, isHopelessFlee, isStretched, missed, pressureOf, renderReport, scoreOf, slackClass, streaks, transitions, valueOf } from "./aggregate";
 import { BANDS, FEEL_LINES, OPEN_QUESTIONS } from "./lines";
 import { measureRun } from "./measure";
 import { discordantPairs, ranks, spearman } from "./rank";
@@ -335,5 +335,78 @@ describe("a run under no pressure has no shape", () => {
     const low = measureRun(turnSteps({ turn: 1, red: 1, gray: 1, result: "Cleared", live: { Red: 4, Gray: 12 } }));
     expect(pressureOf(low)).toBe(1);
     expect(scoreOf(aggregate([measureRun(lettersRun("CCFCCC"))]), "shape")).toBeGreaterThan(0);
+  });
+});
+
+describe("a room that cannot be Fled and is not beaten", () => {
+  const run = measureRun(lettersRun("CFHHCC"));
+
+  it("is its own turn outcome, with what it cost", () => {
+    expect(run.turns.map((t) => t.result)).toEqual(["Cleared", "Fled", "Held", "Held", "Cleared", "Cleared"]);
+    expect(run.turns[2]?.fleeCost).toMatchObject({ exhausted: 1, total: 1 });
+    expect(run.floors[0]).toMatchObject({ cleared: 3, fled: 1, held: 2 });
+    expect(run.unknownEvents).toEqual({});
+  });
+
+  it("counts as a Flee in the chain, so forbidding the Flee cannot hide a spiral", () => {
+    expect(run.turns.filter(missed)).toHaveLength(3);
+    // F>H, H>H are a Flee after a Flee; H>C recovers; C>F and C>C follow a Clear.
+    expect(transitions([run])).toEqual({ fleeFlee: 2, fleeClear: 1, clearFlee: 1, clearClear: 1 });
+    const report = aggregate([run]);
+    expect(valueOf(report, "pFleeAfterFlee")).toBeCloseTo(2 / 3);
+    expect(valueOf(report, "fleeShare")).toBeCloseTo(3 / 6);
+    expect(valueOf(report, "longestFleeStreak")).toBe(3);
+  });
+
+  it("is also reported apart, and can be left out of the chain", () => {
+    const report = aggregate([run]);
+    expect(valueOf(report, "heldShare")).toBeCloseTo(2 / 6);
+    expect(valueOf(report, "pMissAfterHeld")).toBe(0.5);
+    expect(valueOf(report, "longestHeldStreak")).toBe(2);
+    // Only C>F and C>C are left once every pair with a Held turn is dropped.
+    expect(transitions([run], false, true)).toEqual({ fleeFlee: 0, fleeClear: 0, clearFlee: 1, clearClear: 1 });
+    expect(valueOf(report, "pFleeAfterFleeNoHeld")).toBeNull();
+  });
+
+  it("reads the same as before on a run with no Held turn", () => {
+    const report = aggregate([measureRun(lettersRun("CFFC"))]);
+    expect(valueOf(report, "heldShare")).toBe(0);
+    expect(valueOf(report, "pFleeAfterFleeNoHeld")).toBe(valueOf(report, "pFleeAfterFlee"));
+  });
+});
+
+describe("last stand, a Down the run survives, and a chosen Stairwell", () => {
+  const steps = [
+    ...turnSteps({ turn: 1, red: 1, gray: 1, result: "Cleared", after: [{ type: "LAST_STAND_BEGAN", character: "Red" }] }),
+    ...turnSteps({ turn: 2, red: 1, gray: 1, result: "Cleared", after: [{ type: "LAST_STAND_SURVIVED", character: "Red" }, { type: "LAST_STAND_ENDED", character: "Red" }] }),
+    ...turnSteps({ turn: 3, red: 1, gray: 1, result: "Fled", after: [{ type: "WENT_DOWN", character: "Gray", out: true }], down: ["Gray"] }),
+    ...turnSteps({ turn: 4, red: 1, gray: 0, result: "Cleared", down: ["Gray"] }),
+  ];
+  const run = measureRun(steps);
+
+  it("follows a last stand from where it began to where it ended", () => {
+    expect(run.turns.map((t) => t.lastStand)).toEqual([["Red"], ["Red"], [], []]);
+    expect(run.turns[1]?.survived).toEqual(["Red"]);
+    const report = aggregate([run]);
+    expect(valueOf(report, "lastStandTurnShare")).toBe(0.5);
+    expect(valueOf(report, "lastStandSurvivals")).toBe(1);
+  });
+
+  it("keeps measuring after a Down that puts a character out", () => {
+    expect(run.turns[2]?.wentOut).toEqual(["Gray"]);
+    expect(run.turns[3]?.satOut).toEqual(["Gray"]);
+    expect(run.turns[3]?.bothActed).toBe(false);
+    const report = aggregate([run]);
+    expect(valueOf(report, "outShare")).toBe(1);
+    expect(valueOf(report, "outTurnShare")).toBe(0.25);
+    expect(valueOf(report, "downsPerRun")).toBe(1);
+    expect(run.unknownEvents).toEqual({});
+  });
+
+  it("notes a turn on which the team went to the Stairwell", () => {
+    const [flip, ...rest] = turnSteps({ turn: 1, red: 1, gray: 1, result: "Cleared" });
+    const went = measureRun([{ ...(flip as (typeof steps)[number]), command: { type: "GO_TO_STAIRWELL" } }, ...rest, ...turnSteps({ turn: 2, red: 1, gray: 1, result: "Cleared" })]);
+    expect(went.turns.map((t) => t.stairwell)).toEqual([true, false]);
+    expect(valueOf(aggregate([went]), "stairwellTurnShare")).toBe(0.5);
   });
 });

@@ -100,13 +100,28 @@ const measure = (
 /* ------------------------------------------------------- turn predicates */
 
 const isRoomTurn = (t: TurnFeel): boolean => t.result !== "None";
+
+/**
+ * A turn the room won: Fled, or Held (a room that could not be Fled and was
+ * not beaten). Every measure with "Flee" in its name counts both.
+ *
+ * Why a Held turn counts as a Flee, in the chain measure above all: the line
+ * asks whether one lost turn brings on the next. A Held turn is a lost turn,
+ * and the room it leaves in front of the team is the very one that just beat
+ * them. Left out, a rule that forbids Fleeing a Stairwell would raise the
+ * chain score by renaming its worst Flees, with not one turn played
+ * differently. The Held turns are also reported on their own (`heldShare`,
+ * `pMissAfterHeld`, `longestHeldStreak`), and `pFleeAfterFleeNoHeld` is the
+ * chain with every Held turn left out, so the choice can be undone by eye.
+ */
+export const missed = (t: TurnFeel): boolean => t.result === "Fled" || t.result === "Held";
 const cardsPlayed = (t: TurnFeel): number => Object.values(t.played).reduce((a, b) => a + b, 0);
 
 /** Cleared with almost nothing to spare, or Fled within reach after playing a card. */
 export const isClose = (t: TurnFeel): boolean =>
   t.margin !== null &&
   ((t.result === "Cleared" && t.margin <= FEEL_SETTINGS.closeClear) ||
-    (t.result === "Fled" && -t.margin <= FEEL_SETTINGS.closeFlee && cardsPlayed(t) > 0));
+    (missed(t) && -t.margin <= FEEL_SETTINGS.closeFlee && cardsPlayed(t) > 0));
 
 /** Of the cards the team could have spent on a turn, the share it did; null when the hands were not recorded. */
 export const effortOf = (t: TurnFeel): number | null =>
@@ -158,7 +173,7 @@ export const isScramble = (t: TurnFeel): boolean => {
 };
 
 /** A Flee on a turn where the search found a line of play that Clears. */
-export const isMissedClear = (t: TurnFeel): boolean => t.result === "Fled" && t.slack !== null && t.slack.best >= 0;
+export const isMissedClear = (t: TurnFeel): boolean => missed(t) && t.slack !== null && t.slack.best >= 0;
 
 /**
  * A Flee nothing at the table could change. With a search: no line of play
@@ -166,13 +181,13 @@ export const isMissedClear = (t: TurnFeel): boolean => t.result === "Fled" && t.
  * played, or the pool ended further from every clearing line than a near miss.
  */
 export const isHopelessFlee = (t: TurnFeel): boolean => {
-  if (t.result !== "Fled") return false;
+  if (!missed(t)) return false;
   const known = slackClass(t);
   if (known !== null) return known === "dead";
   return cardsPlayed(t) === 0 || (t.margin !== null && -t.margin > FEEL_SETTINGS.closeFlee);
 };
 
-export const isFreeFlee = (t: TurnFeel): boolean => t.result === "Fled" && t.fleeCost !== null && t.fleeCost.total === 0;
+export const isFreeFlee = (t: TurnFeel): boolean => missed(t) && t.fleeCost !== null && t.fleeCost.total === 0;
 
 const isDegenerate = (t: TurnFeel): boolean =>
   isRoomTurn(t) && (t.acted.length === 0 || isHopelessFlee(t) || isFreeFlee(t));
@@ -204,8 +219,12 @@ export interface Transitions {
   readonly clearClear: number;
 }
 
-/** Room-ending turn to the next room-ending turn of the same run. A turn that ended no room breaks the chain. */
-export function transitions(runs: readonly RunFeel[], sameFloorOnly = false): Transitions {
+/**
+ * Room-ending turn to the next room-ending turn of the same run. A turn that
+ * ended no room breaks the chain. A Held turn counts as a Flee (see `missed`)
+ * unless `leaveOutHeld`, which drops every pair with a Held turn in it.
+ */
+export function transitions(runs: readonly RunFeel[], sameFloorOnly = false, leaveOutHeld = false): Transitions {
   const t = { fleeFlee: 0, fleeClear: 0, clearFlee: 0, clearClear: 0 };
   for (const run of runs) {
     for (let i = 1; i < run.turns.length; i += 1) {
@@ -213,10 +232,11 @@ export function transitions(runs: readonly RunFeel[], sameFloorOnly = false): Tr
       const b = run.turns[i];
       if (!a || !b || !isRoomTurn(a) || !isRoomTurn(b)) continue;
       if (sameFloorOnly && a.floor !== b.floor) continue;
-      if (a.result === "Fled") {
-        if (b.result === "Fled") t.fleeFlee += 1;
+      if (leaveOutHeld && (a.result === "Held" || b.result === "Held")) continue;
+      if (missed(a)) {
+        if (missed(b)) t.fleeFlee += 1;
         else t.fleeClear += 1;
-      } else if (b.result === "Fled") t.clearFlee += 1;
+      } else if (missed(b)) t.clearFlee += 1;
       else t.clearClear += 1;
     }
   }
@@ -231,7 +251,7 @@ function overYourHead(turns: readonly TurnFeel[], runs: readonly RunFeel[]): Lin
   const rooms = turns.filter(isRoomTurn);
   const measured = rooms.filter((t) => t.margin !== null);
   const clears = measured.filter((t) => t.result === "Cleared");
-  const flees = rooms.filter((t) => t.result === "Fled");
+  const flees = rooms.filter(missed);
   const closeShare = ratio(measured.filter(isClose).length, measured.length);
   const searched = rooms.filter((t) => slackClass(t) !== null);
   const scrambleShare = ratio(searched.filter(isScramble).length, searched.length);
@@ -321,7 +341,7 @@ function overYourHead(turns: readonly TurnFeel[], runs: readonly RunFeel[]): Lin
         flees.length,
         `Flees within ${String(FEEL_SETTINGS.closeFlee)} of a clearing threshold after playing a card, over all Flees`,
       ),
-      measure("fleeShare", "turns that Flee", fleeShare, rooms.length, "Fled over Cleared plus Fled", BANDS.fleeShare),
+      measure("fleeShare", "turns that Flee", fleeShare, rooms.length, "room-ending turns the team did not win (Fled, or Held where a room cannot be Fled) over all room-ending turns", BANDS.fleeShare),
       measure(
         "optionsPerDecision",
         "options per decision",
@@ -379,7 +399,22 @@ function fleeChain(runs: readonly RunFeel[]): LineReport {
   // With no Flee that had a next turn there is no chain to measure: lift 0.
   const lift = pFF === null ? 0 : pFF - (pFC ?? 0);
   const ended = transitions(runs.filter((r) => r.outcome !== "Unfinished"));
-  const fleeStreaks = runs.flatMap((r) => streaks(r.turns, (x) => x.result === "Fled"));
+  const fleeStreaks = runs.flatMap((r) => streaks(r.turns, missed));
+  const noHeld = transitions(runs, false, true);
+  const rooms = runs.flatMap((r) => r.turns).filter(isRoomTurn);
+  const heldTurns = rooms.filter((x) => x.result === "Held");
+  const heldStreaks = runs.flatMap((r) => streaks(r.turns, (x) => x.result === "Held"));
+  let afterHeld = 0;
+  let missedAfterHeld = 0;
+  for (const r of runs) {
+    for (let i = 1; i < r.turns.length; i += 1) {
+      const a = r.turns[i - 1];
+      const b = r.turns[i];
+      if (a?.result !== "Held" || !b || !isRoomTurn(b)) continue;
+      afterHeld += 1;
+      if (missed(b)) missedAfterHeld += 1;
+    }
+  }
   const flees = fleeStreaks.reduce((a, b) => a + b, 0);
   const line = FEEL_LINES[2];
   return {
@@ -390,7 +425,7 @@ function fleeChain(runs: readonly RunFeel[]): LineReport {
     score: pFF === null ? 1 : 1 - pFF,
     scoreFormula: "P(Clear | previous turn Fled) = 1 - P(Flee | previous turn Fled): how often the turn after a Flee recovers; 1 when no Flee had a next turn",
     measures: [
-      measure("pFleeAfterFlee", "P(Flee | prev Flee)", pFF, t.fleeFlee + t.fleeClear, "of room-ending turns that follow a Fled turn in the same run, the share that Fled", BANDS.pFleeAfterFlee),
+      measure("pFleeAfterFlee", "P(Flee | prev Flee)", pFF, t.fleeFlee + t.fleeClear, "of room-ending turns that follow a Fled turn in the same run, the share that Fled; a Held turn counts as Fled on both sides", BANDS.pFleeAfterFlee),
       measure("pFleeAfterClear", "P(Flee | prev Clear)", pFC, t.clearFlee + t.clearClear, "of room-ending turns that follow a Cleared turn in the same run, the share that Fled"),
       measure("fleeLift", "lift", lift, t.fleeFlee + t.fleeClear, "P(Flee | prev Flee) - P(Flee | prev Clear); 0 when no Flee had a next turn", BANDS.fleeLift, "points"),
       measure(
@@ -407,6 +442,10 @@ function fleeChain(runs: readonly RunFeel[]): LineReport {
         same.fleeFlee + same.fleeClear,
         "as P(Flee | prev Flee), leaving out a turn that follows an Ascend",
       ),
+      measure("heldShare", "turns Held", ratio(heldTurns.length, rooms.length), rooms.length, "room-ending turns on which the room could not be Fled and was not beaten (FLEE_FORBIDDEN), so it is faced again; counted as Flees in every measure of this line"),
+      measure("pMissAfterHeld", "P(Flee or Held | prev Held)", ratio(missedAfterHeld, afterHeld), afterHeld, "of room-ending turns that follow a Held turn, the share the team did not win: how often a second stab at the same room fails"),
+      measure("pFleeAfterFleeNoHeld", "P(Flee | prev Flee), Held turns left out", ratio(noHeld.fleeFlee, noHeld.fleeFlee + noHeld.fleeClear), noHeld.fleeFlee + noHeld.fleeClear, "as P(Flee | prev Flee), dropping every pair of turns with a Held turn in it"),
+      measure("longestHeldStreak", "longest Held streak", heldStreaks.length > 0 ? Math.max(...heldStreaks) : 0, heldStreaks.length, "the most turns in a row any run spent failing at a room it could not Flee", null, "number"),
       measure("chainedFleeShare", "Flees inside a chain", ratio(fleeStreaks.filter((n) => n >= 2).reduce((a, b) => a + b, 0), flees), flees, "Flees that sit in a run of two or more Flees in a row, over all Flees"),
       measure("meanFleeStreak", "mean Flee streak", mean(fleeStreaks), fleeStreaks.length, "mean length of an unbroken run of Fled turns", null, "number"),
       measure("longestFleeStreak", "longest Flee streak", fleeStreaks.length > 0 ? Math.max(...fleeStreaks) : 0, fleeStreaks.length, "the longest unbroken run of Fled turns in any run", null, "number"),
@@ -430,7 +469,7 @@ export function floorScore(cleared: number, fled: number, liveMin: number | null
 export function pressureOf(run: RunFeel): number | null {
   const all = run.turns.filter(isRoomTurn);
   if (all.length === 0) return null;
-  const fled = all.some((t) => t.result === "Fled");
+  const fled = all.some(missed);
   const low = all.some((t) => (lowestLive(t.liveMin) ?? Infinity) <= FEEL_SETTINGS.lowLive);
   return fled || low ? 1 : 0;
 }
@@ -442,7 +481,7 @@ export function pressureOf(run: RunFeel): number | null {
 export function gradedPressureOf(run: RunFeel): number | null {
   const all = run.turns.filter(isRoomTurn);
   if (all.length === 0) return null;
-  const flee = all.filter((t) => t.result === "Fled").length / all.length;
+  const flee = all.filter(missed).length / all.length;
   const low = all.filter((t) => (lowestLive(t.liveMin) ?? Infinity) <= FEEL_SETTINGS.lowLive).length / all.length;
   return Math.max(clamp01(flee / BANDS.fleeShare.min), clamp01(low / 0.05));
 }
@@ -452,9 +491,9 @@ export function floorsScoreOf(run: RunFeel, byTurns = false): number | null {
   let sum = 0;
   let weight = 0;
   for (const f of run.floors) {
-    const score = floorScore(f.cleared, f.fled, lowestLive(f.liveMin));
+    const score = floorScore(f.cleared, f.fled + f.held, lowestLive(f.liveMin));
     if (score === null) continue;
-    const w = byTurns ? f.cleared + f.fled : 1;
+    const w = byTurns ? f.cleared + f.fled + f.held : 1;
     sum += score * w;
     weight += w;
   }
@@ -476,7 +515,7 @@ export function shapeR1Of(run: RunFeel): number | null {
 }
 
 function shapeLine(runs: readonly RunFeel[]): LineReport {
-  const scores = runs.flatMap((r) => r.floors.map((f) => floorScore(f.cleared, f.fled, lowestLive(f.liveMin)))).filter((s): s is number => s !== null);
+  const scores = runs.flatMap((r) => r.floors.map((f) => floorScore(f.cleared, f.fled + f.held, lowestLive(f.liveMin)))).filter((s): s is number => s !== null);
   const shaped = meanOverRuns(runs, shapeOf);
   const pressure = meanOverRuns(runs, pressureOf);
   const floorsReached = runs.map((r) => r.floors.length);
@@ -522,6 +561,7 @@ function paceSection(runs: readonly RunFeel[]): LineReport {
       measure("medianTurnsPerRun", "median turns per run", median, runs.length, "the middle run's turn count", null, "number"),
       measure("turnsPerFloor", "turns per finished floor", mean(floorTurns), floorTurns.length, "mean turns on a floor that was Ascended from", null, "number"),
       measure("commandsPerTurn", "commands per turn", ratio(runs.reduce((a, r) => a + r.commands, 0), turnsPerRun.reduce((a, b) => a + b, 0)), runs.length, "accepted commands over turns", null, "number"),
+      measure("stairwellTurnShare", "turns the team chose the Stairwell", ratio(runs.flatMap((r) => r.turns).filter((t) => t.stairwell).length, runs.flatMap((r) => r.turns).length), runs.flatMap((r) => r.turns).length, "turns with a GO_TO_STAIRWELL command; 0 where the Stairwell is shuffled into the Floor deck"),
       measure("budgetStopShare", "runs stopped by the command budget", ratio(runs.filter((r) => r.meta.stopped === "Budget").length, runs.length), runs.length, "runs the sim stopped because the policy never finished (a stall the rules allow)"),
     ],
   };
@@ -530,7 +570,7 @@ function paceSection(runs: readonly RunFeel[]): LineReport {
 function stallsSection(runs: readonly RunFeel[]): LineReport {
   const turns = runs.flatMap((r) => r.turns);
   const rooms = turns.filter(isRoomTurn);
-  const flees = rooms.filter((t) => t.result === "Fled");
+  const flees = rooms.filter(missed);
   const freeStreaks = runs.flatMap((r) => streaks(r.turns, isFreeFlee));
   const stallTurns = freeStreaks.filter((n) => n >= FEEL_SETTINGS.stallStreak).reduce((a, b) => a + b, 0);
   const searched = rooms.filter((t) => t.slack !== null);
@@ -573,6 +613,11 @@ function staminaSection(runs: readonly RunFeel[]): LineReport {
       measure("lowLiveShare", "turns near zero", ratio(lows.filter((x) => x <= FEEL_SETTINGS.lowLive).length, lows.length), lows.length, `turns during which some character was at ${String(FEEL_SETTINGS.lowLive)} live cards (deck + hand + discard) or fewer`, { source: "proposed", question: "H" }),
       measure("meanLowestLive", "lowest live count in a run", mean(runLows), runLows.length, "mean over runs of the fewest live cards any character held at any point", null, "number"),
       measure("downShare", "runs with a character Down", ratio(downs, runs.length), runs.length, "runs in which a WENT_DOWN event happened"),
+      measure("downsPerRun", "Downs in a run", mean(runs.map((r) => r.turns.reduce((a, t) => a + t.wentDown.length, 0))), runs.length, "mean WENT_DOWN events per run; above 1 only under a rule that lets a run go on after a Down", null, "number"),
+      measure("outShare", "runs that went on after a Down", ratio(runs.filter((r) => r.turns.some((t) => t.wentOut.length > 0)).length, runs.length), runs.length, "runs with a Down that put the character out and did not end the run (WENT_DOWN with `out`)"),
+      measure("outTurnShare", "turns with a character out", ratio(turns.filter((t) => t.satOut.length > 0).length, turns.length), turns.length, "turns that began with a character Down; that character cannot act, so the turn also counts against both-act"),
+      measure("lastStandTurnShare", "turns with a character in last stand", ratio(turns.filter((t) => t.lastStand.length > 0).length, turns.length), turns.length, "turns during which some character was in last stand (LAST_STAND_BEGAN to LAST_STAND_ENDED)"),
+      measure("lastStandSurvivals", "last stands survived in a run", mean(runs.map((r) => r.turns.reduce((a, t) => a + t.survived.length, 0))), runs.length, "mean LAST_STAND_SURVIVED events per run", null, "number"),
     ],
   };
 }
@@ -582,7 +627,7 @@ function shapeTable(runs: readonly RunFeel[], characters: readonly string[]): re
   return floors.map((floor) => {
     const rows = runs.flatMap((r) => r.floors.filter((f) => f.floor === floor));
     const cleared = rows.reduce((a, f) => a + f.cleared, 0);
-    const fled = rows.reduce((a, f) => a + f.fled, 0);
+    const fled = rows.reduce((a, f) => a + f.fled + f.held, 0);
     const per = (pick: (f: (typeof rows)[number]) => Readonly<Record<string, number>>): Record<string, number> =>
       Object.fromEntries(characters.map((c) => [c, mean(rows.map((f) => pick(f)[c]).filter((x): x is number => x !== undefined)) ?? 0]));
     return {

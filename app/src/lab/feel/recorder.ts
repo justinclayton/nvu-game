@@ -13,7 +13,7 @@ import type { Command, DomainEvent, GameState } from "@domain/types";
 import { legalCommands } from "@sim/moves";
 import { measureRun, type RunFeel, type RunMeta } from "./measure";
 import { searchSlack, stateKey, type Slack, type SlackEngine } from "./slack";
-import { distinctChoices, toFeelStep, type FeelRequirement, type FeelStep, type StepExtras } from "./steps";
+import { distinctChoices, ROOM_END_TYPES, toFeelStep, type FeelRequirement, type FeelStep, type StepExtras } from "./steps";
 
 export interface FeelRecorderOptions {
   /**
@@ -93,7 +93,7 @@ export function createFeelRecorder(options: FeelRecorderOptions = {}): FeelRecor
     after: GameState,
     events: readonly DomainEvent[],
   ): void => {
-    const endsRoom = events.some((e) => e.type === "ROOM_CLEARED" || e.type === "ROOM_FLED");
+    const endsRoom = events.some((e) => ROOM_END_TYPES.has(e.type));
     const opensPlay = before.phase !== "Play" && after.phase === "Play";
     const pool = endsRoom ? statPool(before) : null;
     const extras: StepExtras = {

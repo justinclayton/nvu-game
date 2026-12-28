@@ -126,6 +126,9 @@ body {
 .table__refusal .button {
   margin-left: auto;
 }
+.table__refusal .button + .button {
+  margin-left: 0;
+}
 
 /* Read by a screen reader, not drawn. */
 .visually-hidden {

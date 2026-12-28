@@ -9,7 +9,8 @@ import { EXPORTS, type ExportFile } from "@application/exportRun";
 import { KIT_REVISION } from "./kit";
 import { useSession } from "./useSession";
 
-function save(file: ExportFile): void {
+/** Hand the person a file to keep. */
+export function saveFile(file: ExportFile): void {
   const url = URL.createObjectURL(new Blob([file.text], { type: `${file.mime};charset=utf-8` }));
   const link = document.createElement("a");
   link.href = url;
@@ -35,7 +36,7 @@ export function ExportControls() {
           className="button button--small"
           title={`.${extension} — ${what}`}
           onClick={() => {
-            save(build(session.getState(), new Date(), KIT_REVISION));
+            saveFile(build(session.getState(), new Date(), KIT_REVISION));
           }}
         >
           .{extension}

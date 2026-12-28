@@ -3,6 +3,7 @@
 
 import type { Replay } from "@application/replay";
 import type { Session } from "@application/session";
+import type { LostRun } from "./LostRunNotice";
 import { Table, type SimplifiedSetting } from "./Table";
 import { SessionProvider } from "./useSession";
 /* The three faces the table prints in, served with the app rather than from a
@@ -22,12 +23,19 @@ interface Props {
   readonly onOpenRun: (text: string) => string | null;
   readonly replay?: Replay | undefined;
   readonly simplified?: SimplifiedSetting | undefined;
+  readonly lostRun?: LostRun | undefined;
 }
 
-export function App({ session, onNewRun, onOpenRun, replay, simplified }: Props) {
+export function App({ session, onNewRun, onOpenRun, replay, simplified, lostRun }: Props) {
   return (
     <SessionProvider value={session}>
-      <Table onNewRun={onNewRun} onOpenRun={onOpenRun} replay={replay} simplified={simplified} />
+      <Table
+        onNewRun={onNewRun}
+        onOpenRun={onOpenRun}
+        replay={replay}
+        simplified={simplified}
+        lostRun={lostRun}
+      />
     </SessionProvider>
   );
 }

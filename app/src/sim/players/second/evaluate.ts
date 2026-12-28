@@ -16,8 +16,11 @@
  *              what its outcome is worth. Ascending gives these up, so the
  *              team stays to farm a floor it can farm and leaves one it cannot.
  *   stamina    the deck is the HP. A short deck is punished steeply.
- *   hand       cards carry over, so a strong card held is worth more than the
- *              same card in the discard pile.
+ *   hand       cards carry over, so the same knapsack is run again with the
+ *              cards now held as certain and only the empty slots drawn: the
+ *              turn these hands lead to. Rooms on this floor are judged half
+ *              by that. A hoarded hand shows as strength, a clogged one as a
+ *              turn that Clears nothing, which is what stops a chain of Flees.
  *   floor      each Ascend, and the run's end.
  */
 
@@ -35,7 +38,7 @@ export interface Weights {
   readonly balance: number;
   /** Per floor climbed. */
   readonly floor: number;
-  /** What one Level Up is expected to be worth. */
+  /** Multipliers on what the deck and the pools say a Level Up, Good Stuff, a Scrap and Bad Stuff are worth. */
   readonly levelUp: number;
   readonly goodStuff: number;
   readonly scrap: number;
@@ -45,8 +48,8 @@ export interface Weights {
   /** Below this many live cards the stamina penalty starts. */
   readonly staminaFloor: number;
   readonly stamina: number;
-  /** Per point of a held card's stats-per-slot above its deck's average. */
-  readonly hand: number;
+  /** How much of a room's worth is judged by the hands now held, the rest by the decks' average turn. */
+  readonly nearShare: number;
   /** How sharply the chance to Clear falls once a line asks for more than the decks average. */
   readonly sharpness: number;
   /** Each room keyword is taken to cost this share of the team's output. */
@@ -58,15 +61,15 @@ export interface Weights {
 export const DEFAULT_WEIGHTS: Weights = {
   power: 1,
   balance: 0.5,
-  floor: 3,
-  levelUp: 1.2,
-  goodStuff: 1.2,
-  scrap: 0.6,
-  badStuff: 0.8,
+  floor: 1,
+  levelUp: 1,
+  goodStuff: 1,
+  scrap: 1,
+  badStuff: 1,
   exhaust: 0.35,
-  staminaFloor: 7,
-  stamina: 0.6,
-  hand: 0.25,
+  staminaFloor: 10,
+  stamina: 0.3,
+  nearShare: 0.5,
   sharpness: 6,
   keyword: 0.1,
   nextFloor: 1,
@@ -110,85 +113,193 @@ export interface Output {
   readonly scramble: number;
 }
 
+const NONE: readonly Card[] = [];
+
 interface Slot {
   readonly use: number;
   readonly value: number;
+  readonly share: number;
 }
 
-/** A deck's average turn toward one stat: fill the hand's slots, best value per slot first. */
-function knapsack(profiles: readonly Profile[], stat: "oomph" | "scramble", hand: number): number {
-  const n = profiles.length;
-  if (n === 0) return 0;
-  const share = Math.min(1, hand / n);
-  let slots = hand;
+/**
+ * A turn toward one stat, as a fractional knapsack. `held` are the cards
+ * already in hand, certain to be there; `rest` are the cards the hand is filled
+ * from, each there with the same chance. Every card played takes one slot plus
+ * its cost, a card that draws gives slots back (as far as there are cards left
+ * to draw), and the best value per slot is played first. With `held` empty this
+ * is the deck's average turn; with a hand it is the turn that hand leads to.
+ */
+function knapsack(held: readonly Profile[], rest: readonly Profile[], stat: "oomph" | "scramble", hand: number): number {
+  if (held.length + rest.length === 0) return 0;
+  const share = rest.length > 0 ? Math.min(1, Math.max(0, hand - held.length) / rest.length) : 0;
+  let slots = held.length + share * rest.length;
+  // Cards a draw could still find, against the draws the hand would ask for.
+  const undrawn = rest.length * (1 - share);
+  let wanted = 0;
+  for (const p of held) wanted += Math.max(0, p.draws);
+  for (const p of rest) wanted += share * Math.max(0, p.draws);
+  const found = wanted > 0 ? Math.min(1, undrawn / wanted) : 1;
+
   let total = 0;
   const playable: Slot[] = [];
-  for (const p of profiles) {
-    const held = stat === "oomph" ? p.heldOomph : p.heldScramble;
+  const consider = (p: Profile, chance: number) => {
+    if (chance <= 0) return;
+    const holding = stat === "oomph" ? p.heldOomph : p.heldScramble;
     const played = stat === "oomph" ? p.oomph : p.scramble;
     if (p.dead) {
       // It sits in the hand, pays for nothing, and drags whatever it drags.
-      slots -= share;
-      total += share * Math.min(0, held);
-      continue;
+      slots -= chance;
+      total += chance * Math.min(0, holding);
+      return;
     }
-    if (held > 0 && held >= played) {
-      playable.push({ use: 1, value: held });
-      continue;
+    if (holding > 0 && holding >= played) {
+      playable.push({ use: 1, value: holding, share: chance });
+      return;
     }
-    const use = 1 + p.cost - p.draws;
+    const draws = p.draws > 0 ? p.draws * found : p.draws;
+    const use = 1 + p.cost - draws;
     if (use <= 0) {
       // It pays for itself in cards: playing it frees slots.
-      slots += share * -use;
-      total += share * played;
-      continue;
+      slots += chance * -use;
+      total += chance * played;
+      return;
     }
-    if (played > 0) playable.push({ use, value: played });
-  }
+    if (played > 0) playable.push({ use, value: played, share: chance });
+  };
+  for (const p of held) consider(p, 1);
+  for (const p of rest) consider(p, share);
   playable.sort((a, b) => b.value / b.use - a.value / a.use);
   for (const item of playable) {
     if (slots <= 0) break;
-    const want = share * item.use;
-    const take = Math.min(want, slots);
+    const take = Math.min(item.share * item.use, slots);
     total += (take / item.use) * item.value;
     slots -= take;
   }
   return Math.max(0, total);
 }
 
-export function outputOf(state: GameState, profiles: Profiles, cards: readonly Card[], key: string = heapKey(cards)): Output {
+/** The turn a hand and the cards behind it lead to. An empty hand gives the deck's average turn. */
+export function outputOf(
+  state: GameState,
+  profiles: Profiles,
+  held: readonly Card[],
+  rest: readonly Card[],
+  key: string = `${heapKey(held)}/${heapKey(rest)}`,
+): Output {
   const found = profiles.outputs.get(key);
   if (found) return found;
-  const ps = cards.map((card) => profiles.of(state, card));
-  const output = { oomph: knapsack(ps, "oomph", HAND_CAP), scramble: knapsack(ps, "scramble", HAND_CAP) };
+  const h = held.map((card) => profiles.of(state, card));
+  const r = rest.map((card) => profiles.of(state, card));
+  const output = { oomph: knapsack(h, r, "oomph", HAND_CAP), scramble: knapsack(h, r, "scramble", HAND_CAP) };
   profiles.outputs.set(key, output);
   return output;
 }
 
 const add = (a: Output, b: Output): Output => ({ oomph: a.oomph + b.oomph, scramble: a.scramble + b.scramble });
 
+/* ---------------------------------------------- what a reward is worth */
+
+/**
+ * What one more of each kind of reward would do for one character's deck,
+ * worked out from the deck and from what is printed in each pool: the same
+ * knapsack, run with the card added. A Level Up is worth what the better
+ * third of the reward pool would add, plus what Scrapping the deck's worst
+ * card adds; Bad Stuff is worth what an average piece of it takes away. An
+ * empty pool hands out nothing, so it is worth nothing, good or bad. This is
+ * what keeps a room's promise in line with what Clearing it then delivers.
+ */
+export interface Worths {
+  readonly levelUp: number;
+  readonly goodStuff: number;
+  readonly scrap: number;
+  readonly badStuff: number;
+}
+
+/** One of each card name in a pile, with how many copies it has. */
+function faces(cards: readonly Card[]): readonly { readonly card: Card; readonly copies: number }[] {
+  const seen = new Map<string, { card: Card; copies: number }>();
+  for (const card of cards) {
+    const found = seen.get(card.name);
+    if (found) found.copies++;
+    else seen.set(card.name, { card, copies: 1 });
+  }
+  return [...seen.values()];
+}
+
+function worthsOf(state: GameState, profiles: Profiles, c: Character, owned: readonly Card[], ownedKey: string, w: Weights): Worths {
+  const pools = state.pools;
+  const key = `${c}|${ownedKey}|${heapKey(pools[c])}|${heapKey(pools.goodStuff)}|${heapKey(pools.badStuff)}`;
+  const found = profiles.worths.get(key);
+  if (found) return found;
+
+  const cap = (cards: readonly Card[]): number => {
+    const o = outputOf(state, profiles, NONE, cards);
+    return o.oomph + o.scramble;
+  };
+  const base = cap(owned);
+  /** What each card of a pile would add, one entry per copy, best first. */
+  const gains = (pile: readonly Card[]): number[] => {
+    const out: number[] = [];
+    for (const { card, copies } of faces(pile)) {
+      const gain = cap([...owned, card]) - base;
+      for (let i = 0; i < copies; i++) out.push(gain);
+    }
+    return out.sort((a, b) => b - a);
+  };
+  const mean = (values: readonly number[]): number => (values.length === 0 ? 0 : values.reduce((sum, v) => sum + v, 0) / values.length);
+  /** Three are shown and one is kept: about the mean of the better third. */
+  const bestOfThree = (pile: readonly Card[]): number => {
+    const all = gains(pile);
+    return Math.max(0, mean(all.slice(0, Math.max(1, Math.ceil(all.length / 3)))));
+  };
+
+  let scrap = 0;
+  for (const { card } of faces(owned)) {
+    const at = owned.indexOf(card);
+    scrap = Math.max(scrap, cap([...owned.slice(0, at), ...owned.slice(at + 1)]) - base);
+  }
+  const reward = bestOfThree(pools[c]);
+  const worths: Worths = {
+    levelUp: w.power * w.levelUp * (pools[c].length === 0 ? 0 : reward + (reward > 0 ? scrap : 0)),
+    goodStuff: w.power * w.goodStuff * bestOfThree(pools.goodStuff),
+    scrap: w.power * w.scrap * scrap,
+    badStuff: pools.badStuff.length === 0 ? 0 : w.power * w.badStuff * (0.3 - Math.min(0, mean(gains(pools.badStuff)))),
+  };
+  profiles.worths.set(key, worths);
+  return worths;
+}
+
+export type TeamWorths = Readonly<Record<Character, Worths>>;
+
 /* ------------------------------------------------------------ the rooms */
 
 /** A room line's printed consequences as one number. */
-export function effectsWorth(effects: readonly RoomEffect[], w: Weights): number {
+export function effectsWorth(effects: readonly RoomEffect[], w: Weights, worths: TeamWorths): number {
   let value = 0;
   for (const e of effects) {
-    const heads = e.who === "both" ? 2 : 1;
+    /** What the effect is worth to whoever it lands on: both, a named one, or the one the team would pick. */
+    const of = (pick: (x: Worths) => number, best: boolean): number => {
+      if (e.who === "both") return pick(worths.Red) + pick(worths.Gray);
+      if (e.who === "Red" || e.who === "Gray") return pick(worths[e.who]);
+      const red = pick(worths.Red);
+      const gray = pick(worths.Gray);
+      return best ? Math.max(red, gray) : (red + gray) / 2;
+    };
     switch (e.type) {
       case "ExhaustFromDeck":
-        value -= heads * e.amount * w.exhaust;
+        value -= (e.who === "both" ? 2 : 1) * e.amount * w.exhaust;
         break;
       case "DealBadStuff":
-        value -= heads * e.count * w.badStuff;
+        value -= e.count * of((x) => x.badStuff, false);
         break;
       case "TakeGoodStuff":
-        value += heads * e.count * w.goodStuff;
+        value += e.count * of((x) => x.goodStuff, true);
         break;
       case "LevelUp":
-        value += heads * w.levelUp;
+        value += of((x) => x.levelUp, true);
         break;
       case "ScrapFromHandOrDiscard":
-        value += heads * w.scrap;
+        value += of((x) => x.scrap, true);
         break;
       default:
         break;
@@ -207,12 +318,12 @@ function chanceOf(t: Threshold, team: Output, w: Weights, keywords: number): num
 }
 
 /** What a room still in a floor deck is worth to these decks. */
-export function roomWorth(room: Room, team: Output, w: Weights): number {
+export function roomWorth(room: Room, team: Output, w: Weights, worths: TeamWorths): number {
   let best = 0;
   for (const challenge of room.challenges) {
     for (const t of challenge.thresholds) {
       if (!t.clears && !t.ascends) continue;
-      const worth = effectsWorth(t.effects, w) + (t.ascends ? w.floor : 0);
+      const worth = effectsWorth(t.effects, w, worths) + (t.ascends ? w.floor : 0);
       best = Math.max(best, chanceOf(t, team, w, room.keywords.length) * worth);
     }
   }
@@ -222,30 +333,36 @@ export function roomWorth(room: Room, team: Output, w: Weights): number {
 /* -------------------------------------------------------- what is owed */
 
 /** What the turn's outcome has promised and not yet handed over. */
-function owed(state: GameState, w: Weights): number {
+function owed(state: GameState, w: Weights, worths: TeamWorths): number {
   let value = 0;
   const resolution = state.resolution;
   if (resolution && state.phase !== "GameOver") {
-    value += effectsWorth(resolution.effects, w);
-    for (const t of resolution.waiting) value += effectsWorth(t.effects, w);
+    value += effectsWorth(resolution.effects, w, worths);
+    for (const t of resolution.waiting) value += effectsWorth(t.effects, w, worths);
     if (resolution.ascends) value += w.floor;
   }
+  type Waiting = { readonly character?: Character };
   const pending = state.pending as unknown as {
     readonly kind?: string;
-    readonly queue?: readonly unknown[];
-    readonly levelUp?: { readonly queue?: readonly unknown[] };
-    readonly spreads?: readonly unknown[];
+    readonly character?: Character;
+    readonly queue?: readonly Waiting[];
+    readonly levelUp?: { readonly queue?: readonly Waiting[] };
+    readonly spreads?: readonly Waiting[];
     readonly picked?: readonly unknown[];
   } | null;
+  const levelUp = (x: Waiting): number => (x.character ? worths[x.character].levelUp : 0);
   if (pending) {
-    if (pending.kind === "TakeReward") value += w.levelUp * (1 + (pending.queue?.length ?? 0));
-    value += w.levelUp * (pending.levelUp?.queue?.length ?? 0);
+    if (pending.kind === "TakeReward") value += levelUp(pending);
+    for (const x of pending.queue ?? []) value += levelUp(x);
+    for (const x of pending.levelUp?.queue ?? []) value += levelUp(x);
     if (pending.kind === "ChooseGoodStuff") {
-      value += w.goodStuff * Math.max(0, (pending.spreads?.length ?? 0) - (pending.picked?.length ?? 0));
+      for (const x of (pending.spreads ?? []).slice(pending.picked?.length ?? 0)) {
+        if (x.character) value += worths[x.character].goodStuff;
+      }
     }
   }
   const turn = state.thisTurn;
-  value += w.goodStuff * (turn.goodStuffOwed.Red + turn.goodStuffOwed.Gray);
+  for (const c of CHARACTERS) value += worths[c].goodStuff * turn.goodStuffOwed[c];
   for (const e of turn.exhaustOwed) value -= w.exhaust * e.amount;
   return value;
 }
@@ -254,51 +371,56 @@ function owed(state: GameState, w: Weights): number {
 
 export interface Standing {
   readonly total: number;
+  /** The decks' average turn, from the cards still live this floor. */
   readonly team: Output;
+  /** The same, counting the Exhaust piles: what the decks are once healed. */
   readonly owned: Output;
+  /** The turn the hands now held lead to. */
+  readonly near: Output;
 }
-
-const density = (p: Profile): number => {
-  if (p.dead) return Math.min(0, p.heldOomph + p.heldScramble) - 1;
-  const held = Math.max(0, p.heldOomph) + Math.max(0, p.heldScramble);
-  const played = (p.oomph + p.scramble) / Math.max(0.5, 1 + p.cost - p.draws);
-  return Math.max(held, played);
-};
 
 export function standing(state: GameState, profiles: Profiles, w: Weights): Standing {
   let team: Output = { oomph: 0, scramble: 0 };
   let owned: Output = { oomph: 0, scramble: 0 };
+  let near: Output = { oomph: 0, scramble: 0 };
   let stamina = 0;
-  let hand = 0;
+  const each: Partial<Record<Character, Worths>> = {};
   for (const c of CHARACTERS) {
-    const live = liveCards(state, c);
     const p = state[c];
-    const extra = live.length - p.hand.length - p.deck.length - p.discard.length;
-    let sum = addSums(addSums(heapSum(p.hand), heapSum(p.deck)), heapSum(p.discard));
-    if (p.down) sum = { n: 0, a: 0, b: 0 };
-    else if (extra > 0) sum = addSums(sum, heapSum(live.slice(live.length - extra)));
-    team = add(team, outputOf(state, profiles, live, sumKey(sum)));
-    owned = add(owned, p.exhaust.length === 0 ? outputOf(state, profiles, live, sumKey(sum)) : outputOf(state, profiles, [...live, ...p.exhaust], sumKey(addSums(sum, heapSum(p.exhaust)))));
+    const live = liveCards(state, c);
+    const hand = p.down ? NONE : p.hand;
+    const rest = live.slice(hand.length);
+    const handSum = heapSum(hand);
+    let restSum = p.down ? heapSum(NONE) : addSums(heapSum(p.deck), heapSum(p.discard));
+    const extra = rest.length - restSum.n;
+    if (extra > 0) restSum = addSums(restSum, heapSum(rest.slice(rest.length - extra)));
+    const liveSum = addSums(handSum, restSum);
+    team = add(team, outputOf(state, profiles, NONE, live, `/${sumKey(liveSum)}`));
+    const all = p.exhaust.length === 0 ? live : [...live, ...p.exhaust];
+    const allKey = sumKey(p.exhaust.length === 0 ? liveSum : addSums(liveSum, heapSum(p.exhaust)));
+    owned = add(owned, outputOf(state, profiles, NONE, all, `/${allKey}`));
+    each[c] = worthsOf(state, profiles, c, all, allKey, w);
+    near = add(near, outputOf(state, profiles, hand, rest, `${sumKey(handSum)}/${sumKey(restSum)}`));
     const short = Math.max(0, w.staminaFloor - live.length);
     stamina -= w.stamina * short * short;
-    if (live.length > 0) {
-      const mean = live.reduce((sum, card) => sum + density(profiles.of(state, card)), 0) / live.length;
-      for (const card of state[c].hand) hand += density(profiles.of(state, card)) - mean;
-    }
   }
 
-  if (state.outcome === "Victory") return { total: WIN, team, owned };
-  if (state.outcome !== null) return { total: -WIN + state.floor * 1000 + state.turn, team, owned };
+  const zero: Worths = { levelUp: 0, goodStuff: 0, scrap: 0, badStuff: 0 };
+  const worths: TeamWorths = { Red: each.Red ?? zero, Gray: each.Gray ?? zero };
+
+  if (state.outcome === "Victory") return { total: WIN, team, owned, near };
+  if (state.outcome !== null) return { total: -WIN + state.floor * 1000 + state.turn, team, owned, near };
 
   let rooms = 0;
   const here = [...state.floorDeck, ...(state.activeRoom ? [state.activeRoom] : [])];
-  for (const room of here) rooms += roomWorth(room, team, w);
+  // The next turn is played with the hands now held; the turns after it with the decks' average.
+  for (const room of here) rooms += w.nearShare * roomWorth(room, near, w, worths) + (1 - w.nearShare) * roomWorth(room, team, w, worths);
   const tier = tierOf(state.floor);
   if (tier !== null) {
     // Floors above: the same rooms whether the team Ascends now or later, so they
     // do not pull it up the tower, but they do make a stronger deck worth more.
     for (const room of state.roomSupply) {
-      if (room.tier === null || room.tier > tier) rooms += w.nextFloor * roomWorth(room, owned, w);
+      if (room.tier === null || room.tier > tier) rooms += w.nextFloor * roomWorth(room, owned, w, worths);
     }
   }
 
@@ -308,9 +430,8 @@ export function standing(state: GameState, profiles: Profiles, w: Weights): Stan
     w.balance * Math.min(owned.oomph, owned.scramble) +
     rooms +
     stamina +
-    w.hand * hand +
-    owed(state, w);
-  return { total, team, owned };
+    owed(state, w, worths);
+  return { total, team, owned, near };
 }
 
 export const worth = (state: GameState, profiles: Profiles, w: Weights): number => standing(state, profiles, w).total;

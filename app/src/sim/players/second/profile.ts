@@ -187,7 +187,11 @@ export class Profiles {
     return profile;
   }
 
+  /** What rewards are worth to a deck, remembered by the evaluator. */
+  readonly worths = new Map<string, { readonly levelUp: number; readonly goodStuff: number; readonly scrap: number; readonly badStuff: number }>();
+
   clear(): void {
+    this.worths.clear();
     this.known.clear();
     this.seen = new WeakMap();
     this.outputs.clear();

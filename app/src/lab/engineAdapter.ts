@@ -9,10 +9,11 @@
 import type { CardContent } from "@domain/printed";
 import { createInitialState } from "@domain/setup";
 import type { DomainEvent, GameState } from "@domain/types";
+import type { RuleOptions } from "@domain/rules";
 import type { RuleOptionsJson } from "./ruleset";
 
 /** True once `startGame` hands `rules` to the engine. Flip it with the line below. */
-export const ENGINE_HAS_RULE_SWITCHES = false;
+export const ENGINE_HAS_RULE_SWITCHES = true;
 
 export function startGame(
   seed: number,
@@ -24,8 +25,5 @@ export function startGame(
       `this engine build has no rule switches, so rule options cannot be measured: ${Object.keys(rules).join(", ")}`,
     );
   }
-  // MERGE (engine branch): this call becomes
-  //   return createInitialState(seed, content, rules as Partial<RuleOptions>);
-  // and ENGINE_HAS_RULE_SWITCHES above becomes true.
-  return createInitialState(seed, content);
+  return createInitialState(seed, content, { rules: rules as Partial<RuleOptions> });
 }

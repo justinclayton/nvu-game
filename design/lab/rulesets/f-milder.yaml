@@ -1,0 +1,95 @@
+# Direction F of the rule-set search, the easier of two rungs: the careful
+# level wins about 80%. f-mild with one line changed, the Roof's Flee line.
+#
+# Why this file exists. Rule sets A to E were tuned so that the novice
+# player's `novice` level wins. Two checks since then say that player is
+# weaker than the people who playtest: on the held-back recordings every
+# novice level Flees more and dies earlier than the recorded players, and a
+# source-blind playtester won a-numbers in 28 turns without a Flee. So A to E
+# probably cut too much. F is a second family with smaller cuts, tuned to the
+# `careful` level instead. f-mild and f-milder are two rungs between today's
+# rules and e-combined; they differ in one line, the Roof's Flee line.
+#
+# The ladder (thresholds, rounded to nearest): Floor 1 as printed, Floor 2
+# x0.9, Floor 3 x0.95, Floor 4 x0.85, Floor 5 x0.5, the Roof 11 and 11.
+# Floors 2 to 4 lose one or two points an ask; Floor 5 is halved and the Roof
+# goes from 30 and 30 to 11 and 11, because the two hands make about 21
+# across both stats from Floor 3 to the Roof (a-numbers.evidence.md).
+# The Roof stays the hardest ask in the game (22 across both stats; Comrade
+# Black 21, Sexy Blob 17) and Floor 5 asks no less than Floor 4.
+#
+# QUESTIONS FOR THE DESIGNER (evidence per letter in f-mild.evidence.md)
+#
+#   A  Which level stands in for a real new pair? This family passes at
+#      `careful` and fails the win rate at `novice` and below.
+#   B  The Roof's Flee line: Exhaust 5 / 10 / 15 / 20 / 25 / 30 gives the
+#      careful level 94 / 86 / 80 / 74 / 62 / 56% (200 runs).
+#   C  The Roof's number: 9 / 10 / 11 / 12 at Exhaust 25 gives 82 / 73 / 62 / 48%.
+#   D  The chain is 16 to 18 points at the careful level, one to three over
+#      the band of 15. Floors 3 and 4 at x0.9 and x0.8 (d-chain's) pass it at
+#      11 to 12 points, and the pair then Flees only 6 to 9% of turns there.
+#   E  A Fled Room leaves the floor (`fledRoom: removed`) takes the chain to
+#      12 points and the win rate down 9 (53% of 200).
+
+id: f-milder
+title: "When you Flee, discard your hand; floors 2 to 5 at x0.9, x0.95, x0.85, x0.5; the Roof 11 and 11, Flee line Exhaust 15"
+status: proposed
+base: { rules: R46, cards: C71 }
+provenance: >-
+  Machine proposal from the rule-set search, direction F (smaller cuts, tuned
+  to the novice player's careful level). The two rule options are d-chain's.
+  Nothing here is the designer's idea and nothing is ruled. Search seeds
+  20000-20499, confirmed once on 20500-20999.
+
+rules:
+  fleeHand: discarded
+  badStuffPoolEmpty: exhaust1
+
+cards:
+  - op: scale_thresholds
+    tier: 2
+    factor: 0.9
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "Careful level, 200 runs: as printed the pair Flees 29% of Floor 2 turns and the chain is 35% after a Flee against 13%; at x0.9, 15% and 28 against 11; at x0.8, 5%. Scramble 8, 10, 11, 12 becomes 7, 9, 10, 11."
+
+  - op: scale_thresholds
+    tier: 3
+    factor: 0.95
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "Only the big asks move: 14 and 15 of one stat become 13 and 14, the Stairwell's Oomph 18 becomes 17; 10 and 10 stays. Careful level Flees 15% of Floor 3 turns as printed (9 runs of 200 end there), 10% at x0.95, 6% at x0.9."
+
+  - op: scale_thresholds
+    tier: 4
+    factor: 0.85
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "Careful level, 200 runs: as printed 34% of Floor 4 turns are Flees and 31 runs end there; x0.9, 19% and 4 runs; x0.85, 15% and 1; x0.8, 8%. 10 and 10 becomes 9 and 9, 8 and 12 becomes 7 and 10, Sexy Blob 20 becomes 17."
+
+  - op: scale_thresholds
+    tier: 5
+    factor: 0.5
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "The wall: as printed no level wins a run. Careful level Flees 33% of Floor 5 turns at x0.6 (9 runs of 200 end there), 23% at x0.55, 13% at x0.5, 2% at x0.4. At x0.5 the rooms ask 8 and 8, 9 and 9 or 10 of one stat, level with Floor 4's 9 and 9 and 7 and 10; Comrade Black asks 13 and 8."
+
+  - op: threshold
+    card: The Supreme Commander
+    challenge: 1
+    threshold: 1
+    stats: { Oomph: 11, Scramble: 11 }
+    set: proposed
+    source: machine proposal
+    why: "As f-mild: 30 and 30 becomes 11 and 11. Careful level with f-mild's Flee line (Exhaust 25), 200 runs: 82% at 9, 73% at 10, 62% at 11, 48% at 12."
+
+  - op: flee
+    card: The Supreme Commander
+    text: "Both players Exhaust 15."
+    set: proposed
+    source: machine proposal
+    why: "The one line that differs from f-mild (Exhaust 25). Printed: Exhaust 5. Careful level at 11 and 11, 200 runs: 94% at Exhaust 5, 86% at 10, 80% at 15, 74% at 20, 62% at 25, 56% at 30. At 15 a pair gets two tries, sometimes three."

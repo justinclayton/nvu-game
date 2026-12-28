@@ -1,5 +1,5 @@
 {
- "updated": "28 December 2026, 21:03 UTC",
+ "updated": "28 December 2026, 21:34 UTC",
  "headline": "Five proposed rule sets let a new-player bot win over half its runs. No rule set passes every check yet.",
  "lede": "On today's rules every bot wins 0 runs. Five proposed rule sets bring the novice bot to 63% to 74% wins, and each one still fails at least one check. Rule sets A, B1, B2 and C fail the Flee target: most Flees have no card played, so the same hand meets the next room. Rule set D adds one rule, \"when you Flee, discard your hand\", and passes the Flee target, but the second player wins only 29% on its thresholds. Search E is combining that rule with thresholds that the second player survives. Every rule set needs large threshold cuts on floors 4 and 5 and on the Roof.",
  "needs": [
@@ -919,6 +919,54 @@
      "evidence": "One or two ideas per hand. Flees 39% of the turns it could have cleared."
     }
    ]
+  },
+  {
+   "id": "Q9",
+   "topic": "The Roof: 30 Oomph and 30 Scramble",
+   "source": "Strong player; searches A to D",
+   "quote": null,
+   "text": "On today's numbers no bot clears the Roof, and the strong player's decks do not hold a 30/30 turn. Every proposed rule set lowers the Roof to between 8/8 and 12/12, and that one number moves the novice win rate more than any other.",
+   "options": [
+    {
+     "letter": "A",
+     "text": "Keep 30/30 as printed.",
+     "evidence": "0 wins for every bot. 4 of 57 strong-player arrivals had any 30/30 line with the draw order known."
+    },
+    {
+     "letter": "B",
+     "text": "Lower the Roof.",
+     "evidence": "Novice wins by Roof number, other thresholds as in rule set A (400 runs): 15/15 12.5%, 13/13 41%, 12/12 56%, 11/11 73%, 10/10 85%, 9/9 94%."
+    },
+    {
+     "letter": "C",
+     "text": "Keep 30/30 and soften the Flee line of The Supreme Commander (Exhaust 5 each), so that a team has more than about 3 attempts.",
+     "evidence": "Not measured at 30/30. In rule set D, at Roof 10/10, the Flee line moves the novice from 90% (Exhaust 5) to 74% (Exhaust 15)."
+    },
+    {
+     "letter": "D",
+     "text": "Keep 30/30 and give more deck building: more Level Ups or Scraps on each floor.",
+     "evidence": "Not measured. The ideal deck needs about 15 chosen cards for each character and every starter scrapped; a run Clears about 15 rooms."
+    }
+   ]
+  },
+  {
+   "id": "Q10",
+   "topic": "Holding cards carried into the Roof",
+   "source": "Strong player",
+   "quote": null,
+   "text": "Power Glove and Springy Boots have 5 copies each and give +3 while held, and a hand carries over between turns. A team could arrive at the Roof with a hand of Holding cards. Is that the intended way to prepare?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "Yes, it is intended.",
+     "evidence": "The Roof is then easier than the strong player's measure, which starts the Roof with empty hands. In search A, cutting Power Glove and Springy Boots from the #361 pool changed the novice win rate by 6 points."
+    },
+    {
+     "letter": "B",
+     "text": "No. Cap or change it.",
+     "evidence": "Not measured."
+    }
+   ]
   }
  ],
  "ruling": [
@@ -975,9 +1023,9 @@
  "players": [
   {
    "name": "Strong player",
-   "state": "running",
+   "state": "done",
    "role": "A search player that plays both hands as a team, with only the information two people at the table have. It shows what the rules allow.",
-   "result": "First version: 0 wins of 100 on today's rules (seeds 10200 to 10299). Reached floor 2 / 3 / 4 / 5 / Roof: 2 / 2 / 10 / 66 / 20. The Roof asks for 30 Oomph and 30 Scramble in one turn; the decks that reach floor 5 make about 20 to 25 Oomph and 12 to 16 Scramble. Every run at the Roof Fled until it ran out of cards. This is not yet evidence that today's rules cannot be won: the first version does not build a deck for the Roof. A second round is fixing that and is measuring whether any printable deck can make 30 and 30 in one turn."
+   "result": "Two rounds, 0 wins on today's rules. Round two reaches the Roof in 31 of 100 runs (seeds 12000 to 12099; round one: 16 of 100) and never clears it. The Roof asks for 30 Oomph and 30 Scramble in one turn. Decks that real runs bring: the best possible first Roof turn, with the draw order known, has a median of 15 to 21 in both stats; 4 of 57 arrivals had any 30/30 line, and honest play found none. A hand-picked ideal deck (about 15 chosen reward cards for each character, every starter scrapped) has a 30/30 line in about half of its first Roof turns with the draw order known, and honest play wins about 5% with it. A run Clears about 15 rooms in total, so no run builds that deck. Limit of this measure: the test starts the Roof with empty hands, and a team that arrives with Holding cards in hand would do better."
   },
   {
    "name": "Second player",
@@ -1020,9 +1068,9 @@
    "source": "Feel meter, greedy bot, seeds 1 to 500"
   },
   {
-   "value": "33 of 60",
-   "label": "Runs where a trial search player reached the Roof with late-floor thresholds at ×0.65. It won none. The Roof is a separate wall.",
-   "source": "Trial before this job"
+   "value": "4 of 57",
+   "label": "Arrivals at the Roof by the strong player where any line makes 30 Oomph and 30 Scramble on the first Roof turn, with the draw order known. Honest play found none. The median best turn is 15 in both stats.",
+   "source": "Strong player round two, seeds 10300 to 10449"
   },
   {
    "value": "89 of 500",
@@ -1038,8 +1086,8 @@
   },
   {
    "name": "Strong player",
-   "state": "running",
-   "note": "First version merged: 0 of 100 on today's rules, 20 runs reached the Roof. Second round running."
+   "state": "done",
+   "note": "Two rounds merged. 0 wins on today's rules; the Roof at 30/30 is out of reach for the decks that runs build."
   },
   {
    "name": "Second player",

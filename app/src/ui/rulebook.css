@@ -55,12 +55,13 @@
   /* iOS Safari zooms the page in on a field whose text is under 16px. */
   font: 16px/1.2 var(--sans);
 }
-.rulebook__close {
+/* Named under the page, so these win over `.button` whichever file loads last. */
+.rulebook .rulebook__close {
   flex: none;
   border-color: var(--ink-soft);
   color: var(--ink);
 }
-.rulebook__close:hover:not(:disabled) {
+.rulebook .rulebook__close:hover:not(:disabled) {
   background: rgba(28, 26, 23, 0.08);
 }
 

@@ -3,7 +3,7 @@
 # ladder between today's rules and e-combined.
 
 id: p-rule-only
-title: "Probe: when you Flee, discard your hand; nothing else changes"
+title: "Probe: when you Flee, discard your hand; the empty Bad Stuff pool rule; no number changes"
 status: proposed
 base: { rules: R46, cards: C71 }
 provenance: >-

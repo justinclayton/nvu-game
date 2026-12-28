@@ -1641,7 +1641,7 @@ export const BUNDLED_RULESETS: readonly BundledRuleset[] = [
 },
 {
   "id": "p-rule-only",
-  "title": "Probe: when you Flee, discard your hand; nothing else changes",
+  "title": "Probe: when you Flee, discard your hand; the empty Bad Stuff pool rule; no number changes",
   "provenance": "Machine-made probe for the source-blind playtest check. Both rule options are machine proposals from the rule-set search (direction D). No card number is changed. Not tuned and not confirmed on any seeds.",
   "base": {
     "rules": "R46",

@@ -9,6 +9,7 @@ import type { CardContent } from "@domain/printed";
 import { greedyPolicy, randomPolicy, type Policy } from "@sim/policy";
 import { isLevel, noviceAt, DEFAULT_LEVEL } from "@sim/players/novice";
 import { createSecondPlayer } from "@sim/players/second";
+import { createStrongPlayer } from "@sim/players/strong";
 import type { RuleOptionsJson } from "./ruleset";
 
 export interface PlayerContext {
@@ -36,7 +37,7 @@ export const PLAYERS: Record<string, PlayerFactory> = {
     return noviceAt(chosen);
   },
   second: ({ level }) => createSecondPlayer(level === null ? {} : { effort: Number(level) }),
-  // MERGE (strong player branch): strong: (context) => createStrongPlayer(...),
+  strong: ({ level }) => createStrongPlayer(level === null ? {} : { budget: level as "fast" | "default" | "best" }),
 };
 
 export interface PlayerSpec {

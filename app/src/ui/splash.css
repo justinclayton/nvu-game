@@ -63,8 +63,9 @@
   padding: 12px 18px;
   font-size: 18px;
 }
+/* It belongs to the menu, so it sits closer to it than the name does. */
 .splash__last-run {
-  margin: 0;
+  margin: -3vh 0 0;
   color: var(--print);
 }
 

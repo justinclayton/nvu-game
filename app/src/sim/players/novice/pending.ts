@@ -15,6 +15,7 @@ import {
   legal as legalOf,
   linesOf,
   poolOf,
+  roomsInView,
   tryExecute,
   type Card,
   type Character,
@@ -88,7 +89,14 @@ function chanceOf(requires: Stats, usual: Stats): number {
   return Math.max(0, Math.min(1, (ratio - 0.6) / 0.8));
 }
 
-export function roomAppeal(room: Room, state: GameState, params: NoviceParams, rng: Rng): number {
+export function roomAppeal(
+  room: Room,
+  state: GameState,
+  params: NoviceParams,
+  rng: Rng,
+  /** What walking in and making nothing would cost, when the pair has worked it out; else the printed Flee line. */
+  failing?: number,
+): number {
   const noisy = 1 + params.roomNoise * gaussian(rng, `room:${room.id}`);
   const guess = usualOutput(state);
   const usual = { oomph: guess.oomph * noisy, scramble: guess.scramble * noisy };
@@ -112,11 +120,78 @@ export function roomAppeal(room: Room, state: GameState, params: NoviceParams, r
     best = 0;
     bestChance = 0;
   }
-  const flee = effectsValue(fleeEffectsOf(room), state, params);
+  // The pair reads the Flee line off the card; working it through only ever makes it look worse
+  // (a rule that ends the run on a failed Stairwell), never better (a pool that happens to be empty).
+  const printed = effectsValue(fleeEffectsOf(room), state, params);
+  const flee = failing === undefined ? printed : Math.min(printed, failing);
   let appeal = best + (1 - bestChance) * flee * (1.4 - 0.8 * params.roomGreed);
   // The way up is the point of the floor, but a pair who has been burned waits until it looks safe.
   if (isStairwell(room)) appeal -= params.stairsCaution * 20 * (1 - bestChance);
   return appeal;
+}
+
+/** A move that walks into a room names it. */
+const roomOf = (command: Command): string | undefined => {
+  const id = (command as { readonly roomId?: unknown }).roomId;
+  return typeof id === "string" ? id : undefined;
+};
+
+/**
+ * What entering this way and then making nothing would cost: tried on the
+ * copy of the table, so a rule that punishes a failed Stairwell harder than
+ * the card's Flee line says is felt without being named here.
+ */
+function costOfFailing(state: GameState, enter: Command, params: NoviceParams, rng: Rng): number | undefined {
+  const step = tryExecute(state, enter);
+  if (!step) return undefined;
+  let s = settle(step.state, params, rng);
+  for (let i = 0; i < 12; i++) {
+    if (s.outcome !== null || s.phase === "GameOver" || s.turn !== step.state.turn) break;
+    const options = legalOf(s);
+    if (options.length === 0) break;
+    if (i > 0 && s.pending === null && s.phase === "Turn Start") break;
+    const command =
+      s.pending === null ? (options.find((c) => c.type === "END_PLAY") ?? options[0]) : answer(s, options, params, rng, true);
+    if (!command || (s.pending === null && command.type !== "END_PLAY")) break;
+    const next = tryExecute(s, command);
+    if (!next) break;
+    s = next.state;
+  }
+  return changeValue(state, s, { ...params, payCare: 0 }, false);
+}
+
+/**
+ * Which room to walk into, whenever the moves on offer name rooms: three
+ * revealed cards, a Stairwell set aside, or both. A move that names no room
+ * (turning up the next cards) is weighed as "a room we have not seen".
+ */
+function chooseRoomMove(
+  state: GameState,
+  legal: readonly Command[],
+  params: NoviceParams,
+  rng: Rng,
+  quick: boolean,
+): Command | undefined {
+  const rooms = new Map(roomsInView(state).map((r) => [r.id as string, r]));
+  let best: Command | undefined;
+  let bestScore = -Infinity;
+  const seen = new Set<string>();
+  for (const command of legal) {
+    const id = roomOf(command);
+    const key = id === undefined ? `${command.type}` : `${command.type}:${id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const room = id === undefined ? undefined : rooms.get(id);
+    if (!room && !tryExecute(state, command)) continue;
+    const score = room
+      ? roomAppeal(room, state, params, rng, quick ? undefined : costOfFailing(state, command, params, rng))
+      : VALUES.unseen + 0.3 * params.evalNoise * gaussian(rng, `unseen:${command.type}`);
+    if (score > bestScore + 1e-9) {
+      best = command;
+      bestScore = score;
+    }
+  }
+  return best;
 }
 
 /* ------------------------------------------------------- the known kinds */
@@ -138,13 +213,6 @@ function knownAnswer(
   rng: Rng,
 ): Command | undefined {
   switch (pending.kind) {
-    case "ChooseRoom": {
-      const enter = legal.filter((c): c is Extract<Command, { type: "CHOOSE_ROOM" }> => c.type === "CHOOSE_ROOM");
-      const ids = [...new Set(enter.map((c) => c.roomId))];
-      const rooms = pending.options.filter((r) => ids.includes(r.id));
-      const room = bestBy(rooms, (r) => roomAppeal(r, state, params, rng));
-      return enter.find((c) => c.roomId === room?.id);
-    }
     case "TakeReward": {
       const card = bestBy(pending.cards, (c) => cardAppeal(c, params, rng, "reward"));
       return legal.find((c) => c.type === "TAKE_REWARD" && c.cardId === (card?.id ?? null));
@@ -243,6 +311,10 @@ export function answer(
 ): Command {
   const first = legal[0];
   if (!first) throw new Error("novice: nothing legal to choose from");
+  if (legal.some((c) => roomOf(c) !== undefined)) {
+    const enter = chooseRoomMove(state, legal, params, rng, quick);
+    if (enter) return enter;
+  }
   const pending = state.pending;
   if (pending) {
     // A question whose shape has changed under a rule this player has not met is treated as unknown.

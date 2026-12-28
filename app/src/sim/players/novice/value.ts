@@ -40,6 +40,10 @@ export const VALUES = {
   ascend: 14,
   victory: 1000,
   defeat: -200,
+  /** A character Down while the run goes on, under a rule that allows it. */
+  down: -60,
+  /** What the pair expects of a room they have not seen yet. */
+  unseen: 3,
   exhaust: 2,
   bad: 2.5,
   good: 3,
@@ -72,7 +76,8 @@ export function changeValue(before: GameState, after: GameState, params: NoviceP
     value += (b.rewards - a.rewards) * VALUES.reward;
   }
   if (after.outcome === "Victory") value += VALUES.victory;
-  else if (after.outcome !== null || CHARACTERS.some((c) => after[c].down)) value += VALUES.defeat;
+  else if (after.outcome !== null) value += VALUES.defeat;
+  else value += VALUES.down * CHARACTERS.filter((c) => after[c].down && !before[c].down).length;
   return value;
 }
 

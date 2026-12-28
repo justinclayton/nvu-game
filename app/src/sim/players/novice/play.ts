@@ -220,6 +220,7 @@ function finishTurn(state: GameState, params: NoviceParams, rng: Rng): { state: 
     if (s.floor !== state.floor || s.turn !== state.turn) break;
     const options = legalOf(s);
     if (options.length === 0 || options.some((c) => c.type === "FLIP_ROOM")) break;
+    if (i > 0 && s.pending === null && s.phase === "Turn Start") break;
     const command =
       s.pending === null ? (options.find(isEnd) ?? options[options.length - 1]) : answer(s, options, params, rng, true);
     if (!command) break;

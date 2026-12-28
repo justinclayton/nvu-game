@@ -68,6 +68,18 @@ export const fleeEffectsOf = (room: Room): readonly PrintedEffect[] => room.flee
 
 export const isStairwell = (room: Room): boolean => room.kind === "stairwell";
 
+/**
+ * Every room lying face up that a move could name: the ones revealed for a
+ * choice and any Stairwell set aside in view. A build of the rules without
+ * one of these places simply has none there.
+ */
+export function roomsInView(state: GameState): readonly Room[] {
+  const loose = state as { readonly stairwells?: readonly Room[] };
+  const pending = state.pending as { readonly options?: readonly unknown[]; readonly stairwells?: readonly Room[] } | null;
+  const isRoom = (x: unknown): x is Room => typeof x === "object" && x !== null && "flee" in x;
+  return [...(pending?.options ?? []).filter(isRoom), ...(pending?.stairwells ?? []), ...(loose.stairwells ?? [])];
+}
+
 /** What a turn's events say happened to the room. */
 export interface TurnDigest {
   readonly cleared: boolean;

@@ -25,5 +25,7 @@ const alias = {
 export default defineConfig({
   plugins: [react()],
   resolve: { alias },
+  /* The rulebook page is drawn from ../rulebook.md, outside this folder. */
+  server: { fs: { allow: [".."] } },
   define: { "import.meta.env.VITE_KIT_REVISION": JSON.stringify(kitRevision()) },
 });

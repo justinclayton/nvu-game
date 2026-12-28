@@ -1,0 +1,171 @@
+/* The rulebook, on the same cream stock as the cards. The colours, faces and
+ * `.button` are table.css's. */
+
+.rulebook {
+  width: min(44rem, 100% - 48px);
+  max-width: none;
+  height: fit-content;
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--stock);
+  color: var(--ink);
+  font: 17px/1.5 var(--sans);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+}
+.rulebook[open] {
+  display: flex;
+  flex-direction: column;
+}
+.rulebook::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.rulebook__head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px 10px 24px;
+  border-bottom: 1px solid var(--stock-edge);
+}
+.rulebook__head h2 {
+  margin: 0;
+  font: 700 20px/1 var(--display);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.rulebook__version {
+  color: var(--stock-faint);
+  font: 600 13px/1 var(--display);
+}
+.rulebook__jump {
+  flex: 0 1 13rem;
+  min-width: 0;
+  min-height: 34px;
+  margin-left: auto;
+  padding: 4px 6px;
+  border: 1px solid var(--ink-soft);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--ink);
+  /* iOS Safari zooms the page in on a field whose text is under 16px. */
+  font: 16px/1.2 var(--sans);
+}
+/* Named under the page, so these win over `.button` whichever file loads last. */
+.rulebook .rulebook__close {
+  flex: none;
+  border-color: var(--ink-soft);
+  color: var(--ink);
+}
+.rulebook .rulebook__close:hover:not(:disabled) {
+  background: rgba(28, 26, 23, 0.08);
+}
+
+.rulebook__text {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 4px 24px 32px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: break-word;
+}
+.rulebook__text:focus-visible,
+.rulebook__jump:focus-visible {
+  outline: 2px solid var(--woah-text);
+  outline-offset: -2px;
+}
+.rulebook__text :is(h3, h4, h5) {
+  font-family: var(--display);
+  line-height: 1.2;
+  scroll-margin-top: 10px;
+}
+/* A heading takes the keyboard's place after a jump; it is not a control. */
+.rulebook__text :is(h3, h4, h5):focus {
+  outline: none;
+}
+.rulebook__text h3 {
+  margin: 32px 0 10px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--ink);
+  font-size: 24px;
+}
+.rulebook__text > :first-child {
+  margin-top: 16px;
+}
+.rulebook__text h4 {
+  margin: 24px 0 6px;
+  font-size: 19px;
+}
+.rulebook__text h5 {
+  margin: 18px 0 4px;
+  font-size: 17px;
+}
+/* The rulebook rules a line above each section; here the heading has its own. */
+.rulebook__text hr {
+  display: none;
+}
+.rulebook__text p {
+  margin: 0 0 12px;
+}
+.rulebook__text :is(ul, ol) {
+  margin: 0 0 14px;
+  padding-left: 1.5em;
+}
+.rulebook__text li {
+  margin-bottom: 5px;
+}
+.rulebook__text blockquote {
+  margin: 14px 0;
+  padding: 8px 14px;
+  border-left: 4px solid var(--stock-edge);
+  background: rgba(207, 196, 171, 0.25);
+}
+.rulebook__text blockquote p:last-child {
+  margin-bottom: 0;
+}
+.rulebook__term {
+  font: 600 0.94em/1 var(--display);
+  letter-spacing: 0.02em;
+}
+.rulebook__term.is-red {
+  color: var(--red);
+}
+.rulebook__term.is-gray {
+  color: #51606c;
+}
+.rulebook__placeholder {
+  padding: 18px;
+  border: 1px dashed var(--stock-faint);
+  border-radius: 4px;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+/* A phone gives the rules the whole screen, clear of its notch and home bar. */
+@media (max-width: 599px), (max-width: 1179px) and (max-height: 500px) {
+  .rulebook {
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
+  }
+  .rulebook__head {
+    padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px
+      max(16px, env(safe-area-inset-left));
+  }
+  .rulebook__text {
+    padding: 0 max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom))
+      max(16px, env(safe-area-inset-left));
+  }
+}
+
+@media (pointer: coarse) {
+  .rulebook__jump {
+    min-height: 44px;
+  }
+}

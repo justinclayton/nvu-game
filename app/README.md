@@ -50,6 +50,15 @@ table scale, in a panel, and zoomed under the pointer. At table scale a card's b
 "text floor" in `table.css`). The type colours and rarity edges are the
 ones `tools/card-sheet.html` prints.
 
+## The rulebook
+
+The Rulebook button (`RulebookButton` in `Rulebook.tsx`) opens the rules over whatever is on
+screen. The text is `rulebook.md` itself: `src/content/rulebook.ts` takes the file in at build time
+and `tools/rulebook-blocks.mjs` reads its Markdown, for this page and for the printed rulebook
+(`make rulebook`), so an edit there shows in both. The button holds its own page and needs nothing
+from the run, so it can go anywhere. Markdown the reader doesn't know yet, such as a table or a
+link, is added in `rulebook-blocks.mjs` and drawn in both places.
+
 ## The log, notes and exports
 
 The log (`EventLog.tsx`) is the event stream as sentences, and the playtester's tools for it sit

@@ -9,6 +9,7 @@
 import { cardId, roomId } from "./ids";
 import type { Band, CardContent, CardFace, Character, RoomFace } from "./printed";
 import { shuffle } from "./rng";
+import { DEFAULT_RULES, resolveRules, type RuleOptions } from "./rules";
 import type { Card, DomainEvent, GameState, PlayerState, Room, TurnRecord } from "./types";
 
 /**
@@ -19,10 +20,10 @@ import type { Card, DomainEvent, GameState, PlayerState, Room, TurnRecord } from
 export const TOP_FLOOR = 6;
 
 /** Draw up to this many, each turn (Each Turn, Turn Start: Draw up to five). A card may tighten it. */
-export const HAND_CAP = 5;
+export const HAND_CAP = DEFAULT_RULES.handSize;
 
 /** The draw target under a Dim Active Room ("Dim (only draw up to 4 cards)"). */
-export const DIM_HAND_CAP = 4;
+export const DIM_HAND_CAP = DEFAULT_RULES.dimHandSize;
 
 /** What the players call a floor: "Floor 3", and "The Roof" for the sixth. */
 export const floorName = (floor: number): string =>
@@ -99,13 +100,19 @@ export function buildFloor(state: GameState, events: DomainEvent[]): GameState {
     return { ...state, phase: "GameOver", outcome: "Aborted" };
   }
 
-  const [floorDeck, seed] = shuffle(forFloor, state.seed);
-  const taken = new Set(floorDeck.map((r) => r.id));
+  // Issue #344, `rules.stairwell: "chosen"`: the Stairwell is set aside, face up, and only the Rooms are shuffled.
+  const chosen = state.rules.stairwell === "chosen";
+  const stairwells = chosen ? forFloor.filter((r) => r.kind === "stairwell") : [];
+  const [floorDeck, seed] = shuffle(chosen ? forFloor.filter((r) => r.kind !== "stairwell") : forFloor, state.seed);
+  const taken = new Set(forFloor.map((r) => r.id));
   events.push({ type: "FLOOR_BUILT", floor: state.floor, rooms: floorDeck.length });
+  if (stairwells.length > 0) events.push({ type: "STAIRWELL_SET_ASIDE", rooms: stairwells });
   return {
     ...state,
     seed,
     floorDeck,
+    stairwells,
+    heldRoom: null,
     roomSupply: state.roomSupply.filter((r) => !taken.has(r.id)),
     activeRoom: null,
   };
@@ -117,11 +124,18 @@ export function buildFloor(state: GameState, events: DomainEvent[]): GameState {
  * Stairwell included, stay on the Rooms pile for the rest of the run.
  */
 export function returnRoomsToSupply(state: GameState): GameState {
-  const used = [...state.floorDeck, ...(state.activeRoom ? [state.activeRoom] : [])];
+  const used = [
+    ...state.floorDeck,
+    ...(state.activeRoom ? [state.activeRoom] : []),
+    ...state.stairwells,
+    ...(state.heldRoom ? [state.heldRoom] : []),
+  ];
   return {
     ...state,
     roomSupply: [...state.roomSupply, ...used],
     floorDeck: [],
+    stairwells: [],
+    heldRoom: null,
     activeRoom: null,
   };
 }
@@ -160,6 +174,8 @@ const freshPlayer = (deck: readonly Card[]): PlayerState => ({
 export interface GameSetup {
   /** On unless turned off: the engine picks orders at random instead of asking for them. */
   readonly simplified?: boolean;
+  /** Rulebook R46 unless named otherwise: the options to change, laid over `DEFAULT_RULES` (rules.ts). */
+  readonly rules?: Partial<RuleOptions>;
 }
 
 /**
@@ -193,6 +209,7 @@ export function createInitialState(
   const base: GameState = {
     seed: s6,
     simplified: setup.simplified ?? true,
+    rules: resolveRules(setup.rules),
     floor: 1,
     turn: 0,
     phase: "Turn Start",
@@ -200,6 +217,8 @@ export function createInitialState(
     activeRoom: null,
     cleared: [],
     roomSupply: content.rooms.flatMap(roomCopiesOf),
+    stairwells: [],
+    heldRoom: null,
     Red: freshPlayer(redDeck),
     Gray: freshPlayer(grayDeck),
     playZone: [],

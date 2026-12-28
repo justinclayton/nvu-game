@@ -1,0 +1,107 @@
+# Issue #361's draft Good Stuff pool, row by row, as far as its table can be
+# read against cards.yaml C71 without guessing.
+#
+# The table was written on 2026-10-18. The designer's commit cebc733
+# (2026-12-07) then renamed and rewrote several Good Stuff cards, so some rows
+# no longer describe the card list. Those rows are NOT applied here; each is a
+# question for the designer:
+#
+#   A  Pry Bar (Fine x5, c0, Oomph 3 -> Cut): no card has that name. Power Glove
+#      took its place in cebc733 and now prints "Holding: +3 Oomph."
+#   B  Coil Of Cable (Fine x5, c0, Scramble 3 -> Cut): no card has that name.
+#      Springy Boots took its place and now prints "Holding: +3 Scramble."
+#   C  Duct Tape & Wire (c1, Oomph 2 Scramble 2 -> Cut, "a worse Emergency
+#      Breaker"): C71 prints it as c1, Scramble 5, so the reason for the cut
+#      describes a card that has since changed.
+#   D  Cutting Torch (c2, Oomph 5 -> Woah x1, cost 1, Oomph 8): C71 already
+#      prints Oomph 8 at cost 2. The row IS applied below, as written; the
+#      question is whether cost 1 still stands now the card has Oomph 8.
+#   E  Automated Salvage Kit and Emergency Power Core ("Woah x1, unchanged"):
+#      C71 prints the Kit as Cool, and Electric Surge Suit took the Core's
+#      place with new text. "Unchanged" is read as no override.
+#
+# Rows marked "unchanged" that do match need no override. With A, B and C left
+# out the pool is 37 cards, not the 22 the issue counts.
+
+id: gs361
+title: "Issue #361's draft Good Stuff pool (the rows that still match the card list)"
+status: proposed
+base: { rules: R46, cards: C71 }
+provenance: >-
+  Every override is one row of the "Draft pool to rule on" table in issue #361,
+  which the issue itself marks agent-proposed and not yet ruled. Nothing here
+  is the lab's own idea. Rows the table and cards.yaml C71 disagree on are left
+  out and asked as questions.
+
+rules: {}
+
+cards:
+  - op: remove
+    card: Pocket Dynamo
+    set: proposed
+    source: "#361"
+    why: "Row: Fine x3 -> Cut (Justin's note: too weak)."
+
+  - op: set
+    card: Crowbar
+    rarity: Cool
+    count: 2
+    set: proposed
+    source: "#361"
+    why: "Row: Fine x5 -> Cool x2, text unchanged."
+
+  - op: set
+    card: Scrap Magnet
+    rarity: Cool
+    count: 2
+    set: proposed
+    source: "#361"
+    why: "Row: Fine x3 -> Cool x2, text unchanged."
+
+  - op: set
+    card: Stim Pack
+    count: 2
+    set: proposed
+    source: "#361"
+    why: "Row: Cool x3 -> x2."
+
+  - op: set
+    card: Riot Shield
+    count: 2
+    set: proposed
+    source: "#361"
+    why: "Row: Cool x3 -> x2."
+
+  - op: set
+    card: Overcharged Battery
+    count: 2
+    set: proposed
+    source: "#361"
+    why: "Row: Cool x3 -> x2."
+
+  - op: set
+    card: A Pair Of Stitch-Em-Ups
+    count: 2
+    set: proposed
+    source: "#361"
+    why: "Row: Cool x3 -> x2."
+
+  - op: set
+    card: High-Frequency Scanner
+    count: 2
+    set: proposed
+    source: "#361"
+    why: "Row: Cool x3 -> x2."
+
+  - op: set
+    card: Cutting Torch
+    rarity: Woah
+    count: 1
+    cost: 1
+    oomph: 8
+    set: proposed
+    source: "#361"
+    why: >-
+      Row: Cool x3, c2, Oomph 5 -> Woah x1, cost 1, Oomph 8. C71 already prints
+      Oomph 8 at cost 2, so against today's card only the cost, the rarity and
+      the count change. Whether the row still stands is question D.

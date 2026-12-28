@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /* The page as the browser runs it: `main.tsx` is imported again for each time
  * the page opens, over the same localStorage. */
-import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { keptRun } from "@application/keptRun";
@@ -15,7 +15,7 @@ const KEPT = "nvu.run";
 const LOST = "nvu.run.lost";
 const WHEN = new Date("2026-12-27T12:00:00.000Z");
 
-/** Opens the page and gives back its root, which still works once another page has opened. */
+/** Opens the page and gives back its root, for `switchTo` to come back to. */
 async function openPage(): Promise<HTMLElement> {
   document.body.innerHTML = '<div id="root"></div>';
   const page = document.body.firstElementChild as HTMLElement;
@@ -25,6 +25,10 @@ async function openPage(): Promise<HTMLElement> {
   });
   return page;
 }
+
+const switchTo = (page: HTMLElement) => {
+  document.body.replaceChildren(page);
+};
 
 const press = (name: string) => {
   fireEvent.click(screen.getByRole("button", { name }));
@@ -37,9 +41,9 @@ function startTurn(): void {
   fireEvent.click(first);
 }
 
-function typeNote(text: string, page: HTMLElement = document.body): void {
-  fireEvent.change(within(page).getByLabelText("Note"), { target: { value: text } });
-  fireEvent.click(within(page).getByRole("button", { name: "Add note" }));
+function typeNote(text: string): void {
+  fireEvent.change(screen.getByLabelText("Note"), { target: { value: text } });
+  press("Add note");
 }
 
 /** What a player would compare: the header, every log line, and what is in each place. */
@@ -150,7 +154,8 @@ describe("the kept run", () => {
     startTurn();
     await openPage();
     typeNote("from the second tab");
-    typeNote("from the first tab", firstTab);
+    switchTo(firstTab);
+    typeNote("from the first tab");
 
     await openPage();
     expect(seen().log).toContain("Note — from the first tab");

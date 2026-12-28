@@ -27,52 +27,54 @@ interface Props {
 export function Splash({ lastRun, onPlay, onNewRun }: Props) {
   return (
     <main className="splash">
-      <header className="splash__title">
-        <h1>North vs Up</h1>
-        <p>A cooperative roguelike deckbuilding card game for two players</p>
-      </header>
-
-      <Tower />
-
-      <div className="splash__about">
-        <p>
-          Work together to ascend the tower, reach the rooftop and defeat what awaits you. Both
-          players share this screen.
-        </p>
-        <dl className="splash__roles">
-          <div className="splash__role splash__role--red">
-            <dt>Red</dt>
-            <dd>Aggressive and headstrong</dd>
-          </div>
-          <div className="splash__role splash__role--gray">
-            <dt>Gray</dt>
-            <dd>Scrambling and resourceful</dd>
-          </div>
-        </dl>
+      <div className="splash__side">
+        <header className="splash__title">
+          <h1>North vs Up</h1>
+          <p>A cooperative roguelike deckbuilding card game for two players</p>
+        </header>
+        <Tower />
       </div>
 
-      <div className="splash__ways-in">
-        {lastRun ? (
+      <div className="splash__side">
+        <div className="splash__about">
           <p>
-            Your last run: {floorName(lastRun.floor)}, turn {lastRun.turn}
-            {lastRun.finished ? ", finished" : ""}
+            Work together to ascend the tower, reach the rooftop and defeat what awaits you. Both
+            players share this screen.
           </p>
-        ) : null}
-        <div className="splash__actions">
-          {lastRun?.finished ? (
-            <>
-              <button type="button" className="button button--primary" onClick={onNewRun}>
-                New run
+          <dl className="splash__roles">
+            <div className="splash__role splash__role--red">
+              <dt>Red</dt>
+              <dd>Aggressive and headstrong</dd>
+            </div>
+            <div className="splash__role splash__role--gray">
+              <dt>Gray</dt>
+              <dd>Scrambling and resourceful</dd>
+            </div>
+          </dl>
+        </div>
+        <div className="splash__ways-in">
+          {lastRun ? (
+            <p>
+              Your last run: {floorName(lastRun.floor)}, turn {lastRun.turn}
+              {lastRun.finished ? ", finished" : ""}
+            </p>
+          ) : null}
+          <div className="splash__actions">
+            {lastRun?.finished ? (
+              <>
+                <button type="button" className="button button--primary" onClick={onNewRun}>
+                  New run
+                </button>
+                <button type="button" className="button" onClick={onPlay}>
+                  See how it ended
+                </button>
+              </>
+            ) : (
+              <button type="button" className="button button--primary" onClick={onPlay}>
+                {lastRun ? "Continue run" : "Start a run"}
               </button>
-              <button type="button" className="button" onClick={onPlay}>
-                See how it ended
-              </button>
-            </>
-          ) : (
-            <button type="button" className="button button--primary" onClick={onPlay}>
-              {lastRun ? "Continue run" : "Start a run"}
-            </button>
-          )}
+            )}
+          </div>
         </div>
       </div>
     </main>

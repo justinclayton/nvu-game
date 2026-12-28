@@ -17,14 +17,18 @@ import type { Card, Character, Command, DomainEvent, GameState, Room } from "@do
 import { type Paying } from "./CardLayer";
 import { Controls } from "./Controls";
 import { EventLog } from "./EventLog";
+import { HeaderMenu } from "./HeaderMenu";
 import { useTouchInspect, type Inspected } from "./Inspector";
+import { LostRunNotice, type LostRun } from "./LostRunNotice";
 import { Mat } from "./Mat";
+import { MENU_QUERY } from "./metrics";
 import { moveDelays, type ZoneId } from "./placements";
 import { OpenRun } from "./OpenRun";
 import { phaseName } from "./phase";
 import { PilePanel } from "./PilePanel";
 import { ReplayBar } from "./ReplayBar";
 import { isProposal, RuleSetPicker, RuleSetStrip, type RuleSetSetting } from "./RuleSet";
+import { useMediaQuery } from "./useMediaQuery";
 import { useMetrics } from "./useMetrics";
 import { useSession, useSessionState } from "./useSession";
 import { KIT_REVISION } from "./kit";
@@ -39,6 +43,8 @@ interface Props {
   readonly replay?: Replay | undefined;
   /** The rule set this run is under and the ones a new run can start under. Left out, the table offers no picker. */
   readonly ruleset?: RuleSetSetting | undefined;
+  /** The run played last time, when it could not be picked up. */
+  readonly lostRun?: LostRun | undefined;
 }
 
 export interface SimplifiedSetting {
@@ -46,7 +52,7 @@ export interface SimplifiedSetting {
   readonly onChange: (on: boolean) => void;
 }
 
-export function Table({ onNewRun, onOpenRun, replay, simplified, ruleset }: Props) {
+export function Table({ onNewRun, onOpenRun, replay, simplified, ruleset, lostRun }: Props) {
   const proposed = ruleset && isProposal(ruleset.current) ? ruleset.current : null;
   const [nextSimplified, setNextSimplified] = useState(simplified?.initial ?? true);
   const session = useSession();
@@ -57,6 +63,7 @@ export function Table({ onNewRun, onOpenRun, replay, simplified, ruleset }: Prop
   const undoable = useSessionState(canUndo);
   const metrics = useMetrics();
   const touch = useTouchInspect();
+  const menu = useMediaQuery(MENU_QUERY);
   const [paying, setPaying] = useState<Paying | null>(null);
   const [inspected, setInspected] = useState<Inspected | null>(null);
   /* Debug mode: a playtester's view, not a rule. Off by default, and nothing
@@ -165,6 +172,56 @@ export function Table({ onNewRun, onOpenRun, replay, simplified, ruleset }: Prop
       ? `${paying.character}: ${payingNeed}, or click the card again to cancel.`
       : null;
 
+  /* The header's pieces. A small screen folds everything but Undo into a menu,
+   * so the header stays one row and a stray tap can't start a new run. */
+  const kit =
+    KIT_REVISION === undefined ? null : (
+      <span className="table__kit" title="Kit revision: rules, card list, engine build.">
+        {KIT_REVISION}
+      </span>
+    );
+  const settings = (
+    <>
+      <label
+        className="debug-toggle"
+        title="Turn every pile face up, for inspecting the table."
+      >
+        <input
+          type="checkbox"
+          checked={debug}
+          onChange={(e) => {
+            setDebug(e.target.checked);
+            if (!e.target.checked) setOpenPile(null);
+          }}
+        />
+        Debug
+      </label>
+      {simplified ? (
+        <label
+          className="debug-toggle"
+          title="Rooms and cards going back to a deck, and effects that happen at the same time, take a random order instead of asking. Applies from the next new run."
+        >
+          <input
+            type="checkbox"
+            checked={nextSimplified}
+            onChange={(e) => {
+              setNextSimplified(e.target.checked);
+              simplified.onChange(e.target.checked);
+            }}
+          />
+          Random order
+        </label>
+      ) : null}
+      {ruleset && ruleset.all.length > 1 ? <RuleSetPicker setting={ruleset} /> : null}
+      <OpenRun onOpen={openRun} />
+    </>
+  );
+  const newRun = (
+    <button type="button" className="button" onClick={onNewRun}>
+      New run
+    </button>
+  );
+
   return (
     <main
       className={`table-page${replaying ? " table--replaying" : ""}`}
@@ -201,45 +258,10 @@ export function Table({ onNewRun, onOpenRun, replay, simplified, ruleset }: Prop
             <span>{floorName(state.floor)}</span>
             <span>Turn {state.turn}</span>
             <span className="table__phase">{phaseName(state.phase)}</span>
-            {KIT_REVISION === undefined ? null : (
-              <span className="table__kit" title="Kit revision: rules, card list, engine build.">
-                {KIT_REVISION}
-              </span>
-            )}
+            {menu ? null : kit}
           </div>
           <div className="table__actions">
-            <label
-              className="debug-toggle"
-              title="Turn every pile face up, for inspecting the table."
-            >
-              <input
-                type="checkbox"
-                checked={debug}
-                onChange={(e) => {
-                  setDebug(e.target.checked);
-                  if (!e.target.checked) setOpenPile(null);
-                }}
-              />
-              Debug
-            </label>
-            {simplified ? (
-              <label
-                className="debug-toggle"
-                title="Rooms and cards going back to a deck, and effects that happen at the same time, take a random order instead of asking. Applies from the next new run."
-              >
-                <input
-                  type="checkbox"
-                  checked={nextSimplified}
-                  onChange={(e) => {
-                    setNextSimplified(e.target.checked);
-                    simplified.onChange(e.target.checked);
-                  }}
-                />
-                Random order
-              </label>
-            ) : null}
-            {ruleset && ruleset.all.length > 1 ? <RuleSetPicker setting={ruleset} /> : null}
-            <OpenRun onOpen={openRun} />
+            {menu ? null : settings}
             <button
               type="button"
               className="button"
@@ -252,9 +274,15 @@ export function Table({ onNewRun, onOpenRun, replay, simplified, ruleset }: Prop
             >
               Undo
             </button>
-            <button type="button" className="button" onClick={onNewRun}>
-              New run
-            </button>
+            {menu ? (
+              <HeaderMenu>
+                {settings}
+                {newRun}
+                {kit}
+              </HeaderMenu>
+            ) : (
+              newRun
+            )}
           </div>
           {proposed ? <RuleSetStrip ruleset={proposed} /> : null}
           {ruleset?.unknown ? (
@@ -279,6 +307,7 @@ export function Table({ onNewRun, onOpenRun, replay, simplified, ruleset }: Prop
               </button>
             </p>
           ) : null}
+          {lostRun ? <LostRunNotice lostRun={lostRun} /> : null}
         </header>
 
         <Mat

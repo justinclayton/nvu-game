@@ -18,6 +18,7 @@ import { STACK_STEP_MAX, STACK_STEP_X, STACK_STEP_Y, type Metrics } from "./metr
 import {
   LOOSE_ZONES,
   canChooseOffer,
+  floatLayout,
   floatPlace,
   ZONE_SHAPE,
   placements,
@@ -78,11 +79,13 @@ function rowSpacing(count: number, slot: Rect, m: Metrics): number {
  * printed at the top-right, can no longer be read. */
 const COST_COVER_LIMIT = 0.2;
 
-/** A card in a row with the next card laid over its cost. */
-function isCostCovered(p: Placement, slot: Rect, m: Metrics): boolean {
-  if (ZONE_SHAPE[p.zone] !== "row" || p.index === p.count - 1) return false;
-  const covered = m.cardW - rowSpacing(p.count, slot, m);
-  return covered > m.cardW * COST_COVER_LIMIT;
+/** The share the next card can cover before it touches the cost circle at all. */
+const COST_CLIP_LIMIT = 0.09;
+
+/** How many pixels of a card's right edge the next card in its row covers. */
+function coveredBy(p: Placement, slot: Rect, m: Metrics): number {
+  if (ZONE_SHAPE[p.zone] !== "row" || p.index === p.count - 1) return 0;
+  return Math.max(0, m.cardW - rowSpacing(p.count, slot, m));
 }
 
 function poseOf(p: Placement, slot: Rect, m: Metrics): Pose {
@@ -110,6 +113,12 @@ function poseOf(p: Placement, slot: Rect, m: Metrics): Pose {
     rot: LOOSE_ZONES.has(p.zone) ? leanOf(p.id) : 0,
     scale: 1,
   };
+}
+
+/** The size of a held-up card, for the CSS that draws it. */
+function floatSize(count: number, slot: Rect, m: Metrics): Record<`--${string}`, string> {
+  const { w, h } = floatLayout(count, slot, m);
+  return { "--fw": `${String(w)}px`, "--fh": `${String(h)}px` };
 }
 
 /** The measured band at the centre of the mat that every floating card is held up in. */
@@ -183,9 +192,8 @@ export function CardLayer({
 
   const canClick = (c: Character, card: Card): boolean => {
     if (state.pending || state.phase !== "Play" || state[c].down) return false;
-    const payingHere = payingFrom(c);
-    if (!payingHere) return playable[c].has(card.id);
-    return card.id !== payingHere.cardId; // mid-payment, any other card is a way to pay
+    /* Mid-payment, the card being played cancels it and any other is a way to pay. */
+    return payingFrom(c) !== null || playable[c].has(card.id);
   };
 
   return (
@@ -196,6 +204,9 @@ export function CardLayer({
         if (!slot) return null;
         const pose = poseOf(p, slot, metrics);
         const isMoving = moving.has(p.id);
+        const covered = coveredBy(p, slot, metrics);
+        const costCovered = covered > metrics.cardW * COST_COVER_LIMIT;
+        const costClipped = covered > metrics.cardW * COST_CLIP_LIMIT;
         const hand = p.kind === "card" ? handOf(p.zone) : null;
         const offer = p.kind === "card" ? offerOf(p.zone) : null;
         const payingHere = hand ? payingFrom(hand) : null;
@@ -229,18 +240,23 @@ export function CardLayer({
           chosen ? "is-chosen" : "",
           dimmed && !selected ? "is-dimmed" : "",
           clickable ? "is-clickable" : "",
-          isCostCovered(p, slot, metrics) ? "is-cost-covered" : "",
+          costCovered ? "is-cost-covered" : "",
+          costClipped ? "is-cost-clipped" : "",
         ]
           .filter(Boolean)
           .join(" ");
 
         const style: CSSProperties & Record<`--${string}`, string> = {
           transform: `translate(${pose.x}px, ${pose.y}px)`,
-          zIndex: (isMoving ? 200 : selected ? 150 : 0) + pose.z,
+          /* On touch a selected card in a crowded hand stays in its row's order:
+           * on top, it would hide the next card, which may be the payment. */
+          zIndex: (isMoving ? 200 : selected && !(touch && costClipped) ? 150 : 0) + pose.z,
           transitionDelay: `${delays.get(p.id) ?? 0}ms`,
           "--lean": `${pose.rot}deg`,
           "--scale": String(pose.scale),
           "--bob-delay": `${String(p.index * 0.6)}s`,
+          ...(floats ? floatSize(p.count, slot, metrics) : {}),
+          ...(costClipped ? { "--covered": `${String(covered)}px` } : {}),
         };
 
         const item: Inspected | null = p.faceUp
@@ -318,8 +334,9 @@ export function CardLayer({
               data-zone={p.zone}
               title={title}
               onClick={() => {
-                /* Touch: the first tap reads the card, the second one plays it. */
-                if (!floats && touch && item && !isInspected(inspected, item)) {
+                /* Touch: the first tap reads the card, the second one plays it. The card
+                 * being played has been read, so one tap on it cancels. */
+                if (!floats && touch && !selected && item && !isInspected(inspected, item)) {
                   onInspect(item);
                   return;
                 }

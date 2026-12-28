@@ -54,6 +54,9 @@ export function CardView({
   const item: Inspected = { kind: "card", card, owner: owner ?? null };
   const hover = inspect ? inspectHandlers(inspect.onInspect, item, touch) : {};
 
+  /* Lets the zoom find the card it was opened from, to stay clear of it. */
+  const zoomKey = inspect ? { "data-zoom": card.id } : {};
+
   const body = (
     <>
       <CardFace card={card} state={state} owner={owner} />
@@ -65,6 +68,7 @@ export function CardView({
     return (
       <div
         className={classes}
+        {...zoomKey}
         {...(inspect
           ? {
               ...hover,
@@ -87,6 +91,7 @@ export function CardView({
     <button
       type="button"
       className={classes}
+      {...zoomKey}
       onClick={() => {
         /* Touch: the first tap reads the card, the second one acts on it. */
         if (touch && inspect && !isInspected(inspect.inspected, item)) {
@@ -130,11 +135,13 @@ export function RoomCardView({
   ]
     .filter(Boolean)
     .join(" ");
+  const zoomKey = inspect ? { "data-zoom": room.id } : {};
   if (onClick) {
     return (
       <button
         type="button"
         className={classes}
+        {...zoomKey}
         onClick={() => {
           /* Touch: the first tap reads the card, the second one acts on it. */
           if (touch && inspect && !isInspected(inspect.inspected, item)) {
@@ -152,6 +159,7 @@ export function RoomCardView({
   return (
     <div
       className={classes}
+      {...zoomKey}
       {...(inspect
         ? {
             ...inspectHandlers(inspect.onInspect, item, touch),

@@ -386,9 +386,9 @@ export function mismatchSentence(
   return `${subject} was recorded on a different ${label} (${recorded}).`;
 }
 
-export function runData(session: SessionState, at: Date, kit?: string, ruleset?: RunRuleset | null): ExportFile {
-  const saved = saveOf(session);
-  const file: RunFile = {
+/** The run as a run file holds it: what the `.json` export writes, and what the browser keeps. `ruleset` is the rule set the run is under, if any. */
+export function runFile(session: SessionState, at: Date, kit?: string, ruleset?: RunRuleset | null): RunFile {
+  return {
     format: "nvu-run/1",
     exportedAt: at.toISOString(),
     cards: ruleset ? ruleset.cardListId : CARD_LIST_ID,
@@ -399,14 +399,17 @@ export function runData(session: SessionState, at: Date, kit?: string, ruleset?:
     turn: session.state.turn,
     phase: session.state.phase,
     outcome: session.state.outcome,
-    run: saved,
+    run: saveOf(session),
     notes: session.notes,
     log: session.events.map(describeEvent),
   };
+}
+
+export function runData(session: SessionState, at: Date, kit?: string, ruleset?: RunRuleset | null): ExportFile {
   return {
     filename: nameOf(session, at, "json"),
     mime: "application/json",
-    text: JSON.stringify(file, null, 2) + "\n",
+    text: JSON.stringify(runFile(session, at, kit, ruleset), null, 2) + "\n",
   };
 }
 

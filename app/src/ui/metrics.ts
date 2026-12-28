@@ -2,9 +2,10 @@
  * them as custom properties and the card layer reads them as numbers, so the
  * two can never disagree.
  *
- * There are three sets: a compact table for a screen too narrow for the full
- * one — a phone held sideways, a tablet, a small laptop — the full table, and
- * a wide table for a screen with room to spare. Which one is in force is decided by `useMetrics`, from
+ * There are four sets: a compact table for a screen too narrow for the full
+ * one — a phone, a tablet, a small laptop — an unfolded table for a folding
+ * phone held open sideways, the full table, and a wide table for a screen with
+ * room to spare. Which one is in force is decided by `useMetrics`, from
  * the viewport, and handed to the mat and the card layer together. Every face
  * is sized in em off the card's own width, so a bigger tier draws bigger cards
  * with bigger, more legible text — nothing on the face itself has to change. */
@@ -42,6 +43,19 @@ export const COMPACT: Metrics = {
   floatH: 210,
 };
 
+/** A folding phone open and held sideways (an iPhone Duo's inner screen is
+ * 951 × 585 in Safari). It is laid out like a phone held sideways, which leaves
+ * enough height for bigger cards, and this is about the widest card that still
+ * shows every cost in a hand of five there. */
+export const UNFOLDED: Metrics = {
+  cardW: 66,
+  cardH: 92,
+  slotPad: 6,
+  rowGap: 8,
+  floatW: 190,
+  floatH: 266,
+};
+
 /** A screen with room to spare draws bigger cards instead of more empty felt
  * around the same ones. A flat 1.25× of `FULL`, so every number is still a
  * clean whole one. */
@@ -57,6 +71,15 @@ export const WIDE: Metrics = {
 /** The viewport width below which the compact table is used. Matches table.css. */
 export const COMPACT_BELOW = 1180;
 export const COMPACT_QUERY = `(max-width: ${String(COMPACT_BELOW - 1)}px)`;
+
+/** When the unfolded table is used. Matches table.css. Touch only, so a laptop
+ * window of the same size keeps the compact table. */
+export const UNFOLDED_QUERY =
+  "(min-width: 900px) and (max-width: 1179px) and (min-height: 501px) and (max-height: 700px) and (hover: none)";
+
+/** Screens whose header folds its settings into a menu: a narrow one, and any
+ * touch screen on the compact table. */
+export const MENU_QUERY = "(max-width: 599px), (max-width: 1179px) and (hover: none)";
 
 /** The viewport width at and above which the wide table is used. Matches table.css.
  *

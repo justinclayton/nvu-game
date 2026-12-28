@@ -10,20 +10,20 @@
  * it.
  *
  * On a phone the CSS rearranges these same elements rather than rendering a
- * second mat: held upright, Red's side and hand stack above Gray's; held
- * sideways, the brief takes a column beside the play zones and hands, and the
- * piles move under them. The card layer follows, since it only reads where
+ * second mat. What a turn is played with comes first, and the piles go under
+ * it: held upright, the brief, then Red's play zone and hand, then Gray's; held
+ * sideways, the brief takes a column beside the play zones and hands. The card layer follows, since it only reads where
  * each `data-slot` ended up.
  */
 
-import { useRef, type CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 
 import { plural } from "@domain/plural";
 import { inLastStand } from "@domain/queries";
 import type { Card, Character, GameState, Room } from "@domain/types";
 import { CardLayer, type Paying } from "./CardLayer";
 import { Inspector, useTouchInspect, type Inspected } from "./Inspector";
-import { COMPACT, type Metrics } from "./metrics";
+import { COMPACT, UNFOLDED, type Metrics } from "./metrics";
 import type { ZoneId } from "./placements";
 import { RoomBrief } from "./RoomBrief";
 import { useSlotRects } from "./useSlotRects";
@@ -118,6 +118,9 @@ export function statusOf(state: GameState, c: Character): { readonly label: stri
   return { label: "Standing", tone: "standing", title: "" };
 }
 
+/** The height kept above the held-up cards for the banner naming who is choosing. */
+const BANNER_ROOM = 40;
+
 function HandSlot({
   state,
   character,
@@ -180,6 +183,20 @@ export function Mat({
       : null;
   const touch = useTouchInspect();
   const rects = useSlotRects(matRef, state, metrics);
+  const small = metrics === COMPACT || metrics === UNFOLDED;
+  const pickerRef = useRef<HTMLDivElement>(null);
+  /* On a phone the table is taller than the screen, so cards held up for a
+   * choice can be off it: bring the band they are held up in into view. */
+  const holding = chooser ?? (pending?.kind === "ChooseRoom" ? "room" : null);
+  useEffect(() => {
+    if (!holding || !touch || !small) return;
+    const band = pickerRef.current?.getBoundingClientRect();
+    if (!band) return;
+    const floor = document.querySelector(".dock")?.getBoundingClientRect().top ?? window.innerHeight;
+    if (band.top < 0 || band.bottom > floor) {
+      window.scrollTo({ top: window.scrollY + band.top - BANNER_ROOM, behavior: "smooth" });
+    }
+  }, [holding, touch, small]);
   // Only offered in debug mode, and only for piles that stack more than one
   // card deep — a row already shows everything, and the active room is a
   // single card that is already face up.
@@ -335,7 +352,7 @@ export function Mat({
 
       {/* The band at the centre of the mat where the cards offered for a choice
           are held up, under a banner naming who is choosing. Measured only. */}
-      <div className="picker" data-slot="picker" aria-hidden="true" />
+      <div className="picker" data-slot="picker" ref={pickerRef} aria-hidden="true" />
       {chooser ? (
         <div className={`picker-banner picker-banner--${chooser.toLowerCase()}`}>{chooser}</div>
       ) : null}
@@ -355,7 +372,7 @@ export function Mat({
         debug={debug}
       />
 
-      <Inspector inspected={inspected} state={state} overlay={metrics === COMPACT} touch={touch} />
+      <Inspector inspected={inspected} state={state} overlay={small} touch={touch} />
     </div>
   );
 }

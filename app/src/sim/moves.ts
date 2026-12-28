@@ -14,7 +14,7 @@
  * here.
  */
 
-import { costOf, enterableRooms, payOptions, playableCards } from "@domain/queries";
+import { canFlip, costOf, enterableRooms, payOptions, playableCards, stairwellsOnOffer } from "@domain/queries";
 import type {
   Card,
   CardId,
@@ -125,13 +125,23 @@ function answers(pending: Pending): readonly Command[] {
         ...(pending.deck > 0 ? [{ type: "EXHAUST_CARD", cardId: null } as const] : []),
       ];
     case "ChooseRoom":
-      return enterableRooms(pending).flatMap((room) =>
-        (pending.ordersRest ? permutations(pending.options.filter((r) => r.id !== room.id)) : [[]]).map((rest): Command => ({
-          type: "CHOOSE_ROOM",
-          roomId: room.id,
-          bottom: rest.map((r) => r.id),
-        })),
-      );
+      return [
+        ...enterableRooms(pending).flatMap((room) =>
+          (pending.ordersRest ? permutations(pending.options.filter((r) => r.id !== room.id)) : [[]]).map((rest): Command => ({
+            type: "CHOOSE_ROOM",
+            roomId: room.id,
+            bottom: rest.map((r) => r.id),
+          })),
+        ),
+        // rules.stairwell "chosen", after the reveal: every revealed room is passed, in each order when the answer names one.
+        ...(pending.stairwells ?? []).flatMap((stairwell) =>
+          (pending.ordersRest ? permutations(pending.options) : [[]]).map((rest): Command => ({
+            type: "GO_TO_STAIRWELL",
+            roomId: stairwell.id,
+            bottom: rest.map((r) => r.id),
+          })),
+        ),
+      ];
   }
 }
 
@@ -156,7 +166,11 @@ export function legalCommands(state: GameState): readonly Command[] {
 
   switch (state.phase) {
     case "Turn Start":
-      return state.floorDeck.length > 0 ? [{ type: "FLIP_ROOM" }] : [];
+      // `FLIP_ROOM` first, so a caller that takes the first move starts the turn as the rulebook does.
+      return [
+        ...(canFlip(state) ? [{ type: "FLIP_ROOM" } as const] : []),
+        ...stairwellsOnOffer(state).map((room): Command => ({ type: "GO_TO_STAIRWELL", roomId: room.id, bottom: [] })),
+      ];
 
     case "Play": {
       const out: Command[] = [];

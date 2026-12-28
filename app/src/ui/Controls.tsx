@@ -7,7 +7,7 @@
 
 import { useEffect, useId, useState } from "react";
 
-import { enterableRooms } from "@domain/queries";
+import { enterableRooms, goToStairwell, stairwellsOnOffer } from "@domain/queries";
 import type { CardId, Command, GameState, RoomId } from "@domain/types";
 import { whyNot } from "./legal";
 import { CardView, RoomCardView } from "./CardView";
@@ -67,6 +67,18 @@ export function Controls({
             </button>
           </>
         ) : null}
+        {stairwellsOnOffer(state).map((stairwell) => (
+          <button
+            key={stairwell.id}
+            type="button"
+            className="button button--primary"
+            onClick={() => {
+              dispatch(goToStairwell(state, stairwell));
+            }}
+          >
+            Go to the Stairwell: {stairwell.name}
+          </button>
+        ))}
       </div>
     );
   }
@@ -83,7 +95,14 @@ export function Controls({
 
   const buttons: readonly { label: string; command: Command }[] =
     state.phase === "Turn Start"
-      ? [{ label: "Start Next Turn", command: { type: "FLIP_ROOM" } }]
+      ? [
+          { label: "Start Next Turn", command: { type: "FLIP_ROOM" } },
+          // rules.stairwell "chosen": the set-aside Stairwell, when the team may go to it now.
+          ...stairwellsOnOffer(state).map((stairwell) => ({
+            label: `Go to the Stairwell: ${stairwell.name}`,
+            command: goToStairwell(state, stairwell),
+          })),
+        ]
       : state.phase === "Play"
         ? [
             { label: "End Turn", command: { type: "END_PLAY" } },

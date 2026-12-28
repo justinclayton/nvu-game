@@ -14,6 +14,7 @@ export default defineConfig({
       "@infrastructure": fileURLToPath(new URL("./src/infrastructure", import.meta.url)),
       "@ui": fileURLToPath(new URL("./src/ui", import.meta.url)),
       "@sim": fileURLToPath(new URL("./src/sim", import.meta.url)),
+      "@lab": fileURLToPath(new URL("./src/lab", import.meta.url)),
       "@cli": fileURLToPath(new URL("./src/cli", import.meta.url)),
     },
   },

@@ -1,8 +1,13 @@
 {
- "updated": "28 December 2026, 21:34 UTC",
+ "updated": "28 December 2026, 22:12 UTC",
  "headline": "Five proposed rule sets let a new-player bot win over half its runs. No rule set passes every check yet.",
  "lede": "On today's rules every bot wins 0 runs. Five proposed rule sets bring the novice bot to 63% to 74% wins, and each one still fails at least one check. Rule sets A, B1, B2 and C fail the Flee target: most Flees have no card played, so the same hand meets the next room. Rule set D adds one rule, \"when you Flee, discard your hand\", and passes the Flee target, but the second player wins only 29% on its thresholds. Search E is combining that rule with thresholds that the second player survives. Every rule set needs large threshold cuts on floors 4 and 5 and on the Roof.",
  "needs": [
+  {
+   "title": "A check failed: the novice bot may be weaker than your playtesters",
+   "text": "On the 7 playtests held back from the builders, the novice bot Flees more and loses earlier than the recorded players did, at every level. If the bot is too weak, the proposed threshold cuts are larger than new players need, and the win rates on this page are too low. The feel meter's \"both act\" and \"Flee chain\" scores also did not rank those 7 playtests as your notes do; only \"dead turns\" passed.",
+   "how": "No answer is needed yet. The blind agent playtesters will test the same point directly: they play each rule set through the CLI, and their wins must match the bot's prediction. If you have any record of real new players, that record would settle which level is right (question Q8)."
+  },
   {
    "title": "Where does a real new pair sit?",
    "text": "The novice player has four skill levels. Your agent playtesters play at the top one or above it. The lab's default target is two notches below them. See question Q8. Every rule set will be reported at all four levels, so your answer changes which column you read and not the work.",
@@ -1015,9 +1020,9 @@
   },
   {
    "name": "Recorded playtests",
-   "state": "running",
+   "state": "failed",
    "how": "The feel meter must rank the recorded playtests as their notes do. It is built on 01 to 14 and tested blind on 15 to 21.",
-   "result": "Feel meter and novice are built on playtests 01 to 14. The blind test on 15 to 21 has not run."
+   "result": "Run on the 7 playtests that the builders never saw (15 to 20, and your web-game run 21 from pull request 431). A separate checker wrote its judgement of each note first, then ran the meter. All 7 recorded runs replayed in full. Result by feel line (rank agreement with the notes; about 0.79 is needed with 7 playtests): dead turns PASS (0.86 and 0.95); Flee chain FAIL as a ranking (0.30; it separates the one run with no Flee from the six Flee spirals, and does not order the six); both act FAIL (−0.32; in these runs the score is almost the mirror of the Flee share); the scramble not confirmed (0.32); shape not confirmed (0.22). Limits: one grader, 7 playtests, six of them the same kind of run. The novice bot also fails here: on kits R37 to R43 every level Flees on 74% to 81% of turns where the recorded players Fled on 41% to 60%, and the recorded runs went further (four reached floor 5 or the Roof; 0% to 7% of bot runs did). Six of the seven recordings are an agent in the CLI, which may be a stronger player than a new pair. No held playtest is on today's kit R46.C71. Files: design/lab/checks/feel-blind.md and feel-blind-judgements.md."
   }
  ],
  "players": [
@@ -1037,13 +1042,13 @@
    "name": "Novice player",
    "state": "done",
    "role": "Bounded play: this turn only, a few candidate lines, ordinary mistakes. Fitted to the recorded playtests. Every win rate on this page is this player's.",
-   "result": "0 wins of 200 at every level on today's rules (seeds 10000 to 10199). Level novice ended on floor 2 / 3 / 4 / 5: 8 / 59 / 59 / 74. Fitted to playtests 05 to 14 on their own kits: Flee share 0.24 against 0.20 recorded, Flee after a Flee 0.64 against 0.65, cleared when a Clear was possible 0.95 against 0.96. It does not fit on reward choice or cards played per turn, and the recorded agents went further in whole runs than its top level."
+   "result": "0 wins of 200 at every level on today's rules (seeds 10000 to 10199). Level novice ended on floor 2 / 3 / 4 / 5: 8 / 59 / 59 / 74. Fitted to playtests 05 to 14 on their own kits: Flee share 0.24 against 0.20 recorded, Flee after a Flee 0.64 against 0.65, cleared when a Clear was possible 0.95 against 0.96. It does not fit on reward choice or cards played per turn, and the recorded agents went further in whole runs than its top level. Held-out check (playtests 15 to 21): FAILED. The bot Flees more and loses earlier than the recorded players on those kits; see Checks."
   },
   {
    "name": "Feel meter",
    "state": "done",
    "role": "Scores your written feel lines from the event log: in over your head, both players act, a Flee is a scramble and not a chain.",
-   "result": "Agreement with your notes on playtests 03 to 14 (rank correlation): Flee chain 0.99, both act 0.91, the scramble 0.81 after a redesign (was −0.30), dead turns 0.73 to 0.81, shape 0.58. The shape score is low-confidence: it cannot separate playtest 04 from the Victories."
+   "result": "Agreement with your notes on playtests 03 to 14 (rank correlation): Flee chain 0.99, both act 0.91, the scramble 0.81 after a redesign (was −0.30), dead turns 0.73 to 0.81, shape 0.58. The shape score is low-confidence: it cannot separate playtest 04 from the Victories. Held-out check (playtests 15 to 21): only dead turns passed; see Checks."
   }
  ],
  "baseline": [
@@ -1121,8 +1126,8 @@
   },
   {
    "name": "Final checks",
-   "state": "waiting",
-   "note": "Held-out seeds, second player, blind playtesters."
+   "state": "running",
+   "note": "Recorded-playtest check done: 1 of 5 feel lines passed, and the novice bot did not match the held playtests. Held-out seeds, second player and blind playtesters wait for search E."
   },
   {
    "name": "Answers on #344, #212 and #361",

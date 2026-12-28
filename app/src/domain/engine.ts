@@ -63,6 +63,7 @@ import {
   dealBadStuff,
   drawOne,
   discard,
+  discardFromHand,
   exhaustFromPlay,
   exhaustOne,
   goDown,
@@ -1614,6 +1615,8 @@ function finishCleanup(state: GameState, run: Run): GameState {
   const ascends = resolution?.ascends ?? false;
   let s = cleanupPiles(survived, run);
   if (s.phase === "GameOver") return s;
+  s = fleeHand(s, run);
+  if (s.phase === "GameOver") return s;
 
   if (resolution?.roomEnded === "Held") {
     // `rules.stairwellFlee: "forbidden"`: the Stairwell stays where it is, and is faced again next turn.
@@ -1636,6 +1639,10 @@ function finishCleanup(state: GameState, run: Run): GameState {
       // Relentless: a fled room goes on top of the Floor deck, not to the bottom.
       run.events.push({ type: "FLED_TO_TOP", room: resolution.room });
       s = { ...s, floorDeck: [resolution.room, ...s.floorDeck] };
+    } else if (s.rules.fledRoom === "removed" && resolution.room.kind === "room") {
+      // `rules.fledRoom: "removed"` (MACHINE-MADE proposal, rules.ts): a Fled Room is out of the floor.
+      run.events.push({ type: "FLED_OUT_OF_FLOOR", room: resolution.room });
+      s = { ...s, roomSupply: [...s.roomSupply, resolution.room] };
     } else {
       run.events.push({ type: "FLED_TO_BOTTOM", room: resolution.room });
       s = { ...s, floorDeck: [...s.floorDeck, resolution.room] };
@@ -1734,6 +1741,24 @@ function payLastStandExit(state: GameState, c: Character, cost: readonly Card[],
   s = withPlayer(s, c, { ...p, exhaust: [...p.exhaust, ...cost] });
   s = shuffleIntoDeck(s, c, back, run.events);
   return settle(withoutSurvivor(s, c), run);
+}
+
+/**
+ * `rules.fleeHand` (MACHINE-MADE proposal, rules.ts): "When you Flee, discard
+ * your hand." Run at Cleanup once every held card's own Cleanup line has
+ * resolved. A Stairwell that could not be Fled (`Held`) counts as a Flee.
+ */
+function fleeHand(state: GameState, run: Run): GameState {
+  const rule = state.rules.fleeHand;
+  const ended = state.resolution?.roomEnded;
+  if (rule === "kept" || (ended !== "Fled" && ended !== "Held")) return state;
+  let s = state;
+  for (const c of CHARACTERS) {
+    const hand = playerOf(s, c).hand;
+    const thrown = rule === "discardedButBadStuff" ? hand.filter((x) => x.kind !== "bad_stuff") : hand;
+    if (thrown.length > 0) s = discardFromHand(s, c, thrown, run.events);
+  }
+  return settle(s, run);
 }
 
 /** Each Turn, Cleanup: discard the play zone. The hand carries over untouched. */

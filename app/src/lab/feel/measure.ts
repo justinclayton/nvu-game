@@ -153,6 +153,7 @@ const KNOWN_EVENTS: ReadonlySet<string> = new Set([
   "STAIRWELL_SET_ASIDE",
   "FLED_TO_SET_ASIDE",
   "BAD_STUFF_RESHUFFLED",
+  "FLED_OUT_OF_FLOOR",
 ]);
 
 /* ------------------------------------------------------------- closeness */

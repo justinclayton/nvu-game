@@ -98,6 +98,8 @@ function describeWhat(event: DomainEvent): string {
       return `You Flee ${event.room.name}.`;
     case "FLED_TO_TOP":
       return `${event.room.name} goes on top of the Floor deck.`;
+    case "FLED_OUT_OF_FLOOR":
+      return `${event.room.name} is behind you: it leaves the floor.`;
     case "FLED_TO_BOTTOM":
       return `${event.room.name} goes to the bottom of the Floor deck.`;
     case "WENT_DOWN":

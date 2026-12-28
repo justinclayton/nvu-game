@@ -1,5 +1,5 @@
 {
- "updated": "28 December 2026, 19:10 UTC",
+ "updated": "28 December 2026, 19:20 UTC",
  "headline": "Two players and the feel meter are built. The rule-set search has started.",
  "lede": "On today's rules the novice player wins 0 of 200 runs at every skill level and the independent second player wins 0 of 100. Four searches now look for the smallest changes that bring novice-level play over one half: numbers only, the chosen Stairwell (#344), Last Stand with Down (archive), and the Flee chain. No rule set is proposed yet.",
  "needs": [
@@ -20,9 +20,18 @@
   }
  ],
  "table": {
-  "src": "",
-  "note": "The web table, with a switch for each rule set.",
-  "pending": "The table arrives on this page when the engine switches are merged. Until then the published game at justinclayton.github.io/nvu-game plays today's rules."
+  "src": "table/index.html",
+  "note": "The web table, built from the lab branch. Pick a rule set below, or use the Rule set box in the table's header. A PROPOSED strip in the table lists what differs from R46. Today it carries today's rules and the #361 Good Stuff draft; each searched rule set is added when it exists.",
+  "sets": [
+   {
+    "label": "Today's rules",
+    "src": "table/index.html"
+   },
+   {
+    "label": "#361 Good Stuff draft",
+    "src": "table/index.html#ruleset-gs361"
+   }
+  ]
  },
  "rulesets": [],
  "rulesetsPending": "No rule set yet. The search starts when the players, the feel meter and the engine switches are merged.",
@@ -365,8 +374,8 @@
   },
   {
    "name": "Play a rule set in the CLI and at the web table",
-   "state": "running",
-   "note": "Rule-set picker, a Stairwell slot on the mat, and a plain-words list of what differs from R46."
+   "state": "done",
+   "note": "bin/nvu play new --seed N --ruleset <id>, bin/nvu rules --ruleset <id>, and a rule-set picker at the web table."
   },
   {
    "name": "Rule-set search",

@@ -1,12 +1,12 @@
 {
- "updated": "28 December 2026, 22:20 UTC",
- "headline": "A combined rule set passes the builders' targets. The held-out checks are running, and one check has failed.",
- "lede": "On today's rules every bot wins 0 runs. Rule set E combines the parts that worked: \"when you Flee, discard your hand\", plus large threshold cuts. Under rule set E the novice bot wins 78%, a Flee rarely follows a Flee (16% against 7% after a Clear), and the second player wins 58% to 79%. Two cautions. First, the check against the held-back playtests failed: the novice bot Flees more and loses earlier than your recorded playtesters, so the cuts may be larger than new players need. Second, these numbers are not yet confirmed on seeds that no builder has seen; that check and two blind agent playtesters are running now.",
+ "updated": "28 December 2026, 22:26 UTC",
+ "headline": "Rule set E passes the builders' targets, but two checks say the bot is too weak and the cuts too large.",
+ "lede": "On today's rules every bot wins 0 runs, and your agent playtesters won 0 of 7. Rule set E (a Flee discards the hand, plus large threshold cuts) brings the novice bot to 78% wins with no Flee chain. Two checks now cut against rule sets A to E. The novice bot Flees more and loses earlier than your recorded playtesters. And a blind agent playtester won rule set A with 0 Flees and called the run a walkover. The honest reading: the rule \"when you Flee, discard your hand\" has good evidence, and the size of the threshold cuts does not. A new search (F) is looking for smaller cuts. The held-out seed check is still running.",
  "needs": [
   {
-   "title": "A check failed: the novice bot may be weaker than your playtesters",
-   "text": "On the 7 playtests held back from the builders, the novice bot Flees more and loses earlier than the recorded players did, at every level. If the bot is too weak, the proposed threshold cuts are larger than new players need, and the win rates on this page are too low. The feel meter's \"both act\" and \"Flee chain\" scores also did not rank those 7 playtests as your notes do; only \"dead turns\" passed.",
-   "how": "No answer is needed yet. The blind agent playtesters will test the same point directly: they play each rule set through the CLI, and their wins must match the bot's prediction. If you have any record of real new players, that record would settle which level is right (question Q8)."
+   "title": "Two checks say the novice bot is weaker than your playtesters",
+   "text": "On the 7 held-back playtests the novice bot Flees more and loses earlier than the recorded players, at every level. A blind agent playtester then won rule set A in 28 turns with 0 Flees and called the run a walkover. So rule sets A to E, which are tuned to the novice level, very probably cut too much. A new search (F) keeps the rule \"when you Flee, discard your hand\" and looks for smaller cuts, tuned so that the careful level wins 55% to 70%. Blind playtesters will then play points on the ladder between today's rules and rule set E.",
+   "how": "The question that decides which rule set is right is Q8: who is the target player? If a real new pair plays like your agent playtesters, the answer is near search F. If a real new pair plays like the novice bot, the answer is near rule set E. Any record of real new players would settle this."
   },
   {
    "title": "Where does a real new pair sit?",
@@ -1192,7 +1192,8 @@
   {
    "name": "Source-blind playtesters",
    "state": "running",
-   "how": "Agents follow /playtest on each rule set and read nothing under app/src."
+   "how": "Agents follow /playtest on each rule set and read nothing under app/src.",
+   "result": "First run back, rule set A, seed 770002: Victory on turn 28 with 0 Flees. The playtester calls the run a walkover, not \"in over your head\". Every room entered was Cleared, 22 of 25 Level Up offers from floor 3 on were skipped, and five rooms were Cleared with no card played, on the stats of Good Stuff held in hand (Power Glove, Springy Boots, Electric Surge Suit). The novice bot predicted 74% wins with Flees on 4% to 19% of turns on floors 2 to 5 and 73% on the Roof. One run cannot test a win rate, but 0 Flees and no missed threshold does not match that prediction: the agent plays far better than the bot. Note: design/lab/checks/blind-playtests/a-numbers-770002.md. A second run, on rule set D, is still in play."
   },
   {
    "name": "Recorded playtests",
@@ -1299,6 +1300,11 @@
    "name": "Rule-set search",
    "state": "done",
    "note": "Five searches done: A, B1, B2, C, D and the combined E with three variants."
+  },
+  {
+   "name": "Search F: smaller cuts",
+   "state": "running",
+   "note": "Tuned to the careful level, after two checks showed that the novice bot is weaker than the agent playtesters."
   },
   {
    "name": "Final checks",

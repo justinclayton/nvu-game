@@ -1,0 +1,80 @@
+# Issue #344, the question as first asked: the players choose when to go to the
+# Stairwell. The Stairwell may still be Fled, as today.
+#
+# Choosing alone does not make the game winnable (today's numbers: 0 wins in 100
+# with either Stairwell rule), so this file also carries the smallest threshold
+# changes found that bring novice-level play into the target band, and a fix
+# for the free Flee once the Bad Stuff pool is empty. The evidence, the
+# tipping-point curves and the lettered questions are in b-stairwell.evidence.md.
+#
+# Each rules line below is one reading of a gap in the issue; none is a ruling.
+#   stairwellChoice        beforeReveal  the team goes instead of revealing rooms
+#   stairwellAfterCleared  2             two rooms of the floor Cleared first
+#   badStuffPoolEmpty      exhaust1      Bad Stuff owed from an empty pool is Exhaust 1
+
+id: b-stairwell
+title: "#344: the team chooses when to go to the Stairwell (after 2 rooms Cleared), Flee allowed"
+status: proposed
+base: { rules: R46, cards: C71 }
+provenance: >-
+  The Stairwell switch is the designer's idea in issue #344. Which point of the
+  turn, the two-rooms gate, every threshold number and the Bad Stuff fix are
+  machine proposals from the rule-set search (seeds 15000-15999, confirmed on
+  16000-16999).
+
+rules:
+  stairwell: chosen
+  stairwellChoice: beforeReveal
+  stairwellAfterCleared: 2
+  badStuffPoolEmpty: exhaust1
+
+cards:
+  - op: scale_thresholds
+    tier: 2
+    factor: 0.9
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "Floor 2 x0.9, rooms and Gears & Glitch (12, 7/7 -> 11, 6/6). At printed numbers 58% of floor 2 turns are Flees for the novice."
+
+  - op: scale_thresholds
+    tier: 3
+    factor: 0.9
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "Floor 3 x0.9, rooms and The Iron Sentinel (10/10, 18 -> 9/9, 16): the same rule as floor 2."
+
+  - op: scale_thresholds
+    tier: 4
+    factor: 0.8
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "Floor 4 x0.8, rooms and Sexy Blob (20 -> 16). With floors 2-5 all at x0.9 the novice wins 44%; all at x0.8, 84%."
+
+  - op: scale_thresholds
+    tier: 5
+    kind: room
+    factor: 0.6
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "Floor 5 rooms x0.6. Printed lines ask 30-36 stats in a turn; a pair makes about 20. At x0.7 the novice wins the same, the second player 45% against 55%."
+
+  - op: scale_thresholds
+    tier: 5
+    kind: stairwell
+    factor: 0.4
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "Comrade Black 25/16 -> 10/6. At 13/8 a Fled visit is followed by another 85% of the time."
+
+  - op: scale_thresholds
+    tier: roof
+    factor: 0.3
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "The Supreme Commander 30/30 -> 9/9. Novice wins 63% at 12/12, 82% at 10/10 with easier rooms; at 30/30 nobody wins."

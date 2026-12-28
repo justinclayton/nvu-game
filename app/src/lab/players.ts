@@ -7,6 +7,8 @@
 
 import type { CardContent } from "@domain/printed";
 import { greedyPolicy, randomPolicy, type Policy } from "@sim/policy";
+import { isLevel, noviceAt, DEFAULT_LEVEL } from "@sim/players/novice";
+import { createSecondPlayer } from "@sim/players/second";
 import type { RuleOptionsJson } from "./ruleset";
 
 export interface PlayerContext {
@@ -28,10 +30,13 @@ const noLevel =
 export const PLAYERS: Record<string, PlayerFactory> = {
   greedy: noLevel(greedyPolicy),
   random: noLevel(randomPolicy),
-  // MERGE (player branches): one line each, importing from app/src/sim/players/<name>/.
-  // strong: (context) => createStrongPlayer(context),
-  // second: (context) => createSecondPlayer(context),
-  // novice: (context) => createNovicePlayer(context),
+  novice: ({ level }) => {
+    const chosen = level ?? DEFAULT_LEVEL;
+    if (!isLevel(chosen)) throw new Error(`novice has no level "${chosen}"`);
+    return noviceAt(chosen);
+  },
+  second: ({ level }) => createSecondPlayer(level === null ? {} : { effort: Number(level) }),
+  // MERGE (strong player branch): strong: (context) => createStrongPlayer(...),
 };
 
 export interface PlayerSpec {

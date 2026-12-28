@@ -1,5 +1,5 @@
 {
- "updated": "28 December 2026, 19:20 UTC",
+ "updated": "28 December 2026, 19:30 UTC",
  "headline": "Two players and the feel meter are built. The rule-set search has started.",
  "lede": "On today's rules the novice player wins 0 of 200 runs at every skill level and the independent second player wins 0 of 100. Four searches now look for the smallest changes that bring novice-level play over one half: numbers only, the chosen Stairwell (#344), Last Stand with Down (archive), and the Flee chain. No rule set is proposed yet.",
  "needs": [
@@ -288,7 +288,7 @@
    "name": "Strong player",
    "state": "running",
    "role": "A search player that plays both hands as a team, with only the information two people at the table have. It shows what the rules allow.",
-   "result": "A first working version exists. It is still being improved."
+   "result": "First version: 0 wins of 100 on today's rules (seeds 10200 to 10299). Reached floor 2 / 3 / 4 / 5 / Roof: 2 / 2 / 10 / 66 / 20. The Roof asks for 30 Oomph and 30 Scramble in one turn; the decks that reach floor 5 make about 20 to 25 Oomph and 12 to 16 Scramble. Every run at the Roof Fled until it ran out of cards. This is not yet evidence that today's rules cannot be won: the first version does not build a deck for the Roof. A second round is fixing that and is measuring whether any printable deck can make 30 and 30 in one turn."
   },
   {
    "name": "Second player",
@@ -350,7 +350,7 @@
   {
    "name": "Strong player",
    "state": "running",
-   "note": ""
+   "note": "First version merged: 0 of 100 on today's rules, 20 runs reached the Roof. Second round running."
   },
   {
    "name": "Second player",

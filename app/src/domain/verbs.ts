@@ -103,9 +103,14 @@ export function goDown(
 ): GameState {
   const p = playerOf(state, c);
   if (p.down) return state;
-  events.push({ type: "WENT_DOWN", character: c, cause });
+  // `rules.down: "outForFloor"` (design archive, ticket 14): "A Down character is out
+  // for the rest of the floor." "Going Down discards the hand." The run goes on;
+  // it ends at the start of a turn with both Down (engine.ts, `finishCleanup`).
+  const out = state.rules.down === "outForFloor";
+  events.push({ type: "WENT_DOWN", character: c, cause, ...(out ? { out: true as const } : {}) });
   let next = withPlayer(state, c, { ...p, down: true, hand: [] });
   for (const card of p.hand) next = discard(next, c, card, "hand", events);
+  if (out) return next;
   events.push({ type: "GAME_OVER", outcome: "Defeat" });
   return { ...next, phase: "GameOver", outcome: "Defeat" };
 }
@@ -165,10 +170,11 @@ export function oweExhaust(
   amount: number,
   cause: string,
   fromDeck: boolean,
+  preventable = false,
 ): GameState {
   if (amount <= 0) return state;
   const t = state.thisTurn;
-  const owed = { character: c, amount, cause, fromDeck };
+  const owed = { character: c, amount, cause, fromDeck, ...(preventable ? { preventable: true as const } : {}) };
   return { ...state, thisTurn: { ...t, exhaustOwed: [...t.exhaustOwed, owed] } };
 }
 
@@ -658,6 +664,27 @@ export function dealBadStuff(
     if (playerOf(next, c).down) return next; // takes no punishments (rulebook, Going Down)
     const [card, rest, seed] = drawFromPool(next.pools.badStuff, next.seed);
     if (!card) {
+      const fix = next.rules.badStuffPoolEmpty;
+      const scrapped = next.scrapyard.filter((x) => x.kind === "bad_stuff");
+      if ((fix === "reshuffleScrapped" || fix === "reshuffleThenExhaust1") && scrapped.length > 0) {
+        // MACHINE-MADE proposal (rules.ts): the Scrapped Bad Stuff becomes a new pool.
+        const [badStuff, reshuffled] = shuffle(scrapped, next.seed);
+        events.push({ type: "BAD_STUFF_RESHUFFLED", cards: badStuff.length });
+        next = {
+          ...next,
+          seed: reshuffled,
+          scrapyard: next.scrapyard.filter((x) => x.kind !== "bad_stuff"),
+          pools: { ...next.pools, badStuff },
+        };
+        i -= 1;
+        continue;
+      }
+      if (fix === "exhaust1" || fix === "reshuffleThenExhaust1") {
+        // MACHINE-MADE proposal (rules.ts): Exhaust 1 for each Bad Stuff the pool could not give.
+        const owed = count - i;
+        events.push({ type: "STUFF_POOL_EMPTY", character: c, pool: "bad_stuff", exhausts: owed });
+        return oweExhaust(next, c, owed, "the empty Bad Stuff pool", false, true);
+      }
       events.push({ type: "STUFF_POOL_EMPTY", character: c, pool: "bad_stuff" });
       return next;
     }

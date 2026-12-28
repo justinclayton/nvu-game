@@ -100,7 +100,13 @@ export function createReplay(run: SavedRun, notes: readonly Note[], content: Car
 
         nextTurn() {
           if (!get().stepForward()) return;
-          while (script[get().cursor]?.type !== "FLIP_ROOM" && get().stepForward()) {
+          // A turn starts with a flip, or with going to a set-aside Stairwell while nothing is pending.
+          const startsTurn = (): boolean => {
+            const next = script[get().cursor];
+            if (next?.type === "FLIP_ROOM") return true;
+            return next?.type === "GO_TO_STAIRWELL" && session.getState().state.pending === null;
+          };
+          while (!startsTurn() && get().stepForward()) {
             /* through the rest of this turn */
           }
         },

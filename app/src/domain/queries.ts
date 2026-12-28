@@ -5,7 +5,8 @@
  */
 
 import { behaviourOf, type HeldModifiers } from "./cards/behaviours";
-import { DIM_HAND_CAP, HAND_CAP } from "./setup";
+import { DEFAULT_RULES } from "./rules";
+import { tierOf, TOP_FLOOR } from "./setup";
 import type {
   Card,
   CardId,
@@ -92,7 +93,7 @@ export const handsShared = (state: GameState): boolean =>
 
 /** Each Turn, Turn Start, step 5: draw up to 5, or up to 4 under a Dim Active Room. */
 export const drawTargetFor = (state: GameState): number =>
-  state.activeRoom?.keywords.includes("Dim") ? DIM_HAND_CAP : HAND_CAP;
+  state.activeRoom?.keywords.includes("Dim") ? state.rules.dimHandSize : state.rules.handSize;
 
 /* ------------------------------------------------------------- the play zone */
 
@@ -212,6 +213,22 @@ export function metThresholds(state: GameState): readonly Threshold[] {
   return allThresholds(room).filter((t) => thresholdIsMet(state, t));
 }
 
+/* ------------------------------------------------------------ last stand */
+
+/**
+ * `rules.lastStand` (design archive, ticket 17 as amended): "When a
+ * character's deck is empty, that character enters last stand." It is a state,
+ * "occupied for exactly as long as the deck is empty", so it is read off the
+ * piles and stored nowhere. Which piles is the option's own gap (rules.ts).
+ */
+export function inLastStand(state: GameState, c: Character): boolean {
+  const reading = state.rules.lastStand;
+  if (reading === "off") return false;
+  const p = playerOf(state, c);
+  if (p.down || p.deck.length > 0) return false;
+  return reading === "deckEmpty" || p.discard.length === 0;
+}
+
 /* ---------------------------------------------------------------- the costs */
 
 /**
@@ -223,7 +240,7 @@ export function metThresholds(state: GameState): readonly Threshold[] {
  */
 export interface CostOverride {
   /** Named, so a log line or a label can say why a card was free. */
-  readonly reason: "free play";
+  readonly reason: "free play" | "last stand";
   /** Playing a card through this override uses it up. */
   readonly oneShot: boolean;
 }
@@ -239,6 +256,13 @@ interface CostOverrideRule extends CostOverride {
  * inside `costOf`.
  */
 const COST_OVERRIDES: readonly CostOverrideRule[] = [
+  {
+    // `rules.lastStand`: "every card in their hand can be played at no cost".
+    // Read first, so a card that is free anyway never burns a one-shot free play.
+    reason: "last stand",
+    oneShot: false,
+    available: (state, c) => inLastStand(state, c),
+  },
   {
     // Overcharged Battery: the next card played this turn, by either character.
     reason: "free play",
@@ -313,12 +337,12 @@ export function lockedOut(state: GameState, c: Character): boolean {
   return (state.activeRoom?.keywords.includes("Lockstep") ?? false) && state.thisTurn.lastPlayer === c;
 }
 
-/** Cap: the most cards the play zone holds, both sides together. */
-export const CAP_LIMIT = 3;
+/** Cap: the most cards the play zone holds, both sides together, as the rulebook prints it. */
+export const CAP_LIMIT = DEFAULT_RULES.capLimit;
 
 /** Cap (at most 3 cards in the play zone, both sides together): once it holds that many, no one plays. */
 export function capReached(state: GameState): boolean {
-  return (state.activeRoom?.keywords.includes("Cap") ?? false) && state.playZone.length >= CAP_LIMIT;
+  return (state.activeRoom?.keywords.includes("Cap") ?? false) && state.playZone.length >= state.rules.capLimit;
 }
 
 /** The cards this character could play right now, cost and all. */
@@ -355,10 +379,60 @@ export function enterInShownOrder(pending: ChooseRoomPending, roomId: RoomId): C
   return { type: "CHOOSE_ROOM", roomId, bottom };
 }
 
+/* ------------------------------------------------------------ the Stairwell */
+
+/** How many of the current floor's rooms the team has Cleared. */
+export const clearedOnFloor = (state: GameState): number =>
+  state.cleared.filter((r) => r.tier === tierOf(state.floor)).length;
+
+/**
+ * Issue #344, `rules.stairwell: "chosen"`: the set-aside Stairwells the team
+ * may go to right now with `GO_TO_STAIRWELL`. None under the rulebook's rules.
+ *
+ * With nothing pending this is the start of a turn: the Stairwell is on offer
+ * under `stairwellChoice: "beforeReveal"` once enough rooms are Cleared
+ * (`stairwellAfterCleared`), and always when the Floor deck is empty, when it
+ * is all that is left. While rooms are revealed it is whatever the pending
+ * `ChooseRoom` offers.
+ */
+export function stairwellsOnOffer(state: GameState): readonly Room[] {
+  if (state.phase !== "Turn Start" || state.heldRoom || state.stairwells.length === 0) return [];
+  const pending = state.pending;
+  if (pending) return pending.kind === "ChooseRoom" ? (pending.stairwells ?? []) : [];
+  if (state.floorDeck.length === 0) return state.stairwells;
+  if (state.rules.stairwellChoice !== "beforeReveal") return [];
+  return stairwellUnlocked(state) ? state.stairwells : [];
+}
+
+/** The command that goes to `stairwell` now: with rooms revealed, they all go to the bottom in the order shown, where the answer names one. */
+export function goToStairwell(state: GameState, stairwell: Room): Command {
+  const pending = state.pending;
+  const bottom = pending?.kind === "ChooseRoom" && pending.ordersRest ? pending.options.map((r) => r.id) : [];
+  return { type: "GO_TO_STAIRWELL", roomId: stairwell.id, bottom };
+}
+
+/** Whether the team has Cleared enough of this floor to choose its Stairwell (`rules.stairwellAfterCleared`). */
+export const stairwellUnlocked = (state: GameState): boolean =>
+  clearedOnFloor(state) >= state.rules.stairwellAfterCleared;
+
+/**
+ * Issue #344, `rules.stairwellFlee: "forbidden"`: whether this room is a
+ * Stairwell the team cannot Flee. The Roof's follows `rules.roofFlee`.
+ */
+export function cannotFlee(state: GameState, room: Room): boolean {
+  if (state.rules.stairwellFlee !== "forbidden" || room.kind !== "stairwell") return false;
+  return state.floor < TOP_FLOOR || state.rules.roofFlee === "forbidden";
+}
+
+/** Whether a turn can start by revealing rooms: there is a Floor deck to reveal, or a held Stairwell to face again. */
+export const canFlip = (state: GameState): boolean => state.floorDeck.length > 0 || state.heldRoom !== null;
+
 /* -------------------------------------------------------------------- undo */
 
 const REVEALING: ReadonlySet<DomainEvent["type"]> = new Set([
   "FLOOR_BUILT",
+  "LAST_STAND_SURVIVED",
+  "BAD_STUFF_RESHUFFLED",
   "ROOMS_REVEALED",
   "ROOM_FLIPPED",
   "CARD_DRAWN",

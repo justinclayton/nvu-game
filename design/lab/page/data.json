@@ -1,0 +1,351 @@
+{
+ "updated": "28 December 2026, 01:15 UTC",
+ "headline": "The switches work. No rule set is proposed yet.",
+ "lede": "The engine now takes its rules from an options object whose default is R46, and your ideas from #344, Last Stand and down-and-revive are switches. The players are still being built, so no win rate is measured yet. This page is kept current while the work runs.",
+ "needs": [
+  {
+   "title": "Nothing blocks the work today",
+   "text": "The build runs without input. Answers to the lettered questions below will narrow the search when you have them.",
+   "how": "Answer in the Claude session, or on the issue each question names."
+  },
+  {
+   "title": "Playtest 21 stays unread",
+   "text": "Pull request #431 (your 23 December run) and playtests 15 to 20 are held back from the agents that build the novice player and the feel meter. A separate checker uses them as a blind test.",
+   "how": "No action is needed. Merging #431 does not break the check."
+  },
+  {
+   "title": "One real pair, when a rule set is ready",
+   "text": "The measure in real use is you and a partner at the table. When a rule set passes every check here, one or two runs of it at the web table will show whether wins, Flee share per floor and turns per run match the prediction.",
+   "how": "The Try it section will carry each rule set."
+  }
+ ],
+ "table": {
+  "src": "",
+  "note": "The web table, with a switch for each rule set.",
+  "pending": "The table arrives on this page when the engine switches are merged. Until then the published game at justinclayton.github.io/nvu-game plays today's rules."
+ },
+ "rulesets": [],
+ "rulesetsPending": "No rule set yet. The search starts when the players, the feel meter and the engine switches are merged.",
+ "questions": [
+  {
+   "id": "Q1",
+   "topic": "Archetype mechanics on room clear",
+   "source": "Issue #212",
+   "quote": "No specific archetype or card in mind yet — open question for design discussion.",
+   "text": "The issue names three directions and no rule, so the lab builds no switch for it. Which direction do you want measured first?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "Recycling spent stamina on a Clear.",
+     "evidence": "Needs from you: how many cards, from which pile, for which character."
+    },
+    {
+     "letter": "B",
+     "text": "Drawing cards into the next room on a Clear.",
+     "evidence": "Needs from you: how many cards, and whether the draw is above the hand of five."
+    },
+    {
+     "letter": "C",
+     "text": "Cross-character card interaction unlocked on a Clear.",
+     "evidence": "Needs from you: one example card or line."
+    },
+    {
+     "letter": "D",
+     "text": "Leave #212 out of this job."
+    }
+   ]
+  },
+  {
+   "id": "Q2",
+   "topic": "A Stairwell the team cannot Flee",
+   "source": "Issue #344, your 23 December note",
+   "quote": "what if you couldn't flee the boss? like, you have to grind until you think you can beat the boss, then take a stab at it?",
+   "text": "Your note does not say what happens when the team takes a stab and misses. The lab builds each reading as a switch value and will show numbers for each.",
+   "options": [
+    {
+     "letter": "A",
+     "text": "A miss ends the run.",
+     "evidence": "Built as stairwellStand: runLost."
+    },
+    {
+     "letter": "B",
+     "text": "A miss pays the Flee line's cost, and the team fights the Stairwell again next turn.",
+     "evidence": "Built as payFleeAndStay."
+    },
+    {
+     "letter": "C",
+     "text": "A miss costs nothing and the Stairwell stays.",
+     "evidence": "Built as stay. Random play sat on a Stairwell for thousands of turns, so this reading is a free stall."
+    }
+   ]
+  },
+  {
+   "id": "Q3",
+   "topic": "Last Stand on today's zones",
+   "source": "Archive ticket 17",
+   "quote": "When a character's deck is empty, that character enters last stand.",
+   "text": "The ticket was written before the discard pile reshuffled into the deck. Today an empty deck refills from the discard pile. When does last stand begin on today's zones?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "When the deck and the discard pile are both empty.",
+     "evidence": "Built as deckAndDiscardEmpty. Closest to the ticket's deck-is-health model."
+    },
+    {
+     "letter": "B",
+     "text": "Each time the deck pile runs out, before the discard pile is reshuffled.",
+     "evidence": "Built as deckEmpty. It happens every time the deck cycles."
+    }
+   ]
+  },
+  {
+   "id": "Q4",
+   "topic": "The free Flee when the Bad Stuff pool is empty",
+   "source": "Found by the lab",
+   "text": "The rulebook says that you gain nothing from an empty pool. Played Bad Stuff is Scrapped, so the 20-card pool never refills. Once it is empty, a Flee that costs only Bad Stuff changes no pile (today: Overgrown Hydroponics Bay and Regular Monster 2, both Floor 2). Greedy bot, seeds 10000 to 10099: the pool ran dry in about 35 of 100 runs. The fixes are machine proposals.",
+   "options": [
+    {
+     "letter": "A",
+     "text": "Leave the rule.",
+     "evidence": "15 of 100 runs never end. Mean 228 turns."
+    },
+    {
+     "letter": "B",
+     "text": "When the pool is empty, Exhaust 1 card instead.",
+     "evidence": "0 of 100 runs never end. Mean 30 turns."
+    },
+    {
+     "letter": "C",
+     "text": "When the pool is empty, shuffle the Scrapped Bad Stuff back in.",
+     "evidence": "11 of 100 runs never end. Mean 165 turns. It narrows the stall and does not close it."
+    },
+    {
+     "letter": "D",
+     "text": "Both: reshuffle, and Exhaust 1 when nothing is left.",
+     "evidence": "0 of 100 runs never end. Mean 30 turns."
+    }
+   ]
+  },
+  {
+   "id": "Q5",
+   "topic": "Choosing the Stairwell: when, and how early",
+   "source": "Issue #344",
+   "quote": "what if the players chose when to go to the Stairwell?",
+   "text": "The issue does not say at which step the team chooses, or whether the team may go on a floor's first turn.",
+   "options": [
+    {
+     "letter": "A",
+     "text": "Go to the Stairwell in place of revealing rooms.",
+     "evidence": "Built as stairwellChoice: beforeReveal."
+    },
+    {
+     "letter": "B",
+     "text": "Reveal the rooms first. The Stairwell is one more card that the team may enter.",
+     "evidence": "Built as afterReveal. An Ambush room still forces entry."
+    },
+    {
+     "letter": "C",
+     "text": "Either of the above, and only after N rooms of the floor are Cleared.",
+     "evidence": "Built as stairwellAfterCleared: N. Zero allows turn 1."
+    }
+   ]
+  },
+  {
+   "id": "Q6",
+   "topic": "The #361 draft against today's card list",
+   "source": "Issue #361",
+   "text": "Your 7 December commit renamed or rewrote Good Stuff cards after the draft table was written. The overlay applies the 9 rows that still match and leaves a 37-card pool, not 22.",
+   "options": [
+    {
+     "letter": "A",
+     "text": "Pry Bar is now Power Glove (Holding: +3 Oomph), and Coil Of Cable is now Springy Boots (Holding: +3 Scramble). The draft cut both. Cut them still, or keep the rewrites?"
+    },
+    {
+     "letter": "B",
+     "text": "Duct Tape & Wire now prints Scramble 5. The draft cut it as a worse Emergency Breaker. Cut it still?"
+    },
+    {
+     "letter": "C",
+     "text": "Cutting Torch is already Oomph 8 at cost 2. The draft says Woah ×1, cost 1, Oomph 8. The overlay applies the draft as written."
+    },
+    {
+     "letter": "D",
+     "text": "Automated Salvage Kit is now Cool, and Emergency Power Core is now Electric Surge Suit. The draft lists both as Woah, unchanged. The overlay leaves today's cards."
+    }
+   ]
+  },
+  {
+   "id": "Q7",
+   "topic": "Pass marks for the feel lines",
+   "source": "Feel meter",
+   "text": "No pass mark for a feel line is written by you. The meter reports the raw measure and proposes a band. Which reading do you want for each?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "Both players act on most turns: more than half of turns (proposed), two in three, or three in four."
+    },
+    {
+     "letter": "B",
+     "text": "Flee chain: a Flee is at most 15 points more likely after a Flee than after a Clear, and under 50% outright (proposed). Or no more likely at all."
+    },
+    {
+     "letter": "C",
+     "text": "Run length: a target in turns, a target in minutes, or report only."
+    }
+   ]
+  }
+ ],
+ "ruling": [
+  {
+   "title": "What you ruled",
+   "quote": "MCTS or any further heuristic bots. A bot measures itself as much as the game; the solver answers winnability as a fact.",
+   "text": "Issue #233 put search bots out of scope. In #98 you also ruled that the sim does not pick the numbers. This job builds search players, so it reopens the first ruling. It does not touch the second: every change here is a proposal and you rule on the numbers."
+  },
+  {
+   "title": "Why reopen it",
+   "text": "The solver that #233 relied on was found not tractable in #240: turn 2 of seed 1 has 10^8 to 10^9 states. The shipped greedy bot wins 0 of 500 runs, and agent playtesters won 0 of 7 since October. Nothing in the project can say today whether a rule change moves the win rate."
+  },
+  {
+   "title": "Check 1: two players built apart",
+   "text": "A second player is built by agents who never see the first player's code or results, with a different method. A rule set counts only if it meets the targets under both. A number that only one player produces is that player measuring itself."
+  },
+  {
+   "title": "Check 2: seeds the builders never see",
+   "text": "A separate checker holds a seed list that is not in the repository and is never sent to a building agent. Tuning on seeds and then scoring on the same seeds is not possible."
+  },
+  {
+   "title": "Check 3: playtesters who do not read the code",
+   "text": "Agent playtesters follow your /playtest skill, read nothing under app/src, and play each rule set through the CLI. Their wins and Flee counts must match the prediction."
+  },
+  {
+   "title": "Check 4: the novice is fitted to your recorded playtests",
+   "text": "The target is the novice player's win rate, not the strong player's. The novice is fitted to playtests 03 to 14 and tested blind on 15 to 21. Where the novice sits against a real new pair is a judgement, so it comes to you as a lettered question with the evidence."
+  }
+ ],
+ "checks": [
+  {
+   "name": "Held-out seeds",
+   "state": "waiting",
+   "how": "A checker runs each rule set on seeds that no builder saw. Seeds 1 to 500 and 5001 to 5060 are spent. Builders use 10000 to 19999."
+  },
+  {
+   "name": "The second player",
+   "state": "running",
+   "how": "Built independently. Each rule set must meet the targets under both players.",
+   "result": "The second player is being built."
+  },
+  {
+   "name": "Source-blind playtesters",
+   "state": "waiting",
+   "how": "Agents follow /playtest on each rule set and read nothing under app/src."
+  },
+  {
+   "name": "Recorded playtests",
+   "state": "running",
+   "how": "The feel meter must rank the recorded playtests as their notes do. It is built on 01 to 14 and tested blind on 15 to 21.",
+   "result": "The feel meter is being built."
+  }
+ ],
+ "players": [
+  {
+   "name": "Strong player",
+   "state": "running",
+   "role": "A search player that plays both hands as a team, with only the information two people at the table have. It shows what the rules allow."
+  },
+  {
+   "name": "Second player",
+   "state": "running",
+   "role": "A different method, built without sight of the strong player. It is the cross-check."
+  },
+  {
+   "name": "Novice player",
+   "state": "running",
+   "role": "Bounded play: this turn only, a few candidate lines, ordinary mistakes. Fitted to the recorded playtests. Every win rate on this page is this player's."
+  },
+  {
+   "name": "Feel meter",
+   "state": "running",
+   "role": "Scores your written feel lines from the event log: in over your head, both players act, a Flee is a scramble and not a chain."
+  }
+ ],
+ "baseline": [
+  {
+   "value": "0 of 500",
+   "label": "Runs the shipped greedy bot wins on today's rules. It mostly dies on floor 2.",
+   "source": "bin/nvu sim, kit R46.C71"
+  },
+  {
+   "value": "0 of 7",
+   "label": "Runs agent playtesters won since October.",
+   "source": "design/playtests"
+  },
+  {
+   "value": "82.9%",
+   "label": "After a Flee, the next turn is a Flee, over the 411 runs that the rules ended. After a Clear, 34.7%. With the 89 stalled runs counted uncut the figure is 98.6%; cut at 80 turns it is 87.3%.",
+   "source": "Feel meter, greedy bot, seeds 1 to 500"
+  },
+  {
+   "value": "33 of 60",
+   "label": "Runs where a trial search player reached the Roof with late-floor thresholds at ×0.65. It won none. The Roof is a separate wall.",
+   "source": "Trial before this job"
+  },
+  {
+   "value": "89 of 500",
+   "label": "Greedy runs that never end, inside the free-Flee stall once the Bad Stuff pool is empty.",
+   "source": "Feel meter, seeds 1 to 500"
+  }
+ ],
+ "progress": [
+  {
+   "name": "Engine switches (#344, Last Stand, Down, the stall)",
+   "state": "done",
+   "note": "22 options. 827 tests pass. Default rules replay every run as before."
+  },
+  {
+   "name": "Strong player",
+   "state": "running",
+   "note": ""
+  },
+  {
+   "name": "Second player",
+   "state": "running",
+   "note": "Independent build."
+  },
+  {
+   "name": "Novice player",
+   "state": "running",
+   "note": "Calibration against playtests 03 to 14."
+  },
+  {
+   "name": "Feel meter",
+   "state": "running",
+   "note": "Built. Flee chain and both-act agree with your notes (0.99, 0.91). The scramble measure does not (−0.30) and is being redesigned."
+  },
+  {
+   "name": "Lab harness and overlay files",
+   "state": "done",
+   "note": "Overlay files, batch runner, compare tool. Merged."
+  },
+  {
+   "name": "Play a rule set in the CLI and at the web table",
+   "state": "running",
+   "note": "Rule-set picker, a Stairwell slot on the mat, and a plain-words list of what differs from R46."
+  },
+  {
+   "name": "Rule-set search",
+   "state": "waiting",
+   "note": "Starts when the parts above are merged."
+  },
+  {
+   "name": "Final checks",
+   "state": "waiting",
+   "note": "Held-out seeds, second player, blind playtesters."
+  },
+  {
+   "name": "Answers on #344, #212 and #361",
+   "state": "waiting",
+   "note": "One comment per issue with the evidence for each letter."
+  }
+ ],
+ "footer": "Baseline facts are from kit R46.C71. Work is on draft pull request #443 (github.com/justinclayton/nvu-game/pull/443). Nothing on this page changes cards.yaml or rulebook.md."
+}

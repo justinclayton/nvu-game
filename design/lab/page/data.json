@@ -1,5 +1,5 @@
 {
- "updated": "28 December 2026, 23:44 UTC",
+ "updated": "28 December 2026, 23:45 UTC",
  "headline": "Blind agents win 1 of 2 runs on today's rules and 4 of 4 on changed rules. The bots are far too weak; the Flee chain is real.",
  "lede": "This page started from one fact: on today's rules every bot wins 0 runs. Six blind agent playtests now say something different. On today's rules, unchanged, one agent won in 29 turns and one lost on the Roof after 12 Flees, 9 of them in a row. On four changed rule sets, four agents won, one with every number as printed and only the rule \"when you Flee, discard your hand\" added. The agents keep Good Stuff in hand and decline Level Up offers from floor 3; no bot plays that way, so the bot win rates on this page are too low and rule sets A to F cut far more than such players need. What the agents and the bots agree on: floors 1 to 4 are not where runs are lost; the game is decided at the floor 5 Stairwell and on the Roof at 30/30; and on today's rules a Flee is cheap there, so Flees come in chains. Six runs do not make a win rate. A bot that plays the agents' line is being built to measure one.",
  "needs": [
@@ -7,6 +7,11 @@
    "title": "Agent playtesters win where the bots never do, so the bot numbers need a new yardstick",
    "text": "Six blind agent playtests: 4 Victories of 4 on changed rule sets, and 1 Victory and 1 Defeat on today's rules. Every bot wins 0 on today's rules. The agents hold Good Stuff in hand and decline most Level Up offers from floor 3. So the cuts in rule sets A to F are not supported for players like these. The same seed (770003) was a Defeat with 12 Flees on today's rules and a Victory with 4 Flees with the hand rule added; that is one pair, played by two different agents.",
    "how": "Two things would help. First: do your real new players play like the agents (hold Good Stuff, skip Level Ups), or like the novice bot (play what they draw, take every offer)? That answer picks between small changes and large cuts. Second: the agents found legal lines that you may not intend: holding the pool under a met threshold in order to Flee; feeding a Flee's Exhaust with Bad Stuff and discards so the Flee is almost free; and a pay-and-redraw loop with I Know Kung Fu on an empty deck. Rulings on those would change the numbers."
+  },
+  {
+   "title": "The engine and the rulebook disagree on whether Bad Stuff is a played card",
+   "text": "Two blind playtesters saw that playing System Feedback or Corrosive Acid did not count as a played card for Tag Team and Covering Fire. I checked: the engine says so on purpose (app/src/domain/engine.ts, line 1097: \"Bad Stuff is never put in the play zone and is not a played card\"). The rulebook says the opposite as written (line 148: \"Stuff cards play the same as Character cards, with one exception: Bad Stuff cannot be used to pay for other cards\"). Nothing was changed.",
+   "how": "Rule which one is right. If the engine is right, the rulebook needs one more exception. If the rulebook is right, the engine needs a fix, and Tag Team, Covering Fire and System Feedback's own Holding penalty change with it."
   },
   {
    "title": "Where does a real new pair sit?",

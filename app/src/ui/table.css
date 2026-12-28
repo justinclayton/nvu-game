@@ -126,6 +126,9 @@ body {
 .table__refusal .button {
   margin-left: auto;
 }
+.table__refusal .button + .button {
+  margin-left: 0;
+}
 
 /* Read by a screen reader, not drawn. */
 .visually-hidden {
@@ -579,7 +582,8 @@ body {
   --lift: -10px;
   --lean: 0deg;
 }
-.sprite.is-selected .sprite__pose {
+.sprite.is-selected .sprite__pose,
+.sprite.is-selected:hover .sprite__pose {
   --lift: -14px;
   --lean: 0deg;
 }

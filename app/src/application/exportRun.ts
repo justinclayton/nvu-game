@@ -314,9 +314,9 @@ export function mismatchedField(file: Pick<RunFile, "cards" | "rules">): "cards"
   return null;
 }
 
-export function runData(session: SessionState, at: Date, kit?: string): ExportFile {
-  const saved = saveOf(session);
-  const file: RunFile = {
+/** The run as a run file holds it: what the `.json` export writes, and what the browser keeps. */
+export function runFile(session: SessionState, at: Date, kit?: string): RunFile {
+  return {
     format: "nvu-run/1",
     exportedAt: at.toISOString(),
     cards: CARD_LIST_ID,
@@ -326,14 +326,17 @@ export function runData(session: SessionState, at: Date, kit?: string): ExportFi
     turn: session.state.turn,
     phase: session.state.phase,
     outcome: session.state.outcome,
-    run: saved,
+    run: saveOf(session),
     notes: session.notes,
     log: session.events.map(describeEvent),
   };
+}
+
+export function runData(session: SessionState, at: Date, kit?: string): ExportFile {
   return {
     filename: nameOf(session, at, "json"),
     mime: "application/json",
-    text: JSON.stringify(file, null, 2) + "\n",
+    text: JSON.stringify(runFile(session, at, kit), null, 2) + "\n",
   };
 }
 

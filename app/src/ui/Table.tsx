@@ -19,6 +19,7 @@ import { Controls } from "./Controls";
 import { EventLog } from "./EventLog";
 import { HeaderMenu } from "./HeaderMenu";
 import { useTouchInspect, type Inspected } from "./Inspector";
+import { LostRunNotice, type LostRun } from "./LostRunNotice";
 import { Mat } from "./Mat";
 import { MENU_QUERY } from "./metrics";
 import { moveDelays, type ZoneId } from "./placements";
@@ -39,6 +40,8 @@ interface Props {
   readonly onOpenRun: (text: string) => string | null;
   /** Set while a recording is being stepped through; the table is view-only until taken over. */
   readonly replay?: Replay | undefined;
+  /** The run played last time, when it could not be picked up. */
+  readonly lostRun?: LostRun | undefined;
 }
 
 export interface SimplifiedSetting {
@@ -46,7 +49,7 @@ export interface SimplifiedSetting {
   readonly onChange: (on: boolean) => void;
 }
 
-export function Table({ onNewRun, onOpenRun, replay, simplified }: Props) {
+export function Table({ onNewRun, onOpenRun, replay, simplified, lostRun }: Props) {
   const [nextSimplified, setNextSimplified] = useState(simplified?.initial ?? true);
   const session = useSession();
   const replaying = useStore(replay ?? NO_REPLAY, (r) => r !== null && !r.live);
@@ -290,6 +293,7 @@ export function Table({ onNewRun, onOpenRun, replay, simplified }: Props) {
               </button>
             </p>
           ) : null}
+          {lostRun ? <LostRunNotice lostRun={lostRun} /> : null}
         </header>
 
         <Mat

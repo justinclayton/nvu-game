@@ -1,11 +1,13 @@
 /* Settings the browser keeps between visits. Storage can be missing or refuse
  * (private windows); the setting then lasts for this page only. */
 
+import { browserStorage } from "./storage";
+
 const SIMPLIFIED_KEY = "nvu.simplified";
 
 let unsaved: boolean | null = null;
 
-export function readSimplified(storage: Pick<Storage, "getItem"> | undefined = globalThis.localStorage): boolean {
+export function readSimplified(storage: Pick<Storage, "getItem"> | undefined = browserStorage()): boolean {
   if (unsaved !== null) return unsaved;
   try {
     return storage?.getItem(SIMPLIFIED_KEY) !== "off";
@@ -16,7 +18,7 @@ export function readSimplified(storage: Pick<Storage, "getItem"> | undefined = g
 
 export function writeSimplified(
   on: boolean,
-  storage: Pick<Storage, "setItem"> | undefined = globalThis.localStorage,
+  storage: Pick<Storage, "setItem"> | undefined = browserStorage(),
 ): void {
   try {
     if (!storage) throw new Error("no storage");

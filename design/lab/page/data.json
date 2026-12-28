@@ -1,5 +1,5 @@
 {
- "updated": "28 December 2026, 23:03 UTC",
+ "updated": "28 December 2026, 23:27 UTC",
  "headline": "A blind agent won with every number as printed. The bots are wrong about how hard the game is.",
  "lede": "Four blind agent playtesters have won four rule sets. The last had every threshold as printed, the Roof at 30/30, and only the rule \"when you Flee, discard your hand\" added: Victory on turn 33, with three failed Roof tries first. Every bot wins 0 of 100 there. In each run, Good Stuff held in hand cleared rooms from floor 3 on, and the bots do not play that way. So the bot win rates on this page are too low, and rule sets A to E cut far more than agent-level players need. What the four runs say about feel: floors 1 and 2 feel like reacting, floors 3 and 4 are slack, and the Roof is one draw of five cards against 30/30, repeated until it works or the decks run out. Still standing: on held-out seeds the hand rule removes the Flee chain for both bots. Open: whether agents also win on today's rules with no change (your recorded playtests say 0 of 7); two blind runs are testing that.",
  "needs": [
@@ -1312,8 +1312,8 @@
   },
   {
    "name": "Search F: smaller cuts",
-   "state": "running",
-   "note": "Tuned to the careful level, after two checks showed that the novice bot is weaker than the agent playtesters."
+   "state": "done",
+   "note": "Two files, f-mild and f-milder: the hand rule, floors 2 to 4 at ×0.9, ×0.95, ×0.85, floor 5 at ×0.5, the Roof at 11/11 with a Flee line of Exhaust 25 or 15. The careful bot wins 61% and 75% on confirm seeds; the novice bot 43% and 52%; the second player 17%. The Flee chain misses its band by 3 points. These files are tuned to a bot that the blind playtests show to be wrong, so they are kept as evidence and are not offered as answers. The search also measured why the bots differ from the agents: the careful bot holds its Holding cards but takes every Level Up offer (0 of 2,904 declined), so its deck is about 25 cards; the second player declines offers but owns one Holding card and plays it a third of the time. No bot plays the agents' line: a thin deck with three or more Holding cards kept in hand. File: design/lab/rulesets/f-mild.evidence.md."
   },
   {
    "name": "Final checks",

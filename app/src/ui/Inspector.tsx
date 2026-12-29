@@ -26,7 +26,7 @@ import {
 import { keywordsOn } from "@content/keywords";
 import type { Card, Character, GameState, Room } from "@domain/types";
 import { CardView, RoomCardView } from "./CardView";
-import { KeywordNotes } from "./KeywordNotes";
+import { KeywordNotes, lettersIn } from "./KeywordNotes";
 import { useMediaQuery } from "./useMediaQuery";
 
 export type Inspected = (
@@ -152,7 +152,16 @@ export function overlayBox(
 /** The gap between the card and its keywords, and the least and most width the keywords are drawn at. Matches table.css. */
 const NOTES_GAP = 8;
 const NOTES_MIN = 150;
-const NOTES_MAX = 340;
+const NOTES_MAX = 480;
+/** The screen a letter of the notes takes, in square pixels, headings and gaps counted in. */
+const NOTES_PER_LETTER = 130;
+
+interface BesideNotes {
+  readonly region: Box;
+  readonly height: number;
+  /** How much of the region the notes can use, in square pixels. */
+  readonly space: number;
+}
 
 /** Where the compact overlay goes when the card has keywords to explain: the
  * whole clear region the card and the notes share, and how tall the card is drawn
@@ -166,7 +175,7 @@ export function overlayBesideNotes(
   avoid: Box | null,
   screen: Screen,
   withCard: boolean,
-): { readonly region: Box; readonly height: number } {
+): BesideNotes {
   const card = (r: Box) =>
     withCard
       ? Math.min(OVERLAY_HEIGHT, r.bottom - r.top, (r.right - r.left - NOTES_GAP - NOTES_MIN) / CARD_RATIO)
@@ -184,16 +193,32 @@ export function overlayBesideNotes(
   return {
     region: best,
     height: withCard ? Math.max(OVERLAY_MIN_HEIGHT, Math.floor(card(best))) : 0,
+    space: notes(best),
   };
 }
 
-/** The card itself, if `item` is held up on the table for a choice. */
-function sourceHeldUp(item: Inspected): HTMLElement | null {
+/** Where the notes go for a card held up for a choice: clear of every card in the
+ * choice if they fit there, and otherwise clear of the one they are about. */
+function besideHeldUp(item: Inspected, screen: Screen, letters: number): BesideNotes {
   const id = item.kind === "card" ? item.card.id : item.room.id;
-  const sprite = [...document.querySelectorAll<HTMLElement>(".sprite--float[data-zoom]")].find(
-    (el) => el.dataset["zoom"] === id,
+  const held = [...document.querySelectorAll<HTMLElement>(".sprite--float[data-zoom]")].flatMap(
+    (el) => {
+      const box = el.querySelector(".card")?.getBoundingClientRect();
+      return box ? [{ id: el.dataset["zoom"], box }] : [];
+    },
   );
-  return sprite?.querySelector<HTMLElement>(".card") ?? null;
+  const boxes = held.map((h) => h.box);
+  if (boxes.length > 0) {
+    const all: Box = {
+      left: Math.min(...boxes.map((b) => b.left)),
+      top: Math.min(...boxes.map((b) => b.top)),
+      right: Math.max(...boxes.map((b) => b.right)),
+      bottom: Math.max(...boxes.map((b) => b.bottom)),
+    };
+    const clearOfAll = overlayBesideNotes(all, screen, false);
+    if (clearOfAll.space >= letters * NOTES_PER_LETTER) return clearOfAll;
+  }
+  return overlayBesideNotes(held.find((h) => h.id === id)?.box ?? null, screen, false);
 }
 
 /** The slot of the hand `item` was zoomed from, if it is a card in a hand. */
@@ -229,7 +254,8 @@ function useOverlayStyle(
   item: Inspected | null,
   state: GameState,
   clear: string | undefined,
-  notes: boolean,
+  /** How many letters of keyword notes go beside the card; 0 for none. */
+  letters: number,
 ): CSSProperties | undefined {
   const [style, setStyle] = useState<CSSProperties | undefined>(undefined);
   useLayoutEffect(() => {
@@ -238,15 +264,13 @@ function useOverlayStyle(
       /* The dock holds the bottom edge of the window; the overlay stays above it. */
       const dock = document.querySelector(".dock")?.getBoundingClientRect();
       const height = dock ? Math.min(window.innerHeight, dock.top) : window.innerHeight;
-      const away = clear
-        ? document.querySelector<HTMLElement>(clear)
-        : item.heldUp
-          ? sourceHeldUp(item)
-          : sourceHand(item, state);
+      const away = clear ? document.querySelector<HTMLElement>(clear) : sourceHand(item, state);
       const slot = away?.getBoundingClientRect() ?? null;
       const width = window.innerWidth;
-      if (notes) {
-        let beside = overlayBesideNotes(slot, { width, height }, !item.heldUp);
+      if (letters > 0) {
+        let beside = item.heldUp
+          ? besideHeldUp(item, { width, height }, letters)
+          : overlayBesideNotes(slot, { width, height }, true);
         const choice = clear || item.heldUp ? null : sourceChoice(item);
         if (choice && beside.height < OVERLAY_READABLE) {
           const screen = { width, height: window.innerHeight };
@@ -284,7 +308,7 @@ function useOverlayStyle(
       window.removeEventListener("scroll", measure);
       window.removeEventListener("resize", measure);
     };
-  }, [active, item, state, clear, notes]);
+  }, [active, item, state, clear, letters]);
   return active ? style : undefined;
 }
 
@@ -302,14 +326,15 @@ interface Props {
 export function Inspector({ inspected, state, overlay, touch, clear }: Props) {
   const keywords = inspected ? keywordsOn(inspected.kind === "card" ? inspected.card : inspected.room) : [];
   const hasNotes = keywords.length > 0;
-  const style = useOverlayStyle(overlay, inspected, state, clear, hasNotes);
+  /* On every table, the notes for a held-up card go where the cards leave room. */
+  const floating = overlay || inspected?.heldUp === true;
+  const style = useOverlayStyle(floating, inspected, state, clear, lettersIn(keywords));
   if (!inspected || (inspected.heldUp && !hasNotes)) return null;
   const classes = [
     "inspector",
-    overlay ? "inspector--overlay" : "",
+    floating ? "inspector--overlay" : "",
     touch ? "inspector--tap" : "",
     hasNotes ? "inspector--notes" : "",
-    inspected.heldUp ? "inspector--held-up" : "",
   ]
     .filter(Boolean)
     .join(" ");

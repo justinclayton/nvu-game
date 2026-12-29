@@ -12,19 +12,24 @@ import { Inline } from "./Rulebook";
 /** Past this many letters the notes are drawn wider, in two columns where there is room. */
 const LONG = 620;
 
+/** How many letters the notes hold, which says how much of the screen they need. */
+export const lettersIn = (keywords: readonly Keyword[]): number =>
+  keywords.reduce((sum, k) => sum + k.name.length + k.meaning.length, 0);
+
 export function KeywordNotes({ keywords }: { readonly keywords: readonly Keyword[] }) {
-  const letters = keywords.reduce((sum, k) => sum + k.name.length + k.meaning.length, 0);
   return (
-    <dl className={letters > LONG ? "keywords keywords--long" : "keywords"}>
-      {keywords.map((k) => (
-        <div key={k.id} className="keywords__entry">
-          <dt>{k.name}</dt>
-          <dd>
-            <Inline text={k.meaning} />
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <div className={lettersIn(keywords) > LONG ? "keywords keywords--long" : "keywords"}>
+      <dl>
+        {keywords.map((k) => (
+          <div key={k.id} className="keywords__entry">
+            <dt>{k.name}</dt>
+            <dd>
+              <Inline text={k.meaning} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 

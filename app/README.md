@@ -59,6 +59,15 @@ and `tools/rulebook-blocks.mjs` reads its Markdown, for this page and for the pr
 from the run, so it can go anywhere. Markdown the reader doesn't know yet, such as a table or a
 link, is added in `rulebook-blocks.mjs` and drawn in both places.
 
+## The keywords on a card
+
+`src/content/keywords.ts` reads the rulebook's Keywords and Room keywords lists, and finds those
+keywords in what a card prints, in the forms cards use ("Levels Up", "Exhausted"). A keyword added to
+the rulebook needs nothing here unless cards bend it in a new way. `Inspector.tsx` shows the meanings
+beside the zoomed card, never over it. A card held up for a choice isn't zoomed, so pointing at it
+shows its meanings alone; on touch, where a tap takes the card, a "?" on its corner does. For a screen
+reader, every card names its keywords' meanings as its description (`KeywordNotes.tsx`).
+
 ## The log, notes and exports
 
 The log (`EventLog.tsx`) is the event stream as sentences, and the playtester's tools for it sit

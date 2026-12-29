@@ -1426,7 +1426,8 @@ body {
 
 /* What the card's keywords mean goes beside the zoom, never over it: above it on
  * the rail, and on the compact table in the clear part of the screen the two
- * share, which script sets. A card held up for a choice gets its notes alone. */
+ * share, which script sets. A card held up for a choice gets its notes alone,
+ * placed the same way on every table. */
 .inspector--notes {
   display: flex;
   flex-direction: column;
@@ -1455,19 +1456,24 @@ body {
   font-size: 13px;
   line-height: 1.3;
 }
+/* A room can print six keywords: wide enough, they go in two columns. */
+.keywords--long {
+  width: 480px;
+}
+.keywords--long dl {
+  columns: 2 200px;
+  column-gap: 20px;
+}
+/* What still does not fit scrolls under a finger. */
 .inspector--overlay .keywords {
-  flex: 0 1 340px;
-  width: auto;
+  flex: 0 1 auto;
   min-width: 0;
   max-height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-/* A room can print six keywords: above the zoom there is width to spare. */
-.inspector:not(.inspector--overlay, .inspector--held-up) .keywords--long {
-  width: 480px;
-  columns: 2;
-  column-gap: 20px;
+.keywords dl {
+  margin: 0;
 }
 .keywords__entry {
   break-inside: avoid;
@@ -1481,6 +1487,24 @@ body {
 }
 .keywords dd {
   margin: 0;
+}
+/* The rulebook starts some entries in lower case, as it runs on from the name. */
+.keywords dd::first-letter {
+  text-transform: uppercase;
+}
+
+@media (max-width: 1179px) {
+  .keywords {
+    padding: 6px 10px 8px;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+  .keywords dt {
+    font-size: 13px;
+  }
+  .keywords__entry + .keywords__entry {
+    padding-top: 5px;
+  }
 }
 
 /* Touch: a tap on a held-up card takes it, so its keywords have a button on its

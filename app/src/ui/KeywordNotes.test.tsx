@@ -122,7 +122,7 @@ describe("for a screen reader", () => {
   it("describes a card by what a click does, then its keywords", () => {
     table("room-reveal");
     const room = screen.getAllByTitle(/^Enter /)[0] as HTMLElement;
-    expect(description(room)).toMatch(/^Enter .*When you Level Up, reveal the top 3/);
+    expect(description(room)).toMatch(/^Enter .*Level Up: \S+/);
   });
 
   it("describes a card in a choice panel by its keywords", () => {

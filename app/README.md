@@ -63,7 +63,8 @@ link, is added in `rulebook-blocks.mjs` and drawn in both places.
 
 `src/content/keywords.ts` reads the rulebook's Keywords and Room keywords lists, and finds those
 keywords in what a card prints, in the forms cards use ("Levels Up", "Exhausted"). A keyword added to
-the rulebook needs nothing here unless cards bend it in a new way. `Inspector.tsx` shows the meanings
+the rulebook needs nothing here unless cards bend it in a new way. The longest entries have a shorter
+wording in `shortMeanings.ts`, used only while the rulebook still says what it sums up. `Inspector.tsx` shows the meanings
 beside the zoomed card, never over it. A card held up for a choice isn't zoomed, so pointing at it
 shows its meanings alone; on touch, where a tap takes the card, a "?" on its corner does. For a screen
 reader, every card names its keywords' meanings as its description (`KeywordNotes.tsx`).

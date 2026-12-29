@@ -2,7 +2,8 @@
  *
  * `rulebook.md` lists the keywords under "Keywords" and "Room keywords". They
  * are read from there, names and meanings both, so an edit to the rulebook shows
- * on the cards with no other change. This module's own part is finding a keyword
+ * on the cards with no other change. The longest have a shorter wording in
+ * `shortMeanings.ts`. This module's own part is finding a keyword
  * in what a card prints, which bends it to fit the sentence: "Levels Up",
  * "Exhausted", "get 2 Good Stuff".
  */
@@ -10,13 +11,14 @@
 import type { Card, Room } from "../domain/types";
 import { inlineParts, type InlinePart, type RulebookBlock } from "../../../tools/rulebook-blocks.mjs";
 import { RULEBOOK } from "./rulebook";
+import { SHORT_MEANINGS } from "./shortMeanings";
 
 export interface Keyword {
   /** Safe to use in an element's id. */
   readonly id: string;
   /** As the rulebook lists it, such as `Exhaust X`. */
   readonly name: string;
-  /** Rulebook text, still holding its bold, italic and `term` marks. */
+  /** The rulebook's text, or a shorter wording of it, still holding bold, italic and `term` marks. */
   readonly meaning: string;
   /** Finds the keyword in a card's text, in any form a card gives it. */
   readonly form: RegExp;
@@ -56,6 +58,12 @@ function meaningOf(blocks: readonly RulebookBlock[], name: string, entry: string
   return paragraphs.find((p) => p.includes(name)) ?? paragraphs[0] ?? entry;
 }
 
+/** The shorter wording, as long as the rulebook still says what it sums up. */
+function shorten(name: string, meaning: string): string {
+  const shorter = SHORT_MEANINGS[name];
+  return shorter?.sumsUp === meaning ? shorter.short : meaning;
+}
+
 const COUNT = "(?:\\d+|an?|any)(?: additional| more)?";
 
 /** A keyword's name as a pattern for the forms cards print it in. */
@@ -82,14 +90,15 @@ export function readKeywords(blocks: readonly RulebookBlock[]): Keywords {
     sectionOf(blocks, title)
       .flatMap((b) => (b.type === "list" ? b.items : []))
       .flatMap((item) => {
-        const [, name, entry] = ENTRY.exec(item) ?? [];
-        if (name === undefined || entry === undefined) return [];
+        const [, listedAs, entry] = ENTRY.exec(item) ?? [];
+        if (listedAs === undefined || entry === undefined) return [];
+        const name = listedAs.replace(/:$/, "");
         return [
           {
             id: `keyword-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-$/, "")}`,
-            name: name.replace(/:$/, ""),
-            meaning: meaningOf(blocks, name, entry),
-            form: formOf(name),
+            name,
+            meaning: shorten(name, meaningOf(blocks, name, entry)),
+            form: formOf(listedAs),
             entry,
           },
         ];

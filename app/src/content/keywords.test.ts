@@ -4,6 +4,7 @@ import { readRulebook } from "../../../tools/rulebook-blocks.mjs";
 import source from "../../../rulebook.md?raw";
 import { CARD_CONTENT } from "./index";
 import { KEYWORDS, keywordsOn, readKeywords } from "./keywords";
+import { SHORT_MEANINGS } from "./shortMeanings";
 
 const listed = [...KEYWORDS.card, ...KEYWORDS.room.values()];
 const names = (item: Parameters<typeof keywordsOn>[0]) => keywordsOn(item).map((k) => k.name);
@@ -19,9 +20,14 @@ describe("reading the rulebook", () => {
   });
 
   it("follows an entry that only points to a section, to the paragraph that says what to do", () => {
-    const meaning = (name: string) => listed.find((k) => k.name === name)?.meaning;
-    expect(meaning("Level Up")).toMatch(/^When you Level Up, /);
-    expect(meaning("Get Good Stuff")).toMatch(/^When you Get Good Stuff, /);
+    const section = [
+      { type: "h", level: 3, text: "Keywords" },
+      { type: "list", ordered: false, items: ["`Vault`: see *Vaulting*."] },
+      { type: "h", level: 3, text: "Vaulting" },
+      { type: "p", text: "Walls are high." },
+      { type: "p", text: "When you Vault, draw a card." },
+    ] as const;
+    expect(readKeywords(section).card[0]?.meaning).toBe("When you Vault, draw a card.");
     for (const k of listed) expect(k.meaning, k.name).not.toMatch(/^see /i);
   });
 
@@ -32,6 +38,25 @@ describe("reading the rulebook", () => {
     const { room } = readKeywords(readRulebook(edited).blocks);
     expect(room.get("Cap")?.meaning).toMatch(/^At most \*\*4\*\* cards/);
     expect(room.get("Slippery")?.meaning).toBe("Hold on tight.");
+  });
+});
+
+describe("a shorter wording", () => {
+  const level = (rules: string) =>
+    readKeywords(readRulebook(rules).blocks).card.find((k) => k.name === "Level Up")?.meaning;
+  const { short, sumsUp } = SHORT_MEANINGS["Level Up"] ?? { short: "", sumsUp: "" };
+  const rulebook = (says: string) =>
+    `Rules version: R0\n### Keywords\n- \`Level Up\`: see *Leveling Up*.\n### Leveling Up\n${says}\n`;
+
+  it("stands in for the rulebook text it sums up", () => {
+    expect(level(rulebook(sumsUp))).toBe(short);
+    for (const s of Object.values(SHORT_MEANINGS)) expect(s.short.length).toBeLessThan(s.sumsUp.length);
+  });
+
+  it("gives way to the rulebook once that text changes", () => {
+    const changed = sumsUp.replace("**3**", "**4**");
+    expect(changed).not.toBe(sumsUp);
+    expect(level(rulebook(changed))).toBe(changed);
   });
 });
 

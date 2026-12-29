@@ -10,7 +10,7 @@ import type { Card, Room } from "@domain/types";
 import { Inline } from "./Rulebook";
 
 /** Past this many letters the notes are drawn wider, in two columns where there is room. */
-const LONG = 620;
+const LONG = 450;
 
 /** How many letters the notes hold, which says how much of the screen they need. */
 export const lettersIn = (keywords: readonly Keyword[]): number =>

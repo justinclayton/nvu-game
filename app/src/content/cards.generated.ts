@@ -36,7 +36,7 @@ export const CARD_CONTENT = {
     {"name":"Heavy Pockets","set":"proposed","kind":"player","owner":"Red","rarity":"Cool","starter":false,"count":2,"cost":1,"oomph":3,"scramble":3,"conditionalStat":false,"text":"Put 1 card from your hand on the bottom of your deck.","flavor":"The potion problem, now in card form."},
     {"name":"Tag Team","set":"proposed","kind":"player","owner":"Red","rarity":"Cool","starter":false,"count":2,"cost":1,"oomph":2,"scramble":2,"conditionalStat":false,"text":"Play: If Gray already played a card this turn, both players draw 1 card.","flavor":"Seamless hand-off between partners."},
     {"name":"Brute Recycle","set":"proposed","kind":"player","owner":"Red","rarity":"Cool","starter":false,"count":2,"cost":1,"oomph":5,"scramble":0,"conditionalStat":false,"text":"Play: Reveal 2 cards from the top of your deck. Choose one to scrap and put the other into your hand.","flavor":"Crush outdated gear into raw momentum."},
-    {"name":"Rhythm & Bruise","set":"proposed","kind":"player","owner":"Red","rarity":"Cool","starter":false,"count":2,"cost":2,"oomph":0,"scramble":0,"conditionalStat":true,"text":"Oomph equal to 2 times the number of cards Gray has played this turn.","flavor":"Let's get it on...leeeettt's get it on..."},
+    {"name":"Rhythm & Bruise","set":"proposed","kind":"player","owner":"Red","rarity":"Cool","starter":false,"count":2,"cost":1,"oomph":0,"scramble":0,"conditionalStat":true,"text":"Oomph equal to 2 times the number of cards Gray has played this turn.","flavor":"Let's get it on...leeeettt's get it on..."},
     {"name":"Momentum Shift","set":"proposed","kind":"player","owner":"Red","rarity":"Cool","starter":false,"count":2,"cost":1,"oomph":4,"scramble":0,"conditionalStat":false,"text":"Play: Draw 2 cards, then Exhaust 1 card from your hand.","flavor":"Keep charging forward without looking back."},
     {"name":"Zen Mode","set":"proposed","kind":"player","owner":"Red","rarity":"Woah","starter":false,"count":1,"cost":1,"oomph":0,"scramble":0,"conditionalStat":false,"text":"While this is in play, you don't exhaust cards.","flavor":"Sorry, I can't hear you over the sound of how friggin calm I am"},
     {"name":"Catch Your Breath","set":"proposed","kind":"player","owner":"Gray","rarity":"Cool","starter":false,"count":2,"cost":0,"oomph":0,"scramble":0,"conditionalStat":false,"text":"At the end of the Play phase, if this was the only card you played this turn, move 3 cards from your Exhaust pile to the bottom of your deck.","flavor":"Pause for a second to read the room."},
@@ -44,7 +44,7 @@ export const CARD_CONTENT = {
     {"name":"Hit 'n Run","set":"proposed","kind":"player","owner":"Gray","rarity":"Fine","starter":false,"count":2,"cost":1,"oomph":2,"scramble":2,"conditionalStat":false,"text":"Move a card from your Exhaust pile onto the bottom of your deck.","flavor":"Strike fast and disappear into the shadows."},
     {"name":"I'll Take That","set":"proposed","kind":"player","owner":"Gray","rarity":"Fine","starter":false,"count":2,"cost":1,"oomph":0,"scramble":3,"conditionalStat":false,"text":"Shuffle a card from Red's hand into your own deck.","flavor":"Let me take that off your hands."},
     {"name":"Quick Vault","set":"proposed","kind":"player","owner":"Gray","rarity":"Fine","starter":false,"count":2,"cost":0,"oomph":0,"scramble":0,"conditionalStat":false,"text":"Draw 2 cards.","flavor":"There's more where that came from!"},
-    {"name":"In Step","set":"proposed","kind":"player","owner":"Gray","rarity":"Cool","starter":false,"count":2,"cost":2,"oomph":0,"scramble":0,"conditionalStat":true,"text":"Scramble equal to 2 times the number of cards Red has played this turn.","flavor":"Sync your movements perfectly with Red's brute rhythm."},
+    {"name":"In Step","set":"proposed","kind":"player","owner":"Gray","rarity":"Cool","starter":false,"count":2,"cost":1,"oomph":0,"scramble":0,"conditionalStat":true,"text":"Scramble equal to 2 times the number of cards Red has played this turn.","flavor":"Sync your movements perfectly with Red's brute rhythm."},
     {"name":"One Man's Junk","set":"proposed","kind":"player","owner":"Gray","rarity":"Cool","starter":false,"count":2,"cost":2,"oomph":0,"scramble":0,"conditionalStat":true,"text":"+5 Oomph and +5 Scramble for each Bad Stuff in players' hands.","flavor":"Turn hazardous junk into a makeshift advantage."},
     {"name":"Hack the Doors","set":"proposed","kind":"player","owner":"Gray","rarity":"Cool","starter":false,"count":2,"cost":1,"oomph":0,"scramble":3,"conditionalStat":false,"text":"Peek 3","flavor":"Bypass the security subroutines to peek ahead."},
     {"name":"Covering Fire","set":"proposed","kind":"player","owner":"Gray","rarity":"Cool","starter":false,"count":2,"cost":1,"oomph":0,"scramble":0,"conditionalStat":false,"text":"Every time Red plays a card this turn, you may draw 1 card.","flavor":"Keep their eyes on you so Red can maneuver freely."},
@@ -120,10 +120,10 @@ export const CARD_CONTENT = {
 } as const satisfies CardContent;
 
 /** The first 12 hex of sha256 over the JSON of CARD_CONTENT above — identifies this card list. */
-export const CARD_LIST_ID = "4425baaac0c6";
+export const CARD_LIST_ID = "bad69c437477";
 
 /** R of the kit revision: the rulebook's "Rules version:" line. Recorded runs refuse to replay across a change to it. Kept out of CARD_CONTENT so a rules bump does not change CARD_LIST_ID. */
 export const RULES_VERSION = "R46";
 
 /** C of the kit revision: the "version:" line under meta in cards.yaml, bumped when the card list changes. The print sheet stamps RULES_VERSION.CARDS_VERSION on every card; tools/kit-revision.sh adds the engine count. */
-export const CARDS_VERSION = "C71";
+export const CARDS_VERSION = "C73";

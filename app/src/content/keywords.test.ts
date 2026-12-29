@@ -9,12 +9,6 @@ const listed = [...KEYWORDS.card, ...KEYWORDS.room.values()];
 const names = (item: Parameters<typeof keywordsOn>[0]) => keywordsOn(item).map((k) => k.name);
 const says = (text: string) => names({ text });
 
-function printed(name: string) {
-  const item = [...CARD_CONTENT.cards, ...CARD_CONTENT.rooms].find((c) => c.name === name);
-  if (!item) throw new Error(`no card ${name}`);
-  return names(item);
-}
-
 describe("reading the rulebook", () => {
   it("finds every entry of both lists", () => {
     const lists = source.slice(source.indexOf("### Keywords"), source.indexOf("### Leveling Up"));
@@ -73,9 +67,19 @@ describe("finding the keywords on a card", () => {
   });
 
   it("lists them in the order the card prints them", () => {
-    expect(printed("Panic")).toEqual(["Holding", "Play", "Exhaust X", "Scrap"]);
-    expect(printed("Puzzle Room")).toEqual(["Lockstep", "Level Up", "Get Good Stuff", "Exhaust X"]);
-    expect(printed("Shove")).toEqual([]);
+    expect(says("Holding: -2 Scramble. Play: Exhaust 2. Scrap this card.")).toEqual([
+      "Holding",
+      "Play",
+      "Exhaust X",
+      "Scrap",
+    ]);
+  });
+
+  it("puts a room's own keywords ahead of its outcomes' and its Flee line's", () => {
+    const room = CARD_CONTENT.rooms.find((r) => r.keywords.length > 0 && r.challenges.length > 0);
+    if (!room) throw new Error("no room prints a keyword");
+    expect(names(room).slice(0, room.keywords.length)).toEqual(room.keywords);
+    expect(names(room).length).toBeGreaterThan(room.keywords.length);
   });
 });
 

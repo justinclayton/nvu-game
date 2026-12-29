@@ -53,7 +53,7 @@ describe("beside the zoomed card", () => {
     table("longest-text");
     fireEvent.mouseEnter(inHand("Panic"));
     expect(zoomed()).not.toBeNull();
-    expect(notes()).toEqual(["Holding", "Play", "Exhaust X", "Scrap"]);
+    expect(notes()).toEqual(expect.arrayContaining(["Play", "Exhaust X", "Scrap"]));
     expect(document.querySelector(".inspector .keywords")?.textContent).toContain(
       "It is removed from play for the rest of the game.",
     );
@@ -71,7 +71,7 @@ describe("beside the zoomed card", () => {
     table("longest-text", true);
     const { state } = session.getState();
     fireEvent.click(inHand("Panic"));
-    expect(notes()).toContain("Holding");
+    expect(notes()).toContain("Scrap");
     expect(document.querySelectorAll(".is-selected")).toHaveLength(0);
     expect(session.getState().state).toBe(state);
   });

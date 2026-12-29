@@ -30,6 +30,9 @@
   --bad: #5a3a6e;
   --met: #2f6b3a;
   --met-light: #8fd39b;
+  /* A cost that has changed for now, as text on stock: 4.5:1 or better. */
+  --cost-less: #0a7a2f;
+  --cost-more: #d00000;
   --fine: #0fa3a8;
   --cool: #8f6fc4;
   --woah: #daa520;
@@ -39,6 +42,10 @@
   --cool-text: #6b4fa0;
   --woah-text: #8a6200;
   --stock-faint: #6f6857;
+  /* The two stats, as text on stock: the designer's picks, each at 4.5:1 or
+   * better. */
+  --oomph: #cb004e;
+  --scramble: #007793;
   --stairwell: #8d1f18;
   --room: #c98a12;
 
@@ -590,6 +597,11 @@ body {
 .sprite.is-dimmed .sprite__pose {
   filter: var(--shadow) saturate(0.25) brightness(0.8);
 }
+/* A cost that went up is often why a card can't be played, so its colour has to
+ * survive the dimming. */
+.sprite.is-dimmed:has(.cost--less, .cost--more) .sprite__pose {
+  filter: var(--shadow) saturate(0.6) brightness(0.8);
+}
 .sprite.is-chosen .sprite__pose {
   --lift: 6px;
   --lean: 0deg;
@@ -763,6 +775,15 @@ body {
   place-items: center;
   font: 700 1.2em/1 var(--display);
 }
+/* Changed for now: cheaper or more expensive than the card prints. */
+.cost--less {
+  color: var(--cost-less);
+  border-color: currentColor;
+}
+.cost--more {
+  color: var(--cost-more);
+  border-color: currentColor;
+}
 .face__type {
   font-size: 0.95em;
   font-weight: 700;
@@ -832,7 +853,15 @@ body {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--ink-soft);
+}
+/* A stat's colour, on its number and name and on its name in card text. */
+.stat--oomph,
+.stat-word--oomph {
+  color: var(--oomph);
+}
+.stat--scramble,
+.stat-word--scramble {
+  color: var(--scramble);
 }
 .stat--conditional {
   font-size: 1.7em;

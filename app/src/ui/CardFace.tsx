@@ -10,7 +10,7 @@
  * a field of the type's colour, which is what tells a hand apart at a glance.
  */
 
-import { allThresholds, costOf, thresholdIsMet, thresholdLines } from "@domain/queries";
+import { allThresholds, shownCostOf, thresholdIsMet, thresholdLines } from "@domain/queries";
 import type { Card, Character, GameState, Room } from "@domain/types";
 
 const TYPE_LINE: Record<Card["kind"], string> = {
@@ -79,16 +79,38 @@ function TextMark() {
   );
 }
 
+/** The class and title of a cost: a change for now is coloured, and the title gives the printed Cost. */
+function costMark(cost: number, printed: number): { className: string; title: string } {
+  if (cost === printed) return { className: "cost", title: "Cost" };
+  return {
+    className: cost < printed ? "cost cost--less" : "cost cost--more",
+    title: `Costs ${String(cost)} now, printed ${String(printed)}`,
+  };
+}
+
+/** Card text, with each stat's name in the colour the stat prints in. */
+function StatWords({ text }: { readonly text: string }) {
+  return text.split(/\b(Oomph|Scramble)\b/).map((part, i) =>
+    part === "Oomph" || part === "Scramble" ? (
+      <span key={i} className={`stat-word--${part.toLowerCase()}`}>
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+}
+
 interface CardFaceProps {
   readonly card: Card;
-  /** With a state and owner, the corner shows what the card costs right now. */
+  /** With a state and owner, a card in that owner's hand shows what it costs right now. */
   readonly state?: GameState | undefined;
   readonly owner?: Character | null | undefined;
 }
 
 export function CardFace({ card, state, owner }: CardFaceProps) {
   const typeLine = TYPE_LINE[card.kind] || (card.owner ?? "");
-  const cost = state && owner ? costOf(state, owner, card) : card.cost;
+  const cost = state && owner ? shownCostOf(state, owner, card) : card.cost;
   const hasStats = card.conditionalStat || card.oomph > 0 || card.scramble > 0;
   const textTier = card.text ? textTierOf(card.text) : null;
   const longName = card.name.length > LONG_NAME;
@@ -108,9 +130,7 @@ export function CardFace({ card, state, owner }: CardFaceProps) {
     <div className={faceClass}>
       <div className="face__head">
         <span className="name">{card.name}</span>
-        <span className="cost" title="Cost">
-          {cost}
-        </span>
+        <span {...costMark(cost, card.cost)}>{cost}</span>
       </div>
       <div className="face__type">{typeLine}</div>
       <div className="face__art" aria-hidden="true" />
@@ -131,7 +151,11 @@ export function CardFace({ card, state, owner }: CardFaceProps) {
           ) : null}
         </div>
       ) : null}
-      {card.text ? <p className="face__text">{card.text}</p> : null}
+      {card.text ? (
+        <p className="face__text">
+          <StatWords text={card.text} />
+        </p>
+      ) : null}
       <div className="face__foot">
         <span className="rarity">{card.rarity ?? ""}</span>
         {card.text ? <TextMark /> : null}

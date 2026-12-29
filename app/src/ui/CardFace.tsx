@@ -79,6 +79,15 @@ function TextMark() {
   );
 }
 
+/** The class and title of a cost: a change for now is coloured, and the title gives the printed Cost. */
+function costMark(cost: number, printed: number): { className: string; title: string } {
+  if (cost === printed) return { className: "cost", title: "Cost" };
+  return {
+    className: cost < printed ? "cost cost--less" : "cost cost--more",
+    title: `Costs ${String(cost)} now, printed ${String(printed)}`,
+  };
+}
+
 interface CardFaceProps {
   readonly card: Card;
   /** With a state and owner, a card in that owner's hand shows what it costs right now. */
@@ -108,9 +117,7 @@ export function CardFace({ card, state, owner }: CardFaceProps) {
     <div className={faceClass}>
       <div className="face__head">
         <span className="name">{card.name}</span>
-        <span className="cost" title="Cost">
-          {cost}
-        </span>
+        <span {...costMark(cost, card.cost)}>{cost}</span>
       </div>
       <div className="face__type">{typeLine}</div>
       <div className="face__art" aria-hidden="true" />

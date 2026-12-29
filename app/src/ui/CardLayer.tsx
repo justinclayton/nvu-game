@@ -128,6 +128,10 @@ const offerOf = (zone: ZoneId): Character | null =>
 const handOf = (zone: ZoneId): Character | null =>
   zone === "red-hand" ? "Red" : zone === "gray-hand" ? "Gray" : null;
 
+/** What a card in hand costs, and what it prints when that differs. */
+const costNote = (cost: number, printed: number): string =>
+  `costs ${String(cost)}${cost === printed ? "" : `, printed ${String(printed)}`}`;
+
 export function CardLayer({
   state,
   metrics,
@@ -317,7 +321,7 @@ export function CardLayer({
               ? payingHere.cardId === card.id
                 ? "Click again to cancel"
                 : `Discard ${card.name} to pay`
-              : `Play ${card.name} (costs ${String(costOf(state, hand ?? "Red", card))})`;
+              : `Play ${card.name} (${costNote(costOf(state, hand ?? "Red", card), card.cost)})`;
           return (
             <button
               key={p.id}

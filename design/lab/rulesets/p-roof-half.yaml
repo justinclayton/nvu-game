@@ -1,0 +1,34 @@
+# A probe for the blind playtesters, not a tuned rule set: the two rule
+# changes, Floor 5 a little lower and the Roof at half. It marks a middle point
+# of the ladder between today's rules and e-combined.
+
+id: p-roof-half
+title: "Probe: when you Flee, discard your hand; Floor 5 x0.8; the Roof at 15 and 15"
+status: proposed
+base: { rules: R46, cards: C71 }
+provenance: >-
+  Machine-made probe for the source-blind playtest check. Both rule options are
+  machine proposals from the rule-set search (direction D). The two numbers are
+  machine choices made without tuning, to bracket where agent playtesters win.
+  Not confirmed on any seeds.
+
+rules:
+  fleeHand: discarded
+  badStuffPoolEmpty: exhaust1
+
+cards:
+  - op: scale_thresholds
+    tier: 5
+    factor: 0.8
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "Probe value, not tuned: the strong player's decks make about 20 to 25 Oomph and 12 to 16 Scramble on Floor 5, which asks 30 to 41 stats as printed."
+
+  - op: scale_thresholds
+    tier: roof
+    factor: 0.5
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "Probe value, not tuned: The Supreme Commander 30/30 becomes 15/15. Decks that the strong player brings have a median best Roof turn of 15 to 21 in both stats."

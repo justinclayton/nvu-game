@@ -11,7 +11,7 @@ import { createStore } from "zustand/vanilla";
 import type { Replay } from "@application/replay";
 import { canUndo, type SessionState } from "@application/session";
 import { plural } from "@domain/plural";
-import { costOf, payOptions } from "@domain/queries";
+import { costOf, goToStairwell, payOptions } from "@domain/queries";
 import { floorName } from "@domain/setup";
 import type { Card, Character, Command, DomainEvent, GameState, Room } from "@domain/types";
 import { type Paying } from "./CardLayer";
@@ -27,6 +27,7 @@ import { OpenRun } from "./OpenRun";
 import { phaseName } from "./phase";
 import { PilePanel } from "./PilePanel";
 import { ReplayBar } from "./ReplayBar";
+import { isProposal, RuleSetPicker, RuleSetStrip, type RuleSetSetting } from "./RuleSet";
 import { RulebookButton } from "./Rulebook";
 import { useMediaQuery } from "./useMediaQuery";
 import { useMetrics } from "./useMetrics";
@@ -41,6 +42,8 @@ interface Props {
   readonly onOpenRun: (text: string) => string | null;
   /** Set while a recording is being stepped through; the table is view-only until taken over. */
   readonly replay?: Replay | undefined;
+  /** The rule set this run is under and the ones a new run can start under. Left out, the table offers no picker. */
+  readonly ruleset?: RuleSetSetting | undefined;
   /** The run played last time, when it could not be picked up. */
   readonly lostRun?: LostRun | undefined;
 }
@@ -50,7 +53,8 @@ export interface SimplifiedSetting {
   readonly onChange: (on: boolean) => void;
 }
 
-export function Table({ onNewRun, onOpenRun, replay, simplified, lostRun }: Props) {
+export function Table({ onNewRun, onOpenRun, replay, simplified, ruleset, lostRun }: Props) {
+  const proposed = ruleset && isProposal(ruleset.current) ? ruleset.current : null;
   const [nextSimplified, setNextSimplified] = useState(simplified?.initial ?? true);
   const session = useSession();
   const replaying = useStore(replay ?? NO_REPLAY, (r) => r !== null && !r.live);
@@ -209,6 +213,7 @@ export function Table({ onNewRun, onOpenRun, replay, simplified, lostRun }: Prop
           Random order
         </label>
       ) : null}
+      {ruleset && ruleset.all.length > 1 ? <RuleSetPicker setting={ruleset} /> : null}
       <OpenRun onOpen={openRun} />
     </>
   );
@@ -282,6 +287,15 @@ export function Table({ onNewRun, onOpenRun, replay, simplified, lostRun }: Prop
               newRun
             )}
           </div>
+          {proposed ? <RuleSetStrip ruleset={proposed} /> : null}
+          {ruleset?.unknown ? (
+            <p className="table__refusal" role="alert">
+              <span>
+                No rule set &ldquo;{ruleset.unknown}&rdquo; is bundled with this table. This run is on the rulebook and
+                the card list as they stand.
+              </span>
+            </p>
+          ) : null}
           {runRefusal ? (
             <p className="table__refusal" role="alert">
               <span>That file can&apos;t be replayed: {runRefusal}</span>
@@ -314,6 +328,9 @@ export function Table({ onNewRun, onOpenRun, replay, simplified, lostRun }: Prop
             }
           }}
           onPickRoom={enterRoom}
+          onPickStairwell={(stairwell) => {
+            dispatch(goToStairwell(state, stairwell));
+          }}
           inspected={openPile ? null : inspected}
           onInspect={setInspected}
           debug={debug}

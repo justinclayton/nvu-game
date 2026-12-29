@@ -12,8 +12,9 @@ import { subscribeWithSelector } from "zustand/middleware";
 import { createStore } from "zustand/vanilla";
 
 import type { CardContent } from "@domain/printed";
+import type { RuleOptions } from "@domain/rules";
 import type { Command } from "@domain/types";
-import { mismatchedField, type RunFile } from "./exportRun";
+import { mismatchedField, mismatchSentence, type RunFile, type RunRuleset } from "./exportRun";
 import { loadSession, type Note, type SavedRun, type Session } from "./session";
 
 export interface ReplayState {
@@ -44,9 +45,15 @@ export interface ReplayState {
 const notesUpTo = (notes: readonly Note[], events: number): readonly Note[] =>
   notes.filter((n) => n.at <= events);
 
-export function createReplay(run: SavedRun, notes: readonly Note[], content: CardContent) {
+export function createReplay(
+  run: SavedRun,
+  notes: readonly Note[],
+  content: CardContent,
+  /** The rule options of the rule set the run was recorded under; `content` is then its card list. */
+  rules?: Partial<RuleOptions>,
+) {
   const { seed, commands: script } = run;
-  const session = loadSession({ ...run, commands: [] }, content);
+  const session = loadSession({ ...run, commands: [] }, content, [], rules);
   session.setState({ notes: notesUpTo(notes, session.getState().events.length) });
 
   return createStore<ReplayState>()(
@@ -54,7 +61,7 @@ export function createReplay(run: SavedRun, notes: readonly Note[], content: Car
       /* Put the session at `cursor` by folding the script from the seed. A
        * rebuilt session has no undo history: nothing here was played. */
       const rebuild = (cursor: number): void => {
-        const fresh = loadSession({ ...run, commands: script.slice(0, cursor) }, content);
+        const fresh = loadSession({ ...run, commands: script.slice(0, cursor) }, content, [], rules);
         const s = fresh.getState();
         session.setState({
           state: s.state,
@@ -100,7 +107,13 @@ export function createReplay(run: SavedRun, notes: readonly Note[], content: Car
 
         nextTurn() {
           if (!get().stepForward()) return;
-          while (script[get().cursor]?.type !== "FLIP_ROOM" && get().stepForward()) {
+          // A turn starts with a flip, or with going to a set-aside Stairwell while nothing is pending.
+          const startsTurn = (): boolean => {
+            const next = script[get().cursor];
+            if (next?.type === "FLIP_ROOM") return true;
+            return next?.type === "GO_TO_STAIRWELL" && session.getState().state.pending === null;
+          };
+          while (!startsTurn() && get().stepForward()) {
             /* through the rest of this turn */
           }
         },
@@ -121,10 +134,32 @@ export function createReplay(run: SavedRun, notes: readonly Note[], content: Car
 export type Replay = ReturnType<typeof createReplay>;
 
 export type Opened =
-  { readonly ok: true; readonly replay: Replay } | { readonly ok: false; readonly reason: string };
+  | {
+      readonly ok: true;
+      readonly replay: Replay;
+      /** The id of the rule set the run was recorded under, or null for none. */
+      readonly rulesetId: string | null;
+    }
+  | { readonly ok: false; readonly reason: string };
 
-/** A run file's text, read back as a replay, or the sentence saying why not. */
-export function openRunFile(text: string, content: CardContent): Opened {
+/** A rule set a reader can replay under: what a run file is checked against, and what the engine is set up with. */
+export interface ReplayRuleset extends RunRuleset {
+  readonly content: CardContent;
+}
+
+/**
+ * A run file's text, read back as a replay, or the sentence saying why not.
+ *
+ * A file recorded under a rule set is replayed under that rule set, found by
+ * id through `rulesetById`, with its card list and rule options; one this
+ * reader does not have, or has as something else (the hash differs), is
+ * refused. A file with no rule set replays on `content` as it always has.
+ */
+export function openRunFile(
+  text: string,
+  content: CardContent,
+  rulesetById: (id: string) => ReplayRuleset | undefined = () => undefined,
+): Opened {
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
@@ -142,14 +177,26 @@ export function openRunFile(text: string, content: CardContent): Opened {
   if (!file.run) {
     return { ok: false, reason: "That run was not played from a seed and cannot be replayed." };
   }
-  const mismatch = mismatchedField(file);
-  if (mismatch !== null) {
-    const label = mismatch === "cards" ? "card list" : "rules";
-    const recorded = (mismatch === "cards" ? file.cards : file.rules) ?? "none recorded";
-    return { ok: false, reason: `That run was recorded on a different ${label} (${recorded}).` };
+  const named = file.ruleset ? rulesetById(file.ruleset.id) : undefined;
+  if (file.ruleset && !named && mismatchedField(file) !== null) {
+    return {
+      ok: false,
+      reason: `That run was recorded under rule set ${file.ruleset.id} (hash ${file.ruleset.hash}), which this table does not have.`,
+    };
   }
-  return {
-    ok: true,
-    replay: createReplay(file.run, file.notes ?? [], content),
-  };
+  const mismatch = mismatchedField(file, named ?? null);
+  if (mismatch !== null) {
+    return { ok: false, reason: mismatchSentence("That run", file, mismatch, named ?? null) };
+  }
+  try {
+    return {
+      ok: true,
+      replay: named
+        ? createReplay(file.run, file.notes ?? [], named.content, named.rules as Partial<RuleOptions>)
+        : createReplay(file.run, file.notes ?? [], content),
+      rulesetId: named?.id ?? null,
+    };
+  } catch (error) {
+    return { ok: false, reason: error instanceof Error ? error.message : String(error) };
+  }
 }

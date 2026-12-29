@@ -1,0 +1,1164 @@
+{
+  "format": "nvu-lab-summary/1",
+  "ruleset": {
+    "id": "d-chain",
+    "hash": "f7306b685c6d",
+    "title": "When you Flee, discard your hand; thresholds cut by floor (x0.9, x0.9, x0.8, x0.5, Roof x1/3)",
+    "base": {
+      "rules": "R46",
+      "cards": "C71"
+    },
+    "cardListId": "a86d668cfe88",
+    "rules": {
+      "badStuffPoolEmpty": "exhaust1",
+      "fleeHand": "discarded"
+    },
+    "overrides": 6
+  },
+  "player": {
+    "name": "novice",
+    "level": "careful",
+    "policy": "novice:careful"
+  },
+  "commit": "10a6739ff325ac47519de115464f4c046ad0ae26",
+  "seeds": "blind",
+  "runs": 400,
+  "winRate": {
+    "k": 357,
+    "n": 400,
+    "p": 0.8925,
+    "lo": 0.8583265694191717,
+    "hi": 0.9192062795284055
+  },
+  "outcomes": {
+    "Defeat": 43,
+    "Victory": 357
+  },
+  "stopped": {
+    "GameOver": 400
+  },
+  "aborted": 0,
+  "unfinished": 0,
+  "floorReached": {
+    "3": 5,
+    "6": 395
+  },
+  "fleeByFloor": [
+    {
+      "floor": 1,
+      "turns": 2062,
+      "flees": 3,
+      "share": 0.001454898157129001
+    },
+    {
+      "floor": 2,
+      "turns": 2142,
+      "flees": 308,
+      "share": 0.1437908496732026
+    },
+    {
+      "floor": 3,
+      "turns": 2976,
+      "flees": 224,
+      "share": 0.07526881720430108
+    },
+    {
+      "floor": 4,
+      "turns": 2896,
+      "flees": 220,
+      "share": 0.07596685082872928
+    },
+    {
+      "floor": 5,
+      "turns": 2797,
+      "flees": 321,
+      "share": 0.11476582052198785
+    },
+    {
+      "floor": 6,
+      "turns": 550,
+      "flees": 193,
+      "share": 0.3509090909090909
+    }
+  ],
+  "fleeShare": {
+    "k": 1269,
+    "n": 13423,
+    "p": 0.09453922372047978,
+    "lo": 0.08970504395987398,
+    "hi": 0.09960541052164855
+  },
+  "fleeAfterFlee": {
+    "k": 265,
+    "n": 1227,
+    "p": 0.21597392013039934,
+    "lo": 0.1938546595057319,
+    "hi": 0.2398660727583434
+  },
+  "fleeAfterClear": {
+    "k": 1004,
+    "n": 11796,
+    "p": 0.0851135978297728,
+    "lo": 0.08021192779155904,
+    "hi": 0.09028540184135643
+  },
+  "fleeChainRatio": 2.5374784480659267,
+  "bothActed": {
+    "k": 10031,
+    "n": 13423,
+    "p": 0.7472994114579453,
+    "lo": 0.7398779071237266,
+    "hi": 0.7545794096146449
+  },
+  "turnsPerRun": {
+    "n": 400,
+    "mean": 33.56,
+    "min": 10,
+    "q25": 31,
+    "median": 33,
+    "q75": 36,
+    "max": 46
+  },
+  "commandsPerRun": {
+    "n": 400,
+    "mean": 377.9125,
+    "min": 104,
+    "q25": 351.75,
+    "median": 374,
+    "q75": 404,
+    "max": 522
+  },
+  "heldTurns": 0,
+  "sittingOutTurns": 0,
+  "bothActedStanding": {
+    "k": 10031,
+    "n": 13423,
+    "p": 0.7472994114579453,
+    "lo": 0.7398779071237266,
+    "hi": 0.7545794096146449
+  },
+  "finishedOnly": {
+    "runs": 400,
+    "fleeShare": {
+      "k": 1269,
+      "n": 13423,
+      "p": 0.09453922372047978,
+      "lo": 0.08970504395987398,
+      "hi": 0.09960541052164855
+    },
+    "fleeAfterFlee": {
+      "k": 265,
+      "n": 1227,
+      "p": 0.21597392013039934,
+      "lo": 0.1938546595057319,
+      "hi": 0.2398660727583434
+    },
+    "fleeAfterClear": {
+      "k": 1004,
+      "n": 11796,
+      "p": 0.0851135978297728,
+      "lo": 0.08021192779155904,
+      "hi": 0.09028540184135643
+    },
+    "fleeChainRatio": 2.5374784480659267,
+    "bothActed": {
+      "k": 10031,
+      "n": 13423,
+      "p": 0.7472994114579453,
+      "lo": 0.7398779071237266,
+      "hi": 0.7545794096146449
+    },
+    "turnsPerRun": {
+      "n": 400,
+      "mean": 33.56,
+      "min": 10,
+      "q25": 31,
+      "median": 33,
+      "q75": 36,
+      "max": 46
+    }
+  },
+  "feel": {
+    "runs": 400,
+    "outcomes": {
+      "Victory": 357,
+      "Defeat": 43
+    },
+    "winRate": 0.8925,
+    "turns": 13424,
+    "lines": [
+      {
+        "id": "overYourHead",
+        "title": "In over your head",
+        "quote": "The intended feeling is *in over your head, reacting to what's in front of you, with little time for deep strategy.*",
+        "source": "design/old/initial-design-archive/map.md, Notes, Domain",
+        "score": 0.9891078538495286,
+        "scoreFormula": "mean of the parts that could be measured: min(1, stretchedWindow / 0.6); fleeShare inside 10%..35% scores 1, falling to 0 at 25 points outside; optionsPerDecision up to 7 scores 1, falling to 0 at 14",
+        "measures": [
+          {
+            "key": "stretchedWindow",
+            "label": "scramble in the tightest 5 turns",
+            "value": 0.5935,
+            "n": 400,
+            "formula": "mean over runs of: the highest share of stretched turns in any 5 room-ending turns in a row. A stretched turn is a close turn (see closeShare) on which the team spent at least two-thirds of the cards it could have spent. Needs no search",
+            "band": {
+              "min": 0.6,
+              "source": "proposed",
+              "question": "I"
+            },
+            "inBand": false,
+            "unit": "share"
+          },
+          {
+            "key": "stretchedShare",
+            "label": "stretched turns",
+            "value": 0.22476346569321315,
+            "n": 13423,
+            "formula": "room-ending turns with a known margin that were close and on which the team spent at least two-thirds of the cards it could have spent",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "stretchedLateFloors",
+            "label": "stretched turns, last 2 floors",
+            "value": 0.12642590212075533,
+            "n": 400,
+            "formula": "mean over runs of: the share of stretched turns on the last 2 floors the run played",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "stretchedFloorWeighted",
+            "label": "stretched turns, weighted by floor",
+            "value": 0.212572363905138,
+            "n": 400,
+            "formula": "mean over runs of: the share of stretched turns, each turn weighted by its floor number",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "stretchedPeakEnd",
+            "label": "stretched turns, peak and end",
+            "value": 0.3635000000000005,
+            "n": 400,
+            "formula": "mean over runs of: the mean of the best 5-turn window and the run's last 5 room-ending turns",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "scrambleWindow",
+            "label": "scramble turns in the tightest 5 (searched)",
+            "value": null,
+            "n": 0,
+            "formula": "mean over runs of: the highest share of searched scramble turns (see scrambleShare) in any 5 room-ending turns in a row",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "scrambleLateFloors",
+            "label": "scramble turns, last 2 floors (searched)",
+            "value": null,
+            "n": 0,
+            "formula": "mean over runs of: the share of searched scramble turns on the last 2 floors the run played",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "scrambleFloorWeighted",
+            "label": "scramble turns, weighted by floor (searched)",
+            "value": null,
+            "n": 0,
+            "formula": "mean over runs of: the share of searched scramble turns, each turn weighted by its floor number",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "scramblePeakEnd",
+            "label": "scramble turns, peak and end (searched)",
+            "value": null,
+            "n": 0,
+            "formula": "mean over runs of: the mean of the best 5-turn window and the run's last 5 room-ending turns, on searched scramble turns",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "scoreV1",
+            "label": "this line's first score",
+            "value": 0.9927189649606397,
+            "n": 3,
+            "formula": "the line's score as first built: min(1, scrambleShare / (1/3)), or closeShare in its place when no turn was searched, averaged with the same two other parts",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "scrambleShare",
+            "label": "scramble turns (searched)",
+            "value": null,
+            "n": 0,
+            "formula": "searched turns whose best line of play Clears with at most 1 to spare, or misses by at most 2, and which the players Cleared or played a card at; needs the recorder's slack search",
+            "band": {
+              "min": 0.3333333333333333,
+              "source": "proposed",
+              "question": "C"
+            },
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "missedClearShare",
+            "label": "Flees with a clearing line on offer (searched)",
+            "value": null,
+            "n": 0,
+            "formula": "searched turns that were Fled although the search found a line of play that Clears: a line nobody at the table saw, which is what \"deep strategy\" costs",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "tightShare",
+            "label": "tight Clears on offer (searched)",
+            "value": null,
+            "n": 0,
+            "formula": "searched turns whose best line Clears with at most 1 to spare",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "comfortableShare",
+            "label": "comfortable turns (searched)",
+            "value": null,
+            "n": 0,
+            "formula": "searched turns with a line that Clears with 2 or more to spare",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "closeShare",
+            "label": "close turns",
+            "value": 0.6218431051180809,
+            "n": 13423,
+            "formula": "room-ending turns with a known margin that were Cleared with at most 1 to spare, or Fled within 2 after playing a card. A proxy read off the pool that was played: a player who stops at the threshold makes an easy turn look close, and one who Flees without playing makes a near miss look hopeless",
+            "band": {
+              "min": 0.3333333333333333,
+              "source": "proposed",
+              "question": "C"
+            },
+            "inBand": true,
+            "unit": "share"
+          },
+          {
+            "key": "effort",
+            "label": "share of spendable cards spent",
+            "value": 0.5595253420583611,
+            "n": 13423,
+            "formula": "mean over room-ending turns of cards played or paid, over those plus the cards left in hand that are not Bad Stuff",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "exactFitShare",
+            "label": "exact-fit Clears",
+            "value": 0.4398551917064341,
+            "n": 12154,
+            "formula": "Clears whose pool met the hardest threshold it met with nothing to spare, over Clears with a known margin",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "nearMissShare",
+            "label": "near-miss Flees",
+            "value": 0.16627265563435775,
+            "n": 1269,
+            "formula": "Flees within 2 of a clearing threshold after playing a card, over all Flees",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "fleeShare",
+            "label": "turns that Flee",
+            "value": 0.09453922372047978,
+            "n": 13423,
+            "formula": "room-ending turns the team did not win (Fled, or Held where a room cannot be Fled) over all room-ending turns",
+            "band": {
+              "min": 0.1,
+              "max": 0.35,
+              "source": "proposed",
+              "question": "D"
+            },
+            "inBand": false,
+            "unit": "share"
+          },
+          {
+            "key": "optionsPerDecision",
+            "label": "options per decision",
+            "value": 6.534691217451233,
+            "n": 133492,
+            "formula": "distinct legal choices (payments and orderings folded together) per step that offered more than one",
+            "band": {
+              "max": 7,
+              "source": "proposed",
+              "question": "E"
+            },
+            "inBand": true,
+            "unit": "number"
+          },
+          {
+            "key": "decisionsPerTurn",
+            "label": "decisions per turn",
+            "value": 9.944278903456496,
+            "n": 13424,
+            "formula": "steps with more than one distinct choice, per turn",
+            "band": null,
+            "inBand": null,
+            "unit": "number"
+          },
+          {
+            "key": "forcedShare",
+            "label": "forced steps",
+            "value": 0.11691198359408593,
+            "n": 151165,
+            "formula": "steps with exactly one legal command, over steps counted",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          }
+        ]
+      },
+      {
+        "id": "bothAct",
+        "title": "Both players act",
+        "quote": "To succeed, **Red and Gray must work together**. Each have their own strengths, and only through communication and teamwork will you be able to avoid doom.",
+        "source": "rulebook.md (R46), Intro",
+        "score": 0.7474484094464725,
+        "scoreFormula": "bothActShare itself",
+        "measures": [
+          {
+            "key": "bothActShare",
+            "label": "turns both act",
+            "value": 0.7474484094464725,
+            "n": 13423,
+            "formula": "room-ending turns on which every character played at least one card (or issued a Play-phase command of their own), over room-ending turns; a Down character counts as not acting",
+            "band": {
+              "min": 0.5,
+              "source": "proposed",
+              "question": "A"
+            },
+            "inBand": true,
+            "unit": "share"
+          },
+          {
+            "key": "idleShare.Red",
+            "label": "Red idle",
+            "value": 0.18296952991134618,
+            "n": 13423,
+            "formula": "room-ending turns on which Red played nothing",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "idleShare.Gray",
+            "label": "Gray idle",
+            "value": 0.13298070476048574,
+            "n": 13423,
+            "formula": "room-ending turns on which Gray played nothing",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "idleTwoRunning.Red",
+            "label": "Red idle 2+ running",
+            "value": 0.06697459584295612,
+            "n": 13423,
+            "formula": "room-ending turns inside a run of two or more turns on which Red played nothing",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "idleTwoRunning.Gray",
+            "label": "Gray idle 2+ running",
+            "value": 0.05125530805334128,
+            "n": 13423,
+            "formula": "room-ending turns inside a run of two or more turns on which Gray played nothing",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "noPlayShare",
+            "label": "nobody acts",
+            "value": 0.0633986441183044,
+            "n": 13423,
+            "formula": "room-ending turns on which no character played a card",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "satOutShare",
+            "label": "a character sat out",
+            "value": 0,
+            "n": 13423,
+            "formula": "room-ending turns that began with a character Down",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          }
+        ]
+      },
+      {
+        "id": "fleeChain",
+        "title": "A Flee is a scramble, not a chain",
+        "quote": "A Flee is a scramble, not the start of a chain of Flees.",
+        "source": "the rules-lab brief; playtests 13 and 14, What the run showed",
+        "score": 0.7840260798696006,
+        "scoreFormula": "P(Clear | previous turn Fled) = 1 - P(Flee | previous turn Fled): how often the turn after a Flee recovers; 1 when no Flee had a next turn",
+        "measures": [
+          {
+            "key": "pFleeAfterFlee",
+            "label": "P(Flee | prev Flee)",
+            "value": 0.21597392013039934,
+            "n": 1227,
+            "formula": "of room-ending turns that follow a Fled turn in the same run, the share that Fled; a Held turn counts as Fled on both sides",
+            "band": {
+              "max": 0.5,
+              "source": "proposed",
+              "question": "B"
+            },
+            "inBand": true,
+            "unit": "share"
+          },
+          {
+            "key": "pFleeAfterClear",
+            "label": "P(Flee | prev Clear)",
+            "value": 0.0851135978297728,
+            "n": 11796,
+            "formula": "of room-ending turns that follow a Cleared turn in the same run, the share that Fled",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "fleeLift",
+            "label": "lift",
+            "value": 0.13086032230062655,
+            "n": 1227,
+            "formula": "P(Flee | prev Flee) - P(Flee | prev Clear); 0 when no Flee had a next turn",
+            "band": {
+              "max": 0.15,
+              "source": "proposed",
+              "question": "B"
+            },
+            "inBand": true,
+            "unit": "points"
+          },
+          {
+            "key": "pFleeAfterFleeEnded",
+            "label": "P(Flee | prev Flee), runs that ended",
+            "value": 0.21597392013039934,
+            "n": 1227,
+            "formula": "as P(Flee | prev Flee), over runs the rules ended (a run cut off by the command budget is one long chain and swamps the pooled rate)",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "pFleeAfterFleeSameFloor",
+            "label": "P(Flee | prev Flee), same floor",
+            "value": 0.21597392013039934,
+            "n": 1227,
+            "formula": "as P(Flee | prev Flee), leaving out a turn that follows an Ascend",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "heldShare",
+            "label": "turns Held",
+            "value": 0,
+            "n": 13423,
+            "formula": "room-ending turns on which the room could not be Fled and was not beaten (FLEE_FORBIDDEN), so it is faced again; counted as Flees in every measure of this line",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "pMissAfterHeld",
+            "label": "P(Flee or Held | prev Held)",
+            "value": null,
+            "n": 0,
+            "formula": "of room-ending turns that follow a Held turn, the share the team did not win: how often a second stab at the same room fails",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "pFleeAfterFleeNoHeld",
+            "label": "P(Flee | prev Flee), Held turns left out",
+            "value": 0.21597392013039934,
+            "n": 1227,
+            "formula": "as P(Flee | prev Flee), dropping every pair of turns with a Held turn in it",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "longestHeldStreak",
+            "label": "longest Held streak",
+            "value": 0,
+            "n": 0,
+            "formula": "the most turns in a row any run spent failing at a room it could not Flee",
+            "band": null,
+            "inBand": null,
+            "unit": "number"
+          },
+          {
+            "key": "chainedFleeShare",
+            "label": "Flees inside a chain",
+            "value": 0.3561859732072498,
+            "n": 1269,
+            "formula": "Flees that sit in a run of two or more Flees in a row, over all Flees",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "meanFleeStreak",
+            "label": "mean Flee streak",
+            "value": 1.2639442231075697,
+            "n": 1004,
+            "formula": "mean length of an unbroken run of Fled turns",
+            "band": null,
+            "inBand": null,
+            "unit": "number"
+          },
+          {
+            "key": "longestFleeStreak",
+            "label": "longest Flee streak",
+            "value": 6,
+            "n": 1004,
+            "formula": "the longest unbroken run of Fled turns in any run",
+            "band": null,
+            "inBand": null,
+            "unit": "number"
+          }
+        ]
+      },
+      {
+        "id": "shape",
+        "title": "The shape of the run",
+        "quote": "the shape of the run is the main target: how many rooms get cleared vs. fled on each floor, and how many live cards you have. The bot's win rate is a sanity check.",
+        "source": "issue #98, Rulings, round 1 (justinclayton), tagged [you]",
+        "score": 0.8036959242300721,
+        "scoreFormula": "mean over runs of: the run's floor scores, each floor weighted by the turns spent on it, times its pressure. Floor score: half (that floor's Flee share inside 10%..35% scores 1, falling to 0 at 25 points outside) plus half (min(1, lowest live count on the floor / 6)). Pressure: 1 for a run with a Flee or a turn with a character at 5 live cards or fewer, 0 for a run with neither",
+        "measures": [
+          {
+            "key": "pressure",
+            "label": "pressure",
+            "value": 0.965,
+            "n": 400,
+            "formula": "runs with a Flee, or a turn with a character at 5 live cards or fewer, over runs; a run with neither was under no pressure at all and scores 0 on shape",
+            "band": {
+              "source": "proposed",
+              "question": "D"
+            },
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "shapeR1",
+            "label": "shape, first revision",
+            "value": 0.6410466595596074,
+            "n": 400,
+            "formula": "mean over runs of: floors counted once each, times a graded pressure (the larger of min(1, Flee share / 10%) and min(1, share of turns near zero / 5%)); kept for comparison",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "shapeFloorsScore",
+            "label": "floor score before pressure (the first shape score)",
+            "value": 0.8099116048172488,
+            "n": 2385,
+            "formula": "the shape score as first built: the mean over every floor of every run of the floor score, with nothing taken off for a run under no pressure",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "floorsPlayed",
+            "label": "floors played per run",
+            "value": 5.9625,
+            "n": 400,
+            "formula": "mean number of floors a run played at least one turn on (the per-floor table is `shape` in the report)",
+            "band": null,
+            "inBand": null,
+            "unit": "number"
+          },
+          {
+            "key": "floorsInBand",
+            "label": "floors inside the proposed band",
+            "value": 0.20335429769392033,
+            "n": 2385,
+            "formula": "floors (of every run) with a Flee share inside 10%..35% and nobody at 5 live cards or fewer",
+            "band": {
+              "source": "proposed",
+              "question": "D"
+            },
+            "inBand": null,
+            "unit": "share"
+          }
+        ]
+      },
+      {
+        "id": "pace",
+        "title": "Pace (for play time)",
+        "quote": null,
+        "source": null,
+        "score": null,
+        "scoreFormula": null,
+        "measures": [
+          {
+            "key": "turnsPerRun",
+            "label": "turns per run",
+            "value": 33.56,
+            "n": 400,
+            "formula": "mean turns in a run, however it ended",
+            "band": {
+              "source": "proposed",
+              "question": "F"
+            },
+            "inBand": null,
+            "unit": "number"
+          },
+          {
+            "key": "medianTurnsPerRun",
+            "label": "median turns per run",
+            "value": 33,
+            "n": 400,
+            "formula": "the middle run's turn count",
+            "band": null,
+            "inBand": null,
+            "unit": "number"
+          },
+          {
+            "key": "turnsPerFloor",
+            "label": "turns per finished floor",
+            "value": 5.681895815542272,
+            "n": 2342,
+            "formula": "mean turns on a floor that was Ascended from",
+            "band": null,
+            "inBand": null,
+            "unit": "number"
+          },
+          {
+            "key": "commandsPerTurn",
+            "label": "commands per turn",
+            "value": 11.260801549463647,
+            "n": 400,
+            "formula": "accepted commands over turns",
+            "band": null,
+            "inBand": null,
+            "unit": "number"
+          },
+          {
+            "key": "stairwellTurnShare",
+            "label": "turns the team chose the Stairwell",
+            "value": 0,
+            "n": 13424,
+            "formula": "turns with a GO_TO_STAIRWELL command; 0 where the Stairwell is shuffled into the Floor deck",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "budgetStopShare",
+            "label": "runs stopped by the command budget",
+            "value": 0,
+            "n": 400,
+            "formula": "runs the sim stopped because the policy never finished (a stall the rules allow)",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          }
+        ]
+      },
+      {
+        "id": "stalls",
+        "title": "Stalls and degenerate turns",
+        "quote": null,
+        "source": null,
+        "score": 0.9038217984057215,
+        "scoreFormula": "1 - degenerateShare",
+        "measures": [
+          {
+            "key": "degenerateShare",
+            "label": "degenerate turns",
+            "value": 0.09617820159427848,
+            "n": 13423,
+            "formula": "room-ending turns on which nobody played a card, or that were a hopeless Flee, or a free Flee",
+            "band": {
+              "max": 0.05,
+              "source": "proposed",
+              "question": "G"
+            },
+            "inBand": false,
+            "unit": "share"
+          },
+          {
+            "key": "hopelessFleeShare",
+            "label": "hopeless Flees",
+            "value": 0.07881993593086493,
+            "n": 13423,
+            "formula": "Flees no line of play came within 2 of Clearing, over room-ending turns; on a turn that was not searched, a proxy: no card played, or the pool missed by more than 2",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "noClearFoundShare",
+            "label": "turns with no clearing line found",
+            "value": null,
+            "n": 0,
+            "formula": "searched turns on which the search of the Play phase found no line that Clears; needs the recorder's slack search",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "unclearableShare",
+            "label": "turns proven unclearable",
+            "value": null,
+            "n": 0,
+            "formula": "searched turns on which the search saw every line of play and none Clears",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "searchCutShare",
+            "label": "searches cut short",
+            "value": null,
+            "n": 0,
+            "formula": "searched turns whose search hit its call limit before finding a comfortable line, so its answer is a lower bound",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "freeFleeShare",
+            "label": "free Flees",
+            "value": 0,
+            "n": 1269,
+            "formula": "Flees after which nothing was Exhausted or Scrapped and no Bad Stuff was taken, over Flees",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "emptyPoolFleeShare",
+            "label": "Flees the empty Bad Stuff pool let off",
+            "value": 0.016548463356973995,
+            "n": 1269,
+            "formula": "Flees that asked for Bad Stuff when the pool had none, over Flees",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "stallTurns",
+            "label": "turns inside a free-Flee stall",
+            "value": 0,
+            "n": 13423,
+            "formula": "turns inside a run of 3 or more free Flees in a row (a count)",
+            "band": {
+              "max": 0,
+              "source": "proposed",
+              "question": "G"
+            },
+            "inBand": true,
+            "unit": "number"
+          },
+          {
+            "key": "longestFreeFleeStreak",
+            "label": "longest free-Flee streak",
+            "value": 0,
+            "n": 0,
+            "formula": "the longest unbroken run of free Flees in any run",
+            "band": null,
+            "inBand": null,
+            "unit": "number"
+          }
+        ]
+      },
+      {
+        "id": "stamina",
+        "title": "Stamina",
+        "quote": null,
+        "source": null,
+        "score": null,
+        "scoreFormula": null,
+        "measures": [
+          {
+            "key": "lowLiveShare",
+            "label": "turns near zero",
+            "value": 0.044547079856972586,
+            "n": 13424,
+            "formula": "turns during which some character was at 5 live cards (deck + hand + discard) or fewer",
+            "band": {
+              "source": "proposed",
+              "question": "H"
+            },
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "meanLowestLive",
+            "label": "lowest live count in a run",
+            "value": 4.7625,
+            "n": 400,
+            "formula": "mean over runs of the fewest live cards any character held at any point",
+            "band": null,
+            "inBand": null,
+            "unit": "number"
+          },
+          {
+            "key": "downShare",
+            "label": "runs with a character Down",
+            "value": 0.1075,
+            "n": 400,
+            "formula": "runs in which a WENT_DOWN event happened",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "downsPerRun",
+            "label": "Downs in a run",
+            "value": 0.1075,
+            "n": 400,
+            "formula": "mean WENT_DOWN events per run; above 1 only under a rule that lets a run go on after a Down",
+            "band": null,
+            "inBand": null,
+            "unit": "number"
+          },
+          {
+            "key": "outShare",
+            "label": "runs that went on after a Down",
+            "value": 0,
+            "n": 400,
+            "formula": "runs with a Down that put the character out and did not end the run (WENT_DOWN with `out`)",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "outTurnShare",
+            "label": "turns with a character out",
+            "value": 0,
+            "n": 13424,
+            "formula": "turns that began with a character Down; that character cannot act, so the turn also counts against both-act",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "lastStandTurnShare",
+            "label": "turns with a character in last stand",
+            "value": 0,
+            "n": 13424,
+            "formula": "turns during which some character was in last stand (LAST_STAND_BEGAN to LAST_STAND_ENDED)",
+            "band": null,
+            "inBand": null,
+            "unit": "share"
+          },
+          {
+            "key": "lastStandSurvivals",
+            "label": "last stands survived in a run",
+            "value": 0,
+            "n": 400,
+            "formula": "mean LAST_STAND_SURVIVED events per run",
+            "band": null,
+            "inBand": null,
+            "unit": "number"
+          }
+        ]
+      }
+    ],
+    "shape": [
+      {
+        "floor": 1,
+        "runs": 400,
+        "ascended": 400,
+        "meanTurns": 5.155,
+        "meanCleared": 5.1475,
+        "meanFled": 0.0075,
+        "fleeShare": 0.001454898157129001,
+        "liveMin": {
+          "Red": 7.695,
+          "Gray": 9.7925
+        },
+        "liveEnd": {
+          "Red": 11.6575,
+          "Gray": 12.0075
+        }
+      },
+      {
+        "floor": 2,
+        "runs": 400,
+        "ascended": 400,
+        "meanTurns": 5.355,
+        "meanCleared": 4.585,
+        "meanFled": 0.77,
+        "fleeShare": 0.1437908496732026,
+        "liveMin": {
+          "Red": 6.6875,
+          "Gray": 9.72
+        },
+        "liveEnd": {
+          "Red": 11.53,
+          "Gray": 13.98
+        }
+      },
+      {
+        "floor": 3,
+        "runs": 400,
+        "ascended": 395,
+        "meanTurns": 7.4425,
+        "meanCleared": 6.88,
+        "meanFled": 0.56,
+        "fleeShare": 0.07526881720430108,
+        "liveMin": {
+          "Red": 6.8225,
+          "Gray": 11.5525
+        },
+        "liveEnd": {
+          "Red": 17.8725,
+          "Gray": 22.215
+        }
+      },
+      {
+        "floor": 4,
+        "runs": 395,
+        "ascended": 395,
+        "meanTurns": 7.331645569620253,
+        "meanCleared": 6.774683544303797,
+        "meanFled": 0.5569620253164557,
+        "fleeShare": 0.07596685082872928,
+        "liveMin": {
+          "Red": 13.853164556962025,
+          "Gray": 20.121518987341773
+        },
+        "liveEnd": {
+          "Red": 24.08607594936709,
+          "Gray": 30.534177215189874
+        }
+      },
+      {
+        "floor": 5,
+        "runs": 395,
+        "ascended": 395,
+        "meanTurns": 7.0810126582278485,
+        "meanCleared": 6.2683544303797465,
+        "meanFled": 0.8126582278481013,
+        "fleeShare": 0.11476582052198785,
+        "liveMin": {
+          "Red": 19.01518987341772,
+          "Gray": 26.159493670886075
+        },
+        "liveEnd": {
+          "Red": 29.89113924050633,
+          "Gray": 34.35443037974684
+        }
+      },
+      {
+        "floor": 6,
+        "runs": 395,
+        "ascended": 357,
+        "meanTurns": 1.3924050632911393,
+        "meanCleared": 0.9037974683544304,
+        "meanFled": 0.48860759493670886,
+        "fleeShare": 0.3509090909090909,
+        "liveMin": {
+          "Red": 20.70126582278481,
+          "Gray": 25.491139240506328
+        },
+        "liveEnd": {
+          "Red": 22.481012658227847,
+          "Gray": 27.577215189873417
+        }
+      }
+    ],
+    "staminaByTurn": [
+      11.9575,
+      11.8925,
+      11.7775,
+      11.6525,
+      11.5025,
+      11.0375,
+      10.605,
+      10.3275,
+      10.2725,
+      10.5475,
+      10.977443609022556,
+      11.491228070175438,
+      12.085213032581454,
+      12.726817042606516,
+      13.293233082706767,
+      14.223057644110275,
+      15.090225563909774,
+      16.032663316582916,
+      17.042821158690177,
+      17.974811083123427,
+      18.710327455919394,
+      19.365239294710328,
+      20.1010101010101,
+      20.87594936708861,
+      21.761421319796955,
+      22.40203562340967,
+      23.06393861892583,
+      23.461340206185568,
+      23.724409448818896,
+      24.457063711911356,
+      25.110119047619047,
+      25.42281879194631,
+      25.37890625,
+      24.949238578680202,
+      24.83916083916084,
+      24.12727272727273,
+      23.64788732394366,
+      20.22,
+      20.02777777777778,
+      19.391304347826086,
+      16.928571428571427,
+      18,
+      24.666666666666668,
+      38,
+      22,
+      22
+    ],
+    "unknownEvents": {}
+  },
+  "feelMeter": "feel",
+  "timing": {
+    "msTotal": 35038,
+    "msPerRun": 88,
+    "jobs": 3
+  }
+}

@@ -10,6 +10,7 @@ import {
   room,
 } from "@domain/__fixtures__/rig";
 import { enterInShownOrder } from "@domain/queries";
+import { DEFAULT_RULES } from "@domain/rules";
 import {
   canUndo,
   createSession,
@@ -265,5 +266,29 @@ describe("subscribing outside React", () => {
     stop();
     // One notification for the first flip; the rejection changed no events.
     expect(seen).toHaveLength(1);
+  });
+});
+
+describe("a run under other rules", () => {
+  it("saves the options it changed and loads back as the same game", () => {
+    const session = createSession(10020, CARD_CONTENT, { rules: { handSize: 6, roomsRevealed: 2 } });
+    session.getState().dispatch({ type: "FLIP_ROOM" });
+    const saved = saveOf(session.getState());
+    expect(saved?.ruleOptions).toEqual({ handSize: 6, roomsRevealed: 2 });
+
+    const loaded = loadSession(JSON.parse(JSON.stringify(saved)) as SavedRun, CARD_CONTENT);
+    expect(loaded.getState().state).toEqual(session.getState().state);
+    expect(loaded.getState().state.rules.handSize).toBe(6);
+  });
+
+  it("records no options for a run played by the rulebook", () => {
+    const session = createSession(10020, CARD_CONTENT);
+    const saved = saveOf(session.getState());
+    expect(saved && "ruleOptions" in saved).toBe(false);
+  });
+
+  it("loads a run saved before the options existed as the rulebook's game", () => {
+    const loaded = loadSession({ seed: 10020, simplified: true, commands: [{ type: "FLIP_ROOM" }] }, CARD_CONTENT);
+    expect(loaded.getState().state.rules).toEqual(DEFAULT_RULES);
   });
 });

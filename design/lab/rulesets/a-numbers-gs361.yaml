@@ -1,0 +1,142 @@
+# a-numbers with issue #361's draft Good Stuff pool laid over it: the same
+# thresholds and the same Bad Stuff fix, then every row of gs361.yaml, in that
+# file's order and with that file's reading of the issue (its questions A to E
+# stand). Measured against a-numbers to see what the draft pool does once the
+# game can be won; the numbers are in a-numbers.evidence.md.
+
+id: a-numbers-gs361
+title: "a-numbers, with issue #361's draft Good Stuff pool"
+status: proposed
+base: { rules: R46, cards: C71 }
+provenance: >-
+  The threshold entries and the rule option are machine proposals from the
+  rule-set search (direction A). The Good Stuff entries are rows of the "Draft
+  pool to rule on" table in issue #361, copied from gs361.yaml. Nobody has
+  ruled on any of it.
+
+rules:
+  badStuffPoolEmpty: exhaust1
+
+cards:
+  - op: scale_thresholds
+    tier: 2
+    factor: 0.8
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: >-
+      Floor 2 asks Scramble 8 to 12 of a Gray starter deck that makes 6 to 7;
+      58% of Floor 2 turns are Flees today, 20% at x0.8. At x0.9 it is 39%.
+
+  - op: scale_thresholds
+    tier: 3
+    factor: 0.7
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: >-
+      Hands make about 21 across both stats; Floor 3 asks 14 to 15 of one stat
+      or 10 and 10. Flee share 52% today, 7% at x0.7 (14% at x0.8).
+
+  - op: scale_thresholds
+    tier: 4
+    factor: 0.7
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: >-
+      Flee share 60% today, 13% at x0.7. At x0.8 the novice wins as often but
+      the second player loses 12 of 40 runs on this floor.
+
+  - op: scale_thresholds
+    tier: 5
+    factor: 0.4
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: >-
+      Floor 5 asks up to 41 across both stats, under Heavy, Draining, Toxic,
+      Dim and Lockstep; 88% Flees today. Flee share 61% at x0.6, 30% at x0.5,
+      13% at x0.45, 6% at x0.4. The second player still loses 21 runs of 200
+      on this floor at x0.4, and lost 6 of 20 at x0.45.
+
+  - op: scale_thresholds
+    tier: roof
+    factor: 0.35
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: >-
+      Oomph 30 and Scramble 30 becomes 11 and 11. The Roof alone sets the win
+      rate: novice wins 12% at 15 and 15, 41% at 13, 56% at 12, 73% at 11, 85%
+      at 10, 94% at 9.
+
+  - op: remove
+    card: Pocket Dynamo
+    set: proposed
+    source: "#361"
+    why: "Row: Fine x3 -> Cut (Justin's note: too weak)."
+
+  - op: set
+    card: Crowbar
+    rarity: Cool
+    count: 2
+    set: proposed
+    source: "#361"
+    why: "Row: Fine x5 -> Cool x2, text unchanged."
+
+  - op: set
+    card: Scrap Magnet
+    rarity: Cool
+    count: 2
+    set: proposed
+    source: "#361"
+    why: "Row: Fine x3 -> Cool x2, text unchanged."
+
+  - op: set
+    card: Stim Pack
+    count: 2
+    set: proposed
+    source: "#361"
+    why: "Row: Cool x3 -> x2."
+
+  - op: set
+    card: Riot Shield
+    count: 2
+    set: proposed
+    source: "#361"
+    why: "Row: Cool x3 -> x2."
+
+  - op: set
+    card: Overcharged Battery
+    count: 2
+    set: proposed
+    source: "#361"
+    why: "Row: Cool x3 -> x2."
+
+  - op: set
+    card: A Pair Of Stitch-Em-Ups
+    count: 2
+    set: proposed
+    source: "#361"
+    why: "Row: Cool x3 -> x2."
+
+  - op: set
+    card: High-Frequency Scanner
+    count: 2
+    set: proposed
+    source: "#361"
+    why: "Row: Cool x3 -> x2."
+
+  - op: set
+    card: Cutting Torch
+    rarity: Woah
+    count: 1
+    cost: 1
+    oomph: 8
+    set: proposed
+    source: "#361"
+    why: >-
+      Row: Cool x3, c2, Oomph 5 -> Woah x1, cost 1, Oomph 8. C71 already prints
+      Oomph 8 at cost 2, so against today's card only the cost, the rarity and
+      the count change. Whether the row still stands is question D.

@@ -3,7 +3,7 @@ import { FULL_CONTENT as content } from "@domain/__fixtures__/rig";
 import { costOf, enterInShownOrder, payOptions, playableCards } from "@domain/queries";
 import type { RunFile } from "./exportRun";
 import { keptRun, pickUpRun } from "./keptRun";
-import { openRunFile } from "./replay";
+import { openRunFile, type ReplayRuleset } from "./replay";
 import { canUndo, createSession, createSessionFrom, type Session } from "./session";
 
 const SEED = 9;
@@ -124,6 +124,41 @@ describe("a kept run the game has moved on from", () => {
     const text = keep(midTurn());
     const run = { seed: SEED, simplified: true, commands: [{ type: "END_PLAY" }] };
     expect(whyNot(altered(text, { run }))).toMatch(/has changed/);
+  });
+});
+
+describe("a run kept under a rule set", () => {
+  const proposal: ReplayRuleset = {
+    id: "proposal",
+    hash: "abc123",
+    cardListId: "the proposal's cards",
+    base: { rules: "R1" },
+    rules: {},
+    content,
+  };
+  const byId = (id: string) => (id === proposal.id ? proposal : undefined);
+  const kept = () => {
+    const text = keptRun(midTurn().getState(), WHEN, undefined, proposal);
+    if (text === null) throw new Error("nothing was kept");
+    return text;
+  };
+
+  it("records the rule set, and is picked up under it", () => {
+    const text = kept();
+    expect((JSON.parse(text) as RunFile).ruleset).toEqual({ id: "proposal", hash: "abc123", options: {} });
+    const picked = pickUpRun(text, content, byId);
+    expect(picked.ok && picked.rulesetId).toBe("proposal");
+  });
+
+  it("names no rule set when the run was under none", () => {
+    const picked = pickUpRun(keep(midTurn()), content, byId);
+    expect(picked.ok && picked.rulesetId).toBeNull();
+  });
+
+  it("is refused where the rule set is not to be had, or has become something else", () => {
+    expect(whyNot(kept())).toMatch(/has changed/);
+    const moved = pickUpRun(kept(), content, () => ({ ...proposal, hash: "def456" }));
+    expect(moved.ok).toBe(false);
   });
 });
 

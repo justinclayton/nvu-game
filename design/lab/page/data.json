@@ -1,0 +1,1351 @@
+{
+ "updated": "29 December 2026, 01:09 UTC",
+ "headline": "Blind agents win 1 of 2 runs on today's rules and 4 of 4 on changed rules. The bots are far too weak; the Flee chain is real.",
+ "lede": "This page started from one fact: on today's rules every bot wins 0 runs. Six blind agent playtests now say something different. On today's rules, unchanged, one agent won in 29 turns and one lost on the Roof after 12 Flees, 9 of them in a row. On four changed rule sets, four agents won, one with every number as printed and only the rule \"when you Flee, discard your hand\" added. The agents keep Good Stuff in hand and decline Level Up offers from floor 3; no bot plays that way, so the bot win rates on this page are too low and rule sets A to F cut far more than such players need. What the agents and the bots agree on: floors 1 to 4 are not where runs are lost; the game is decided at the floor 5 Stairwell and on the Roof at 30/30; and on today's rules a Flee is cheap there, so Flees come in chains. Six runs do not make a win rate. A bot that plays the agents' line is being built to measure one.",
+ "needs": [
+  {
+   "title": "Agent playtesters win where the bots never do, so the bot numbers need a new yardstick",
+   "text": "Six blind agent playtests: 4 Victories of 4 on changed rule sets, and 1 Victory and 1 Defeat on today's rules. Every bot wins 0 on today's rules. The agents hold Good Stuff in hand and decline most Level Up offers from floor 3. So the cuts in rule sets A to F are not supported for players like these. The same seed (770003) was a Defeat with 12 Flees on today's rules and a Victory with 4 Flees with the hand rule added; that is one pair, played by two different agents.",
+   "how": "Two things would help. First: do your real new players play like the agents (hold Good Stuff, skip Level Ups), or like the novice bot (play what they draw, take every offer)? That answer picks between small changes and large cuts. Second: the agents found legal lines that you may not intend: holding the pool under a met threshold in order to Flee; feeding a Flee's Exhaust with Bad Stuff and discards so the Flee is almost free; and a pay-and-redraw loop with I Know Kung Fu on an empty deck. Rulings on those would change the numbers."
+  },
+  {
+   "title": "The engine and the rulebook disagree on whether Bad Stuff is a played card",
+   "text": "Two blind playtesters saw that playing System Feedback or Corrosive Acid did not count as a played card for Tag Team and Covering Fire. I checked: the engine says so on purpose (app/src/domain/engine.ts, line 1097: \"Bad Stuff is never put in the play zone and is not a played card\"). The rulebook says the opposite as written (line 148: \"Stuff cards play the same as Character cards, with one exception: Bad Stuff cannot be used to pay for other cards\"). Nothing was changed.",
+   "how": "Rule which one is right. If the engine is right, the rulebook needs one more exception. If the rulebook is right, the engine needs a fix, and Tag Team, Covering Fire and System Feedback's own Holding penalty change with it."
+  },
+  {
+   "title": "Where does a real new pair sit?",
+   "text": "The novice player has four skill levels. Your agent playtesters play at the top one or above it. The lab's default target is two notches below them. See question Q8. Every rule set will be reported at all four levels, so your answer changes which column you read and not the work.",
+   "how": "Answer in the Claude session."
+  },
+  {
+   "title": "Playtest 21 stays unread",
+   "text": "Pull request #431 (your 23 December run) and playtests 15 to 20 are held back from the agents that build the novice player and the feel meter. A separate checker uses them as a blind test.",
+   "how": "No action is needed. Merging #431 does not break the check."
+  },
+  {
+   "title": "One real pair, when a rule set is ready",
+   "text": "The measure in real use is you and a partner at the table. When a rule set passes every check here, one or two runs of it at the web table will show whether wins, Flee share per floor and turns per run match the prediction.",
+   "how": "The Try it section will carry each rule set."
+  }
+ ],
+ "table": {
+  "src": "table/index.html",
+  "note": "The web table, built from the lab branch. Pick a rule set below, or use the Rule set box in the table's header. A PROPOSED strip in the table lists what differs from R46. To watch a recorded run, download a replay file from a rule set's card and open the file with Open run in the table.",
+  "sets": [
+   {
+    "label": "Today's rules",
+    "src": "table/index.html"
+   },
+   {
+    "label": "E: combined",
+    "src": "table/index.html#ruleset-e-combined"
+   },
+   {
+    "label": "E alt: Fled Room leaves",
+    "src": "table/index.html#ruleset-e-combined-gone"
+   },
+   {
+    "label": "#361 Good Stuff draft",
+    "src": "table/index.html#ruleset-gs361"
+   },
+   {
+    "label": "A: numbers only",
+    "src": "table/index.html#ruleset-a-numbers"
+   },
+   {
+    "label": "A with #361 pool",
+    "src": "table/index.html#ruleset-a-numbers-gs361"
+   },
+   {
+    "label": "B1: chosen Stairwell",
+    "src": "table/index.html#ruleset-b-stairwell"
+   },
+   {
+    "label": "B2: Stairwell, no Flee",
+    "src": "table/index.html#ruleset-b-stairwell-noflee"
+   },
+   {
+    "label": "C: Last Stand",
+    "src": "table/index.html#ruleset-c-laststand"
+   },
+   {
+    "label": "D: Flee discards the hand",
+    "src": "table/index.html#ruleset-d-chain"
+   },
+   {
+    "label": "Probe: rule only",
+    "src": "table/index.html#ruleset-p-rule-only"
+   },
+   {
+    "label": "Probe: Roof 15/15",
+    "src": "table/index.html#ruleset-p-roof-half"
+   }
+  ]
+ },
+ "rulesets": [
+  {
+   "letter": "E",
+   "title": "Combined: a Flee discards the hand, on thresholds that the second player survives.",
+   "summary": "The first rule set that passes every target on the builders' own confirm seeds, with one weak point. The novice bot wins 78% of 500 runs. A Flee follows a Flee 16% of the time, against 7% after a Clear. The second player wins 58% of 100 runs, and that interval reaches down to 48%. The alternative below adds one rule, and the second player then wins 79%. The held-out seed check is running now.",
+   "changes": [
+    {
+     "text": "When you Flee, discard your hand.",
+     "source": "machine proposal, from search D"
+    },
+    {
+     "text": "Bad Stuff owed from an empty pool becomes Exhaust 1 for each player.",
+     "source": "machine proposal"
+    },
+    {
+     "text": "Floor 2: thresholds ×0.8. Floors 3 and 4: ×0.7. Floor 5: ×0.35. Side effect: floor 5 asks for less than floor 4 (5 to 7 against 7 to 10).",
+     "source": "machine proposal"
+    },
+    {
+     "text": "The Supreme Commander 30/30 becomes 9/9.",
+     "source": "machine proposal"
+    },
+    {
+     "text": "The Flee line of The Supreme Commander goes from Exhaust 5 to Exhaust 30. In effect the team has one attempt at the Roof.",
+     "source": "machine proposal"
+    },
+    {
+     "text": "Alternative file e-combined-gone adds: a Fled Room leaves the floor.",
+     "source": "machine proposal, from search D"
+    }
+   ],
+   "rows": [
+    {
+     "player": "Today's rules, novice",
+     "seeds": "12500 to 12699",
+     "n": 200,
+     "win": 0.0,
+     "lo": 0.0,
+     "hi": 0.02,
+     "fleeAfterFlee": 0.82,
+     "fleeAfterClear": 0.38,
+     "bothAct": 0.38,
+     "turns": 46.7
+    },
+    {
+     "player": "First-game level",
+     "seeds": "12500 to 12999",
+     "n": 500,
+     "win": 0.53,
+     "lo": 0.49,
+     "hi": 0.58,
+     "fleeAfterFlee": 0.31,
+     "fleeAfterClear": 0.2,
+     "bothAct": 0.71,
+     "turns": 27.5
+    },
+    {
+     "player": "Novice level",
+     "seeds": "12500 to 12999",
+     "n": 500,
+     "win": 0.78,
+     "lo": 0.74,
+     "hi": 0.81,
+     "fleeAfterFlee": 0.16,
+     "fleeAfterClear": 0.07,
+     "bothAct": 0.77,
+     "turns": 25.8
+    },
+    {
+     "player": "Regular level",
+     "seeds": "12500 to 12999",
+     "n": 500,
+     "win": 0.83,
+     "lo": 0.79,
+     "hi": 0.86,
+     "fleeAfterFlee": 0.19,
+     "fleeAfterClear": 0.03,
+     "bothAct": 0.7,
+     "turns": 28.1
+    },
+    {
+     "player": "Careful level",
+     "seeds": "12500 to 12999",
+     "n": 500,
+     "win": 0.85,
+     "lo": 0.82,
+     "hi": 0.88,
+     "fleeAfterFlee": 0.1,
+     "fleeAfterClear": 0.02,
+     "bothAct": 0.65,
+     "turns": 29.7
+    },
+    {
+     "player": "Second player",
+     "seeds": "12500 to 12599",
+     "n": 100,
+     "win": 0.58,
+     "lo": 0.48,
+     "hi": 0.67,
+     "fleeAfterFlee": 0.16,
+     "fleeAfterClear": 0.2,
+     "bothAct": 0.85,
+     "turns": 30.8
+    },
+    {
+     "player": "Alternative (Fled Room leaves): first-game",
+     "seeds": "12500 to 12999",
+     "n": 500,
+     "win": 0.51,
+     "lo": 0.46,
+     "hi": 0.55,
+     "fleeAfterFlee": 0.3,
+     "fleeAfterClear": 0.21,
+     "bothAct": 0.71,
+     "turns": 26.2
+    },
+    {
+     "player": "Alternative: novice",
+     "seeds": "12500 to 12999",
+     "n": 500,
+     "win": 0.79,
+     "lo": 0.75,
+     "hi": 0.82,
+     "fleeAfterFlee": 0.11,
+     "fleeAfterClear": 0.07,
+     "bothAct": 0.78,
+     "turns": 25.3
+    },
+    {
+     "player": "Alternative: careful",
+     "seeds": "12500 to 12999",
+     "n": 500,
+     "win": 0.85,
+     "lo": 0.82,
+     "hi": 0.88,
+     "fleeAfterFlee": 0.06,
+     "fleeAfterClear": 0.02,
+     "bothAct": 0.65,
+     "turns": 29.5
+    },
+    {
+     "player": "Alternative: second player",
+     "seeds": "12500 to 12599",
+     "n": 100,
+     "win": 0.79,
+     "lo": 0.7,
+     "hi": 0.86,
+     "fleeAfterFlee": 0.1,
+     "fleeAfterClear": 0.16,
+     "bothAct": 0.86,
+     "turns": 28.4
+    }
+   ],
+   "notes": "Targets on the confirm seeds: win rate pass (3 to 4 points above the 55% to 75% aim); Flee chain pass; both act pass; no unfinished run in 2,100; second player pass on the figure for E (58%) but not on its interval, and pass for the alternative (79%). First-game level wins 51% to 53%, the highest of any rule set. Weak points: the game is decided on the Roof (108 of 110 novice losses), the novice Flees on only 2% to 8% of turns on floors 3 to 5, and the cuts are the largest of any rule set. Why the cuts are this large: the second player builds thin decks of 9 to 12 cards and goes Down from the cost of a Flee on floors 3 to 5; keeping floor 5 at or above floor 4 costs the second player 15 points and the novice nothing. What the hand rule does here: with the hand kept, the novice still wins 78%, but a Flee follows a Flee 31% of the time against 8%. Roof number with one attempt (novice): 11/11 43%, 10/10 58%, 9/9 72%, 8/8 83%. Given the failed playtest check, the novice bot may be weaker than real players, so these cuts may be larger than needed. Files: design/lab/rulesets/e-combined.yaml, e-combined-gone.yaml, e-combined.evidence.md. Two more variants are in the held-out check without confirm numbers: e-stairwell (adds the chosen Stairwell of #344) and e-noflee (rule set B2 plus the hand rule).",
+   "replays": [
+    {
+     "label": "Typical win, seed 12007",
+     "href": "replays/e-combined-novice-12007-victory.json"
+    },
+    {
+     "label": "Typical loss, seed 12050",
+     "href": "replays/e-combined-novice-12050-defeat.json"
+    },
+    {
+     "label": "Closest finish, seed 12073",
+     "href": "replays/e-combined-novice-12073-victory.json"
+    }
+   ]
+  },
+  {
+   "letter": "A",
+   "title": "Numbers only: lower thresholds, no rule change except the stall fix.",
+   "summary": "Thresholds alone bring the novice to 74% of 400 runs. The rule set fails the Flee target (52% after a Flee against 9% after a Clear), and the second player wins 62%, 12 points below the novice. Nearly every novice run reaches the Roof, so the Roof number alone decides the win rate.",
+   "changes": [
+    {
+     "text": "Floor 1: no change.",
+     "source": "unchanged"
+    },
+    {
+     "text": "Floor 2: every threshold ×0.8. Floors 3 and 4: ×0.7. Floor 5: ×0.4. Side effect: floor 5 then asks for less than floor 4.",
+     "source": "machine proposals"
+    },
+    {
+     "text": "The Supreme Commander 30/30 becomes 11/11.",
+     "source": "machine proposal"
+    },
+    {
+     "text": "Bad Stuff owed from an empty pool becomes Exhaust 1 for each player.",
+     "source": "machine proposal; it ends the free-Flee stall"
+    },
+    {
+     "text": "No Flee line, starter, reward or Stuff card changes.",
+     "source": "unchanged"
+    }
+   ],
+   "rows": [
+    {
+     "player": "Today's rules, novice",
+     "seeds": "14000 to 14399",
+     "n": 400,
+     "win": 0.0,
+     "lo": 0.0,
+     "hi": 0.01,
+     "fleeAfterFlee": null,
+     "fleeAfterClear": null,
+     "bothAct": null,
+     "turns": null
+    },
+    {
+     "player": "Today's rules, second player",
+     "seeds": "14000 to 14099",
+     "n": 100,
+     "win": 0.0,
+     "lo": 0.0,
+     "hi": 0.04,
+     "fleeAfterFlee": null,
+     "fleeAfterClear": null,
+     "bothAct": null,
+     "turns": null
+    },
+    {
+     "player": "First-game level",
+     "seeds": "14000 to 14399",
+     "n": 400,
+     "win": 0.41200000000000003,
+     "lo": 0.37,
+     "hi": 0.46,
+     "fleeAfterFlee": 0.58,
+     "fleeAfterClear": 0.25,
+     "bothAct": 0.62,
+     "turns": 33
+    },
+    {
+     "player": "Novice level",
+     "seeds": "14000 to 14399",
+     "n": 400,
+     "win": 0.74,
+     "lo": 0.69,
+     "hi": 0.78,
+     "fleeAfterFlee": 0.52,
+     "fleeAfterClear": 0.09,
+     "bothAct": 0.73,
+     "turns": 28
+    },
+    {
+     "player": "Regular level",
+     "seeds": "14000 to 14399",
+     "n": 400,
+     "win": 0.852,
+     "lo": 0.81,
+     "hi": 0.88,
+     "fleeAfterFlee": 0.55,
+     "fleeAfterClear": 0.05,
+     "bothAct": 0.7,
+     "turns": 29
+    },
+    {
+     "player": "Careful level",
+     "seeds": "14000 to 14399",
+     "n": 400,
+     "win": 0.915,
+     "lo": 0.88,
+     "hi": 0.94,
+     "fleeAfterFlee": 0.51,
+     "fleeAfterClear": 0.03,
+     "bothAct": 0.65,
+     "turns": 30
+    },
+    {
+     "player": "Second player",
+     "seeds": "14000 to 14099",
+     "n": 100,
+     "win": 0.62,
+     "lo": 0.52,
+     "hi": 0.71,
+     "fleeAfterFlee": 0.22,
+     "fleeAfterClear": 0.21,
+     "bothAct": 0.84,
+     "turns": 33
+    },
+    {
+     "player": "With the #361 Good Stuff draft: novice",
+     "seeds": "14000 to 14399",
+     "n": 400,
+     "win": 0.78,
+     "lo": 0.74,
+     "hi": 0.82,
+     "fleeAfterFlee": null,
+     "fleeAfterClear": null,
+     "bothAct": null,
+     "turns": null
+    },
+    {
+     "player": "With the #361 Good Stuff draft: first-game",
+     "seeds": "14000 to 14399",
+     "n": 400,
+     "win": 0.502,
+     "lo": 0.45,
+     "hi": 0.55,
+     "fleeAfterFlee": null,
+     "fleeAfterClear": null,
+     "bothAct": null,
+     "turns": null
+    },
+    {
+     "player": "With the #361 Good Stuff draft: second player",
+     "seeds": "14000 to 14099",
+     "n": 100,
+     "win": 0.74,
+     "lo": 0.65,
+     "hi": 0.82,
+     "fleeAfterFlee": null,
+     "fleeAfterClear": null,
+     "bothAct": null,
+     "turns": null
+    }
+   ],
+   "notes": "Targets: win rate pass; both act pass; no stall pass with the Bad Stuff fix; Flee chain FAIL; the second player dropped from 75% on the search seeds to 62% on these seeds; a careful pair wins 92%, which is close to a walkover. Tipping point, Roof alone (novice, 400 runs): 15/15 wins 12.5%, 13/13 41%, 12/12 56%, 11/11 73%, 10/10 85%, 9/9 94%. On today's rules the two opening hands make about 21 stats in total from floor 3 to the Roof; the cards ask for 8 on floor 1 and 60 on the Roof. 72% to 91% of Flees have no card played, so the same hand meets the next room. Files: design/lab/rulesets/a-numbers.yaml, a-numbers-gs361.yaml, a-numbers.evidence.md. Not yet checked on held-out seeds or by blind playtesters.",
+   "replays": [
+    {
+     "label": "Typical win, seed 13111",
+     "href": "replays/a-numbers-novice-13111-victory.json"
+    },
+    {
+     "label": "Typical loss, seed 13052",
+     "href": "replays/a-numbers-novice-13052-defeat.json"
+    },
+    {
+     "label": "Closest finish, seed 13061",
+     "href": "replays/a-numbers-novice-13061-victory.json"
+    }
+   ]
+  },
+  {
+   "letter": "B1",
+   "title": "#344: the team chooses when to go to the Stairwell. A Flee is allowed.",
+   "summary": "The Stairwell is set aside. After 2 rooms of the floor are Cleared, the team may go to the Stairwell instead of revealing rooms. The novice wins 69% of 400 held-back development seeds. The rule set fails two targets: a Flee still follows a Flee far more often than it follows a Clear, and the second player wins only 53%.",
+   "changes": [
+    {
+     "text": "Stairwell set aside; the team goes instead of revealing rooms, once 2 rooms are Cleared.",
+     "source": "your idea in #344; the timing and the 2-room gate are machine proposals"
+    },
+    {
+     "text": "Bad Stuff owed from an empty pool becomes Exhaust 1 for each player.",
+     "source": "machine proposal; it ends the free-Flee stall"
+    },
+    {
+     "text": "Floors 2 and 3, rooms and Stairwell: thresholds ×0.9. Floor 4: ×0.8. Floor 5 rooms: ×0.6.",
+     "source": "machine proposals"
+    },
+    {
+     "text": "Comrade Black 25/16 becomes 10/6. The Supreme Commander 30/30 becomes 9/9.",
+     "source": "machine proposals"
+    }
+   ],
+   "rows": [
+    {
+     "player": "Today's rules, novice",
+     "seeds": "16000 to 16399",
+     "n": 400,
+     "win": 0.0,
+     "lo": 0.0,
+     "hi": 0.01,
+     "fleeAfterFlee": 0.82,
+     "fleeAfterClear": 0.39,
+     "bothAct": 0.42,
+     "turns": 48.0
+    },
+    {
+     "player": "Today's rules, second player",
+     "seeds": "16000 to 16039",
+     "n": 40,
+     "win": 0.0,
+     "lo": 0.0,
+     "hi": 0.09,
+     "fleeAfterFlee": 0.48,
+     "fleeAfterClear": 0.29,
+     "bothAct": 0.77,
+     "turns": 30.3
+    },
+    {
+     "player": "First-game level",
+     "seeds": "16000 to 16399",
+     "n": 400,
+     "win": 0.31,
+     "lo": 0.26,
+     "hi": 0.35,
+     "fleeAfterFlee": 0.63,
+     "fleeAfterClear": 0.43,
+     "bothAct": 0.53,
+     "turns": 32.3
+    },
+    {
+     "player": "Novice level",
+     "seeds": "16000 to 16399",
+     "n": 400,
+     "win": 0.69,
+     "lo": 0.65,
+     "hi": 0.74,
+     "fleeAfterFlee": 0.54,
+     "fleeAfterClear": 0.24,
+     "bothAct": 0.66,
+     "turns": 32.7
+    },
+    {
+     "player": "Regular level",
+     "seeds": "16000 to 16399",
+     "n": 400,
+     "win": 0.82,
+     "lo": 0.78,
+     "hi": 0.86,
+     "fleeAfterFlee": 0.54,
+     "fleeAfterClear": 0.14,
+     "bothAct": 0.7,
+     "turns": 32.3
+    },
+    {
+     "player": "Careful level",
+     "seeds": "16000 to 16399",
+     "n": 400,
+     "win": 0.89,
+     "lo": 0.86,
+     "hi": 0.92,
+     "fleeAfterFlee": 0.47,
+     "fleeAfterClear": 0.11,
+     "bothAct": 0.72,
+     "turns": 32.9
+    },
+    {
+     "player": "Second player",
+     "seeds": "16000 to 16099",
+     "n": 100,
+     "win": 0.53,
+     "lo": 0.43,
+     "hi": 0.62,
+     "fleeAfterFlee": 0.34,
+     "fleeAfterClear": 0.24,
+     "bothAct": 0.82,
+     "turns": 31.1
+    }
+   ],
+   "notes": "Targets: win rate pass; both act pass; no stall pass; Flee chain FAIL (54% after a Flee against 24% after a Clear); second player FAIL (53%, interval 43 to 62). A Flee that follows a Flee is mostly the same card coming back: a Fled Stairwell, a Relentless room, or a Floor deck down to its last cards. File: design/lab/rulesets/b-stairwell.yaml. Evidence and tipping points: design/lab/rulesets/b-stairwell.evidence.md. Not yet checked on held-out seeds or by blind playtesters.",
+   "replays": [
+    {
+     "label": "Typical win, seed 16046",
+     "href": "replays/b-stairwell-novice-16046-victory.json"
+    },
+    {
+     "label": "Typical loss, seed 16032",
+     "href": "replays/b-stairwell-novice-16032-defeat.json"
+    },
+    {
+     "label": "Closest finish, seed 16278",
+     "href": "replays/b-stairwell-novice-16278-victory.json"
+    }
+   ]
+  },
+  {
+   "letter": "B2",
+   "title": "#344 with your 23 December note: the Stairwell cannot be Fled.",
+   "summary": "The Stairwell is set aside and the team may go from the first turn of the floor. A Stairwell cannot be Fled, the Roof included: if no challenge is met, the run is lost. The novice wins 64% and the second player wins 70%. The Flee chain target still fails on the 15-point rule. First-game level wins 21%.",
+   "changes": [
+    {
+     "text": "Stairwell set aside; the team may go from the first turn.",
+     "source": "your idea in #344"
+    },
+    {
+     "text": "No Flee from a Stairwell or the Roof; a miss loses the run.",
+     "source": "your 23 December note; the miss-loses-the-run reading is a machine choice, see the evidence file for the other two readings"
+    },
+    {
+     "text": "Bad Stuff owed from an empty pool becomes Exhaust 1 for each player.",
+     "source": "machine proposal; it ends the free-Flee stall"
+    },
+    {
+     "text": "Floors 2 and 3, rooms and Stairwell: thresholds ×0.8. Floor 4: ×0.6. Floor 5 rooms: ×0.5.",
+     "source": "machine proposals"
+    },
+    {
+     "text": "Comrade Black 25/16 becomes 8/5. The Supreme Commander 30/30 becomes 8/8.",
+     "source": "machine proposals"
+    }
+   ],
+   "rows": [
+    {
+     "player": "Today's rules, novice",
+     "seeds": "16000 to 16399",
+     "n": 400,
+     "win": 0.0,
+     "lo": 0.0,
+     "hi": 0.01,
+     "fleeAfterFlee": 0.82,
+     "fleeAfterClear": 0.39,
+     "bothAct": 0.42,
+     "turns": 48.0
+    },
+    {
+     "player": "Today's rules, second player",
+     "seeds": "16000 to 16039",
+     "n": 40,
+     "win": 0.0,
+     "lo": 0.0,
+     "hi": 0.09,
+     "fleeAfterFlee": 0.48,
+     "fleeAfterClear": 0.29,
+     "bothAct": 0.77,
+     "turns": 30.3
+    },
+    {
+     "player": "First-game level",
+     "seeds": "16000 to 16399",
+     "n": 400,
+     "win": 0.21,
+     "lo": 0.18,
+     "hi": 0.26,
+     "fleeAfterFlee": 0.5,
+     "fleeAfterClear": 0.19,
+     "bothAct": 0.7,
+     "turns": 19.4
+    },
+    {
+     "player": "Novice level",
+     "seeds": "16000 to 16399",
+     "n": 400,
+     "win": 0.64,
+     "lo": 0.59,
+     "hi": 0.69,
+     "fleeAfterFlee": 0.49,
+     "fleeAfterClear": 0.08,
+     "bothAct": 0.74,
+     "turns": 29.0
+    },
+    {
+     "player": "Regular level",
+     "seeds": "16000 to 16399",
+     "n": 400,
+     "win": 0.77,
+     "lo": 0.72,
+     "hi": 0.81,
+     "fleeAfterFlee": 0.5,
+     "fleeAfterClear": 0.04,
+     "bothAct": 0.69,
+     "turns": 33.3
+    },
+    {
+     "player": "Careful level",
+     "seeds": "16000 to 16399",
+     "n": 400,
+     "win": 0.79,
+     "lo": 0.75,
+     "hi": 0.83,
+     "fleeAfterFlee": 0.5,
+     "fleeAfterClear": 0.03,
+     "bothAct": 0.65,
+     "turns": 35.1
+    },
+    {
+     "player": "Second player",
+     "seeds": "16000 to 16099",
+     "n": 100,
+     "win": 0.7,
+     "lo": 0.6,
+     "hi": 0.78,
+     "fleeAfterFlee": 0.19,
+     "fleeAfterClear": 0.21,
+     "bothAct": 0.85,
+     "turns": 30.7
+    }
+   ],
+   "notes": "Targets: win rate pass; both act pass; no stall pass; second player pass; Flee chain FAIL on the 15 points (49% after a Flee against 8% after a Clear). Flees are rare on floors 2 to 5 (5% to 25% of turns), so the pressure is the one attempt at each boss: 134 of 143 novice losses are a failed attempt at a boss, 54 of them on the Roof. File: design/lab/rulesets/b-stairwell-noflee.yaml. Not yet checked on held-out seeds or by blind playtesters.",
+   "replays": [
+    {
+     "label": "Typical win, seed 16030",
+     "href": "replays/b-stairwell-noflee-novice-16030-victory.json"
+    },
+    {
+     "label": "Typical loss, seed 16025",
+     "href": "replays/b-stairwell-noflee-novice-16025-defeat.json"
+    },
+    {
+     "label": "Closest finish, seed 16246",
+     "href": "replays/b-stairwell-noflee-novice-16246-victory.json"
+    }
+   ]
+  },
+  {
+   "letter": "C",
+   "title": "Last Stand (archive ticket 17) and Down for the floor (ticket 14).",
+   "summary": "A character with an empty deck and an empty discard pile plays the hand at no cost; a Clear shuffles the play zone back less 2 cards Exhausted; a Flee in last stand is a Down. The novice wins 63.5% of 400 runs, but the thresholds carry that result: last stand is worth about 6 points to the novice. The rule set fails the Flee target (57% after a Flee against 14% after a Clear), and the second player wins 43%.",
+   "changes": [
+    {
+     "text": "Last stand, as archived ticket 17 (amended 25 August) with the exit cost of ticket 07: deck and discard both empty; hand played at no cost; a Clear shuffles the play zone back less 2 Exhausted; a Flee is a Down. The readings of each gap are machine choices; the evidence file gives numbers for each reading.",
+     "source": "your archived tickets; the readings of each gap are machine choices"
+    },
+    {
+     "text": "Bad Stuff owed from an empty pool becomes Exhaust 1 for each player.",
+     "source": "machine proposal"
+    },
+    {
+     "text": "Floors 2 and 3: thresholds ×0.8. Floor 4: ×0.7. Floor 5: ×0.5. Comrade Black 25/16 becomes 13/8. The Supreme Commander 30/30 becomes 12/12.",
+     "source": "machine proposals"
+    },
+    {
+     "text": "Alternative file c-laststand-out adds ticket 14: a Down character is out for the rest of the floor and the survivor takes both shares.",
+     "source": "your archived ticket 14; the survivor-takes-both reading is a machine choice"
+    }
+   ],
+   "rows": [
+    {
+     "player": "Today's rules, novice",
+     "seeds": "18000 to 18399",
+     "n": 400,
+     "win": 0.0,
+     "lo": 0.0,
+     "hi": 0.01,
+     "fleeAfterFlee": 0.7709999999999999,
+     "fleeAfterClear": 0.396,
+     "bothAct": 0.418,
+     "turns": 41.3
+    },
+    {
+     "player": "First-game level",
+     "seeds": "18000 to 18399",
+     "n": 400,
+     "win": 0.262,
+     "lo": 0.222,
+     "hi": 0.308,
+     "fleeAfterFlee": 0.591,
+     "fleeAfterClear": 0.322,
+     "bothAct": 0.564,
+     "turns": 37.3
+    },
+    {
+     "player": "Novice level",
+     "seeds": "18000 to 18399",
+     "n": 400,
+     "win": 0.635,
+     "lo": 0.5870000000000001,
+     "hi": 0.6809999999999999,
+     "fleeAfterFlee": 0.5720000000000001,
+     "fleeAfterClear": 0.14300000000000002,
+     "bothAct": 0.682,
+     "turns": 33.7
+    },
+    {
+     "player": "Regular level",
+     "seeds": "18000 to 18399",
+     "n": 400,
+     "win": 0.695,
+     "lo": 0.648,
+     "hi": 0.738,
+     "fleeAfterFlee": 0.64,
+     "fleeAfterClear": 0.081,
+     "bothAct": 0.677,
+     "turns": 33.6
+    },
+    {
+     "player": "Careful level",
+     "seeds": "18000 to 18399",
+     "n": 400,
+     "win": 0.862,
+     "lo": 0.825,
+     "hi": 0.893,
+     "fleeAfterFlee": 0.579,
+     "fleeAfterClear": 0.059000000000000004,
+     "bothAct": 0.6779999999999999,
+     "turns": 34.3
+    },
+    {
+     "player": "Second player",
+     "seeds": "18000 to 18099",
+     "n": 100,
+     "win": 0.43,
+     "lo": 0.337,
+     "hi": 0.528,
+     "fleeAfterFlee": 0.213,
+     "fleeAfterClear": 0.218,
+     "bothAct": 0.838,
+     "turns": 30.3
+    },
+    {
+     "player": "With Down for the floor: novice",
+     "seeds": "18000 to 18399",
+     "n": 400,
+     "win": 0.662,
+     "lo": 0.615,
+     "hi": 0.7070000000000001,
+     "fleeAfterFlee": 0.5820000000000001,
+     "fleeAfterClear": 0.14400000000000002,
+     "bothAct": 0.6809999999999999,
+     "turns": 34.0
+    },
+    {
+     "player": "With Down for the floor: second player",
+     "seeds": "18000 to 18099",
+     "n": 100,
+     "win": 0.54,
+     "lo": 0.44299999999999995,
+     "hi": 0.634,
+     "fleeAfterFlee": 0.295,
+     "fleeAfterClear": 0.23,
+     "bothAct": 0.797,
+     "turns": 30.7
+    }
+   ],
+   "notes": "Targets: win rate pass; both act pass; Flee chain FAIL; second player FAIL (43%; 54% with Down for the floor). On today's thresholds no combination of these switches wins a run (0 of 100 for each of 21 combinations). The warning in ticket 17 is real for the second player: it empties its deck on purpose 8 times a run, and all 43 of its wins passed through a last stand; the exit cost keeps that from winning runs by cycling alone. The novice does not do this: 95% of its Downs in last stand come from a Flee. The warning in ticket 14 is real for the novice: a lone survivor clears the floor in 8% of cases. Down for the floor also has a stall: a lone survivor with Hit 'n Run can Flee an Exhaust 1 room for ever (seen in 2 of about 10,000 runs). Files: design/lab/rulesets/c-laststand.yaml, c-laststand-out.yaml, c-laststand.evidence.md. Not yet checked on held-out seeds or by blind playtesters.",
+   "replays": [
+    {
+     "label": "Typical win, seed 18108",
+     "href": "replays/c-laststand-novice-18108-victory.json"
+    },
+    {
+     "label": "Typical loss, seed 18116",
+     "href": "replays/c-laststand-novice-18116-defeat.json"
+    },
+    {
+     "label": "Closest finish, seed 18228",
+     "href": "replays/c-laststand-novice-18228-victory.json"
+    }
+   ]
+  },
+  {
+   "letter": "D",
+   "title": "The Flee chain: when you Flee, discard your hand.",
+   "summary": "One new rule, a machine proposal: when the team Flees, each player discards the hand. The novice wins 71% of 500 runs. A Flee follows a Flee 34% of the time, against 20% after a Clear: this is the first rule set inside the 15-point band. The rule set fails the cross-check: the second player wins 29%, because these thresholds are too high for the thin decks that the second player builds.",
+   "changes": [
+    {
+     "text": "When you Flee, discard your hand.",
+     "source": "machine proposal; new engine switch fleeHand, off by default"
+    },
+    {
+     "text": "Bad Stuff owed from an empty pool becomes Exhaust 1 for each player. Without this fix a free Flee would also give a free new hand.",
+     "source": "machine proposal"
+    },
+    {
+     "text": "Floors 2 and 3: thresholds ×0.9. Floor 4: ×0.8. Floor 5: ×0.5.",
+     "source": "machine proposals"
+    },
+    {
+     "text": "The Supreme Commander 30/30 becomes 10/10, and the Flee line of The Supreme Commander goes from Exhaust 5 to Exhaust 15. With Exhaust 5 the novice wins 90%.",
+     "source": "machine proposals"
+    }
+   ],
+   "rows": [
+    {
+     "player": "Today's rules, novice",
+     "seeds": "19500 to 19999",
+     "n": 500,
+     "win": 0.0,
+     "lo": 0.0,
+     "hi": 0.01,
+     "fleeAfterFlee": 0.78,
+     "fleeAfterClear": 0.37,
+     "bothAct": 0.42,
+     "turns": 42.1
+    },
+    {
+     "player": "First-game level",
+     "seeds": "19500 to 19999",
+     "n": 500,
+     "win": 0.28,
+     "lo": 0.24,
+     "hi": 0.32,
+     "fleeAfterFlee": 0.54,
+     "fleeAfterClear": 0.4,
+     "bothAct": 0.58,
+     "turns": 34.0
+    },
+    {
+     "player": "Novice level",
+     "seeds": "19500 to 19999",
+     "n": 500,
+     "win": 0.71,
+     "lo": 0.67,
+     "hi": 0.75,
+     "fleeAfterFlee": 0.34,
+     "fleeAfterClear": 0.2,
+     "bothAct": 0.75,
+     "turns": 32.5
+    },
+    {
+     "player": "Regular level",
+     "seeds": "19500 to 19999",
+     "n": 500,
+     "win": 0.86,
+     "lo": 0.83,
+     "hi": 0.89,
+     "fleeAfterFlee": 0.26,
+     "fleeAfterClear": 0.11,
+     "bothAct": 0.76,
+     "turns": 32.8
+    },
+    {
+     "player": "Careful level",
+     "seeds": "19500 to 19999",
+     "n": 500,
+     "win": 0.89,
+     "lo": 0.86,
+     "hi": 0.91,
+     "fleeAfterFlee": 0.23,
+     "fleeAfterClear": 0.09,
+     "bothAct": 0.74,
+     "turns": 33.5
+    },
+    {
+     "player": "Second player",
+     "seeds": "19500 to 19599",
+     "n": 100,
+     "win": 0.29,
+     "lo": 0.21,
+     "hi": 0.39,
+     "fleeAfterFlee": 0.33,
+     "fleeAfterClear": 0.24,
+     "bothAct": 0.82,
+     "turns": 31.3
+    }
+   ],
+   "notes": "Targets: win rate pass; Flee chain pass on the 15-point band (14 points); both act pass; no stall pass; second player FAIL (29%); first-game level wins 28%; careful level wins 89%. What each rule does at these numbers (novice, 300 runs; wins, Flee after Flee): hand kept 54%, 51%; hand discarded 74%, 35%; discarded but Bad Stuff stays in hand 67%, 44%; discarded and the Fled Room leaves the floor 80%, 27%. On today's thresholds no rule alone wins a run. Why a Flee follows a Flee today, by measured size: the frozen hand (78% of Flees have no card played, and the next hand is 83% the same cards), the same rooms coming back on a picked-over floor, a floor that the deck cannot beat, the Flee costs (2 to 3 points only). Files: design/lab/rulesets/d-chain.yaml, d-chain-gone.yaml and their evidence files. Not yet checked on held-out seeds or by blind playtesters.",
+   "replays": [
+    {
+     "label": "Typical win, seed 19032",
+     "href": "replays/d-chain-novice-19032-victory.json"
+    },
+    {
+     "label": "Typical loss, seed 19010",
+     "href": "replays/d-chain-novice-19010-defeat.json"
+    },
+    {
+     "label": "Closest finish (a loss), seed 19017",
+     "href": "replays/d-chain-novice-19017-defeat.json"
+    }
+   ]
+  }
+ ],
+ "rulesetsPending": "No rule set yet. The search starts when the players, the feel meter and the engine switches are merged.",
+ "questions": [
+  {
+   "id": "Q1",
+   "topic": "Archetype mechanics on room clear",
+   "source": "Issue #212",
+   "quote": "No specific archetype or card in mind yet — open question for design discussion.",
+   "text": "The issue names three directions and no rule, so the lab builds no switch for it. Which direction do you want measured first?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "Recycling spent stamina on a Clear.",
+     "evidence": "Needs from you: how many cards, from which pile, for which character."
+    },
+    {
+     "letter": "B",
+     "text": "Drawing cards into the next room on a Clear.",
+     "evidence": "Needs from you: how many cards, and whether the draw is above the hand of five."
+    },
+    {
+     "letter": "C",
+     "text": "Cross-character card interaction unlocked on a Clear.",
+     "evidence": "Needs from you: one example card or line."
+    },
+    {
+     "letter": "D",
+     "text": "Leave #212 out of this job."
+    }
+   ]
+  },
+  {
+   "id": "Q2",
+   "topic": "A Stairwell the team cannot Flee",
+   "source": "Issue #344, your 23 December note",
+   "quote": "what if you couldn't flee the boss? like, you have to grind until you think you can beat the boss, then take a stab at it?",
+   "text": "Your note does not say what happens when the team takes a stab and misses. The lab builds each reading as a switch value and will show numbers for each.",
+   "options": [
+    {
+     "letter": "A",
+     "text": "A miss ends the run.",
+     "evidence": "Built as stairwellStand: runLost."
+    },
+    {
+     "letter": "B",
+     "text": "A miss pays the Flee line's cost, and the team fights the Stairwell again next turn.",
+     "evidence": "Built as payFleeAndStay."
+    },
+    {
+     "letter": "C",
+     "text": "A miss costs nothing and the Stairwell stays.",
+     "evidence": "Built as stay. Random play sat on a Stairwell for thousands of turns, so this reading is a free stall."
+    }
+   ]
+  },
+  {
+   "id": "Q3",
+   "topic": "Last Stand on today's zones",
+   "source": "Archive ticket 17",
+   "quote": "When a character's deck is empty, that character enters last stand.",
+   "text": "The ticket was written before the discard pile reshuffled into the deck. Today an empty deck refills from the discard pile. When does last stand begin on today's zones?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "When the deck and the discard pile are both empty.",
+     "evidence": "Built as deckAndDiscardEmpty. Closest to the ticket's deck-is-health model."
+    },
+    {
+     "letter": "B",
+     "text": "Each time the deck pile runs out, before the discard pile is reshuffled.",
+     "evidence": "Built as deckEmpty. It happens every time the deck cycles."
+    }
+   ]
+  },
+  {
+   "id": "Q4",
+   "topic": "The free Flee when the Bad Stuff pool is empty",
+   "source": "Found by the lab",
+   "text": "The rulebook says that you gain nothing from an empty pool. Played Bad Stuff is Scrapped, so the 20-card pool never refills. Once it is empty, a Flee that costs only Bad Stuff changes no pile (today: Overgrown Hydroponics Bay and Regular Monster 2, both Floor 2). Greedy bot, seeds 10000 to 10099: the pool ran dry in about 35 of 100 runs. The fixes are machine proposals.",
+   "options": [
+    {
+     "letter": "A",
+     "text": "Leave the rule.",
+     "evidence": "15 of 100 runs never end. Mean 228 turns."
+    },
+    {
+     "letter": "B",
+     "text": "When the pool is empty, Exhaust 1 card instead.",
+     "evidence": "0 of 100 runs never end. Mean 30 turns."
+    },
+    {
+     "letter": "C",
+     "text": "When the pool is empty, shuffle the Scrapped Bad Stuff back in.",
+     "evidence": "11 of 100 runs never end. Mean 165 turns. It narrows the stall and does not close it."
+    },
+    {
+     "letter": "D",
+     "text": "Both: reshuffle, and Exhaust 1 when nothing is left.",
+     "evidence": "0 of 100 runs never end. Mean 30 turns."
+    }
+   ]
+  },
+  {
+   "id": "Q5",
+   "topic": "Choosing the Stairwell: when, and how early",
+   "source": "Issue #344",
+   "quote": "what if the players chose when to go to the Stairwell?",
+   "text": "The issue does not say at which step the team chooses, or whether the team may go on a floor's first turn.",
+   "options": [
+    {
+     "letter": "A",
+     "text": "Go to the Stairwell in place of revealing rooms.",
+     "evidence": "Built as stairwellChoice: beforeReveal."
+    },
+    {
+     "letter": "B",
+     "text": "Reveal the rooms first. The Stairwell is one more card that the team may enter.",
+     "evidence": "Built as afterReveal. An Ambush room still forces entry."
+    },
+    {
+     "letter": "C",
+     "text": "Either of the above, and only after N rooms of the floor are Cleared.",
+     "evidence": "Built as stairwellAfterCleared: N. Zero allows turn 1."
+    }
+   ]
+  },
+  {
+   "id": "Q6",
+   "topic": "The #361 draft against today's card list",
+   "source": "Issue #361",
+   "text": "Your 7 December commit renamed or rewrote Good Stuff cards after the draft table was written. The overlay applies the 9 rows that still match and leaves a 37-card pool, not 22.",
+   "options": [
+    {
+     "letter": "A",
+     "text": "Pry Bar is now Power Glove (Holding: +3 Oomph), and Coil Of Cable is now Springy Boots (Holding: +3 Scramble). The draft cut both. Cut them still, or keep the rewrites?"
+    },
+    {
+     "letter": "B",
+     "text": "Duct Tape & Wire now prints Scramble 5. The draft cut it as a worse Emergency Breaker. Cut it still?"
+    },
+    {
+     "letter": "C",
+     "text": "Cutting Torch is already Oomph 8 at cost 2. The draft says Woah ×1, cost 1, Oomph 8. The overlay applies the draft as written."
+    },
+    {
+     "letter": "D",
+     "text": "Automated Salvage Kit is now Cool, and Emergency Power Core is now Electric Surge Suit. The draft lists both as Woah, unchanged. The overlay leaves today's cards."
+    }
+   ]
+  },
+  {
+   "id": "Q7",
+   "topic": "Pass marks for the feel lines",
+   "source": "Feel meter",
+   "text": "No pass mark for a feel line is written by you. The meter reports the raw measure and proposes a band. Which reading do you want for each?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "Both players act on most turns: more than half of turns (proposed), two in three, or three in four."
+    },
+    {
+     "letter": "B",
+     "text": "Flee chain: a Flee is at most 15 points more likely after a Flee than after a Clear, and under 50% outright (proposed). Or no more likely at all."
+    },
+    {
+     "letter": "C",
+     "text": "Run length: a target in turns, a target in minutes, or report only."
+    }
+   ]
+  },
+  {
+   "id": "Q8",
+   "topic": "Where a real new pair sits on the skill dial",
+   "source": "Novice player",
+   "text": "No data from real new players exists. Turn by turn, your agent playtesters clear 96% of clearable turns and overpay like the middle levels. Over whole runs they do at least as well as the top level: they won 2 of 2 on the 0.2.5 kit, where the four levels win 0%, 7%, 13% and 20%. Which level is the target?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "Careful: the agent playtesters' level.",
+     "evidence": "Assumes new players read every card and work each hand out."
+    },
+    {
+     "letter": "B",
+     "text": "Regular: one notch below.",
+     "evidence": "Finds most exact fits. Rarely spends cards to cycle a stuck hand."
+    },
+    {
+     "letter": "C",
+     "text": "Novice: two notches below. The lab's default.",
+     "evidence": "Four ideas per hand, visible overpaying, flashier rewards, no cycling."
+    },
+    {
+     "letter": "D",
+     "text": "First game: the strictest bar.",
+     "evidence": "One or two ideas per hand. Flees 39% of the turns it could have cleared."
+    }
+   ]
+  },
+  {
+   "id": "Q9",
+   "topic": "The Roof: 30 Oomph and 30 Scramble",
+   "source": "Strong player; searches A to D",
+   "quote": null,
+   "text": "On today's numbers no bot clears the Roof, and the strong player's decks do not hold a 30/30 turn. Every proposed rule set lowers the Roof to between 8/8 and 12/12, and that one number moves the novice win rate more than any other.",
+   "options": [
+    {
+     "letter": "A",
+     "text": "Keep 30/30 as printed.",
+     "evidence": "0 wins for every bot. 4 of 57 strong-player arrivals had any 30/30 line with the draw order known."
+    },
+    {
+     "letter": "B",
+     "text": "Lower the Roof.",
+     "evidence": "Novice wins by Roof number, other thresholds as in rule set A (400 runs): 15/15 12.5%, 13/13 41%, 12/12 56%, 11/11 73%, 10/10 85%, 9/9 94%."
+    },
+    {
+     "letter": "C",
+     "text": "Keep 30/30 and soften the Flee line of The Supreme Commander (Exhaust 5 each), so that a team has more than about 3 attempts.",
+     "evidence": "Not measured at 30/30. In rule set D, at Roof 10/10, the Flee line moves the novice from 90% (Exhaust 5) to 74% (Exhaust 15)."
+    },
+    {
+     "letter": "D",
+     "text": "Keep 30/30 and give more deck building: more Level Ups or Scraps on each floor.",
+     "evidence": "Not measured. The ideal deck needs about 15 chosen cards for each character and every starter scrapped; a run Clears about 15 rooms."
+    }
+   ]
+  },
+  {
+   "id": "Q10",
+   "topic": "Holding cards carried into the Roof",
+   "source": "Strong player",
+   "quote": null,
+   "text": "Power Glove and Springy Boots have 5 copies each and give +3 while held, and a hand carries over between turns. A team could arrive at the Roof with a hand of Holding cards. Is that the intended way to prepare?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "Yes, it is intended.",
+     "evidence": "The Roof is then easier than the strong player's measure, which starts the Roof with empty hands. In search A, cutting Power Glove and Springy Boots from the #361 pool changed the novice win rate by 6 points."
+    },
+    {
+     "letter": "B",
+     "text": "No. Cap or change it.",
+     "evidence": "Not measured."
+    }
+   ]
+  }
+ ],
+ "ruling": [
+  {
+   "title": "What you ruled",
+   "quote": "MCTS or any further heuristic bots. A bot measures itself as much as the game; the solver answers winnability as a fact.",
+   "text": "Issue #233 put search bots out of scope. In #98 you also ruled that the sim does not pick the numbers. This job builds search players, so it reopens the first ruling. It does not touch the second: every change here is a proposal and you rule on the numbers."
+  },
+  {
+   "title": "Why reopen it",
+   "text": "The solver that #233 relied on was found not tractable in #240: turn 2 of seed 1 has 10^8 to 10^9 states. The shipped greedy bot wins 0 of 500 runs, and agent playtesters won 0 of 7 since October. Nothing in the project can say today whether a rule change moves the win rate."
+  },
+  {
+   "title": "Check 1: two players built apart",
+   "text": "A second player is built by agents who never see the first player's code or results, with a different method. A rule set counts only if it meets the targets under both. A number that only one player produces is that player measuring itself."
+  },
+  {
+   "title": "Check 2: seeds the builders never see",
+   "text": "A separate checker holds a seed list that is not in the repository and is never sent to a building agent. Tuning on seeds and then scoring on the same seeds is not possible."
+  },
+  {
+   "title": "Check 3: playtesters who do not read the code",
+   "text": "Agent playtesters follow your /playtest skill, read nothing under app/src, and play each rule set through the CLI. Their wins and Flee counts must match the prediction."
+  },
+  {
+   "title": "Check 4: the novice is fitted to your recorded playtests",
+   "text": "The target is the novice player's win rate, not the strong player's. The novice is fitted to playtests 03 to 14 and tested blind on 15 to 21. Where the novice sits against a real new pair is a judgement, so it comes to you as a lettered question with the evidence."
+  }
+ ],
+ "checks": [
+  {
+   "name": "Held-out seeds",
+   "state": "done",
+   "how": "A checker runs each rule set on seeds that no builder saw. Seeds 1 to 500 and 5001 to 5060 are spent. Builders use 10000 to 19999.",
+   "result": "Run by a separate checker on 400 secret seeds that stay outside the repository; 12,560 runs, no run unfinished. Three rule sets pass every target under both the novice bot and the second player: E (novice 78%, 73 to 82; second player 62%, 52 to 71; Flee after Flee 15% against 7%), the E alternative where a Fled Room leaves (novice 80%; second player 75%; 10% against 7%), and e-stairwell, which adds the chosen Stairwell of #344 (novice 77%; second player 79%; 11% against 7%). Fails: e-noflee (Flee chain, by 0.3 of a point), D (Flee chain by 0.2 of a point; second player 35%), A (Flee chain 52% against 9%), B2 (Flee chain 48% against 7%), today's rules (0 wins of 400 and of 100). The builders' figures held: of 30 win-rate predictions, 4 fell outside their interval, none changing a verdict. This check shows that the bots' numbers are stable on new seeds. It does not show that the bots play like people: the blind playtesters say they do not. Also found: the strong player's fast setting wins less than the novice bot on every E rule set (53% to 70% of 40), and first-game level wins only 20% to 24% when a Stairwell cannot be Fled. File: design/lab/checks/held-out.md."
+  },
+  {
+   "name": "The second player",
+   "state": "done",
+   "how": "Built independently. Each rule set must meet the targets under both players.",
+   "result": "On the held-out seeds (first 100): E 62% (52 to 71), E alternative 75% (66 to 82), e-stairwell 79% (70 to 86), e-noflee 75%, A 62%, B2 82%, D 35%, today's rules 0%. The second player's own Flee chain passes in every rule set except today's rules."
+  },
+  {
+   "name": "Source-blind playtesters",
+   "state": "failed",
+   "how": "Agents follow /playtest on each rule set and read nothing under app/src.",
+   "result": "Six runs back: 5 Victories and 1 Defeat. The bots' win-rate predictions fail (agents win far more). On changed rules, 4 of 4 Victories: (1) rule set A, seed 770002: turn 28, 0 Flees, \"a walkover\"; (2) rule set D, seed 770001: turn 31, 1 Flee; (3) probe p-roof-half (the Roof at 15/15), seed 770004: turn 34, 0 Flees; (4) probe p-rule-only (the hand rule; every number as printed), seed 770003: turn 33, 4 Flees, 2 of them after a Flee, three failed Roof tries. On today's rules, 1 Victory and 1 Defeat: (5) seed 770005: Victory on turn 29, 3 Flees, none after a Flee, the Roof Cleared on the second try with 31 and 32; (6) seed 770003: Defeat on the Roof on turn 44, 12 Flees, 9 of them directly after a Flee; no Flee for 30 turns, then four Flees in a row at the floor 5 Stairwell waiting for one card, then five Roof Flees with a best turn of 12 and 13 against 30 and 30. Runs 4 and 6 are the same seed with and without the hand rule, played by different agents: a Victory with 4 Flees against a Defeat with 12. That pair agrees with the bots on one point: the chain of Flees exists on today's rules, at the floor 5 Stairwell and on the Roof, and the players in run 6 held the pool under a met threshold in order to Flee cheaply. All six say that floors 1 to 4 are slack once Good Stuff is held in hand. Notes: design/lab/checks/blind-playtests/."
+  },
+  {
+   "name": "Recorded playtests",
+   "state": "failed",
+   "how": "The feel meter must rank the recorded playtests as their notes do. It is built on 01 to 14 and tested blind on 15 to 21.",
+   "result": "Run on the 7 playtests that the builders never saw (15 to 20, and your web-game run 21 from pull request 431). A separate checker wrote its judgement of each note first, then ran the meter. All 7 recorded runs replayed in full. Result by feel line (rank agreement with the notes; about 0.79 is needed with 7 playtests): dead turns PASS (0.86 and 0.95); Flee chain FAIL as a ranking (0.30; it separates the one run with no Flee from the six Flee spirals, and does not order the six); both act FAIL (−0.32; in these runs the score is almost the mirror of the Flee share); the scramble not confirmed (0.32); shape not confirmed (0.22). Limits: one grader, 7 playtests, six of them the same kind of run. The novice bot also fails here: on kits R37 to R43 every level Flees on 74% to 81% of turns where the recorded players Fled on 41% to 60%, and the recorded runs went further (four reached floor 5 or the Roof; 0% to 7% of bot runs did). Six of the seven recordings are an agent in the CLI, which may be a stronger player than a new pair. No held playtest is on today's kit R46.C71. Files: design/lab/checks/feel-blind.md and feel-blind-judgements.md."
+  },
+  {
+   "name": "The holder bot: why the bots and the agents differ",
+   "state": "done",
+   "result": "Cause found in code: the novice bot prices a card on its printed stats only, so it pays Holding cards as costs first and takes every Level Up; the second player counts a held stat as one turn's output and plays the card; the strong player gives nothing for stats that stand in hand. A new bot, holder, keeps them. Results on 200 confirm runs each: today's rules 0%; p-rule-only (the hand rule, numbers as printed) 0%; p-roof-half (floor 5 ×0.8, the Roof at 15/15) 47% (40 to 53); rule set D 95%; rule set A 100%; rule set E 99%. So for a player who holds Good Stuff, rule sets A, D and E are walkovers with a Flee on 0% to 2% of turns before the Roof. That agrees with the blind playtesters. Roof ladder for holder with the hand rule and floor 5 ×0.8: the Roof at 30/30 wins 0 of 200, 25/25 wins 3, 20/20 wins 26, 18/18 wins 46, 15/15 wins 112. With floor 5 as printed, nine runs in ten end on floor 5 whatever the Roof asks. Where holder loses, a chain of Flees decides: runs with 0 to 2 Flees won 80 of 86, runs with 6 or more won 2 of 60; the chain most often starts at the Ambush room Monster 5-3 right after an Ascend and continues at Comrade Black. Limit: holder is still weaker than the agents (agents won p-roof-half with 0 Flees and today's rules once in two runs), so its win rates on printed numbers are a lower bound. File: design/lab/checks/holding-gap.md."
+  }
+ ],
+ "players": [
+  {
+   "name": "Strong player",
+   "state": "done",
+   "role": "A search player that plays both hands as a team, with only the information two people at the table have. It shows what the rules allow.",
+   "result": "Two rounds, 0 wins on today's rules. Round two reaches the Roof in 31 of 100 runs (seeds 12000 to 12099; round one: 16 of 100) and never clears it. The Roof asks for 30 Oomph and 30 Scramble in one turn. Decks that real runs bring: the best possible first Roof turn, with the draw order known, has a median of 15 to 21 in both stats; 4 of 57 arrivals had any 30/30 line, and honest play found none. A hand-picked ideal deck (about 15 chosen reward cards for each character, every starter scrapped) has a 30/30 line in about half of its first Roof turns with the draw order known, and honest play wins about 5% with it. A run Clears about 15 rooms in total, so no run builds that deck. Limit of this measure: the test starts the Roof with empty hands, and a team that arrives with Holding cards in hand would do better."
+  },
+  {
+   "name": "Second player",
+   "state": "done",
+   "role": "A different method, built without sight of the strong player. It is the cross-check.",
+   "result": "0 wins of 100 on today's rules (seeds 11000 to 11099). Died on floor 3 / 4 / 5: 5 / 42 / 53. Never reached the Roof. It enumerates each turn exactly and uses no rollouts. Floors 4 and 5 ask for 20 to 41 stats in a turn, and the decks it builds make about 20."
+  },
+  {
+   "name": "Novice player",
+   "state": "done",
+   "role": "Bounded play: this turn only, a few candidate lines, ordinary mistakes. Fitted to the recorded playtests. Every win rate on this page is this player's.",
+   "result": "0 wins of 200 at every level on today's rules (seeds 10000 to 10199). Level novice ended on floor 2 / 3 / 4 / 5: 8 / 59 / 59 / 74. Fitted to playtests 05 to 14 on their own kits: Flee share 0.24 against 0.20 recorded, Flee after a Flee 0.64 against 0.65, cleared when a Clear was possible 0.95 against 0.96. It does not fit on reward choice or cards played per turn, and the recorded agents went further in whole runs than its top level. Held-out check (playtests 15 to 21): FAILED. The bot Flees more and loses earlier than the recorded players on those kits; see Checks."
+  },
+  {
+   "name": "Feel meter",
+   "state": "done",
+   "role": "Scores your written feel lines from the event log: in over your head, both players act, a Flee is a scramble and not a chain.",
+   "result": "Agreement with your notes on playtests 03 to 14 (rank correlation): Flee chain 0.99, both act 0.91, the scramble 0.81 after a redesign (was −0.30), dead turns 0.73 to 0.81, shape 0.58. The shape score is low-confidence: it cannot separate playtest 04 from the Victories. Held-out check (playtests 15 to 21): only dead turns passed; see Checks."
+  },
+  {
+   "name": "holder",
+   "state": "done",
+   "role": "A fourth bot, built after the blind playtests to play the agents' line. It keeps Holding Good Stuff in hand, counts those stats as standing, and takes a Level Up only when the card helps. It sees no hidden information.",
+   "result": "On the three recorded agent runs it ends 97% of turns the same way (Clear or Flee). Today's rules: 0 of 200. Rule sets A, D and E: 95% to 100%. It is still weaker than the agents on printed numbers."
+  }
+ ],
+ "baseline": [
+  {
+   "value": "0 of 200",
+   "label": "Runs the novice player wins on today's rules, at each of four skill levels. The second player wins 0 of 100.",
+   "source": "Lab, seeds 10000 to 10199 and 11000 to 11099"
+  },
+  {
+   "value": "0 of 500",
+   "label": "Runs the shipped greedy bot wins on today's rules. It mostly dies on floor 2.",
+   "source": "bin/nvu sim, kit R46.C71"
+  },
+  {
+   "value": "0 of 7",
+   "label": "Runs agent playtesters won since October.",
+   "source": "design/playtests"
+  },
+  {
+   "value": "82.9%",
+   "label": "After a Flee, the next turn is a Flee, over the 411 runs that the rules ended. After a Clear, 34.7%. With the 89 stalled runs counted uncut the figure is 98.6%; cut at 80 turns it is 87.3%.",
+   "source": "Feel meter, greedy bot, seeds 1 to 500"
+  },
+  {
+   "value": "4 of 57",
+   "label": "Arrivals at the Roof by the strong player where any line makes 30 Oomph and 30 Scramble on the first Roof turn, with the draw order known. Honest play found none. The median best turn is 15 in both stats.",
+   "source": "Strong player round two, seeds 10300 to 10449"
+  },
+  {
+   "value": "89 of 500",
+   "label": "Greedy runs that never end, inside the free-Flee stall once the Bad Stuff pool is empty.",
+   "source": "Feel meter, seeds 1 to 500"
+  }
+ ],
+ "progress": [
+  {
+   "name": "Engine switches (#344, Last Stand, Down, the stall)",
+   "state": "done",
+   "note": "22 options. 827 tests pass. Default rules replay every run as before."
+  },
+  {
+   "name": "Strong player",
+   "state": "done",
+   "note": "Two rounds merged. 0 wins on today's rules; the Roof at 30/30 is out of reach for the decks that runs build."
+  },
+  {
+   "name": "Second player",
+   "state": "done",
+   "note": "Merged. 0 of 100 on today's rules."
+  },
+  {
+   "name": "Novice player",
+   "state": "done",
+   "note": "Merged. 0 of 200 at every level on today's rules."
+  },
+  {
+   "name": "Feel meter",
+   "state": "done",
+   "note": "Merged. Being wired into the batch runner."
+  },
+  {
+   "name": "Lab harness and overlay files",
+   "state": "done",
+   "note": "Overlay files, batch runner, compare tool. Merged."
+  },
+  {
+   "name": "Play a rule set in the CLI and at the web table",
+   "state": "done",
+   "note": "bin/nvu play new --seed N --ruleset <id>, bin/nvu rules --ruleset <id>, and a rule-set picker at the web table."
+  },
+  {
+   "name": "Rule-set search",
+   "state": "done",
+   "note": "Five searches done: A, B1, B2, C, D and the combined E with three variants."
+  },
+  {
+   "name": "Search F: smaller cuts",
+   "state": "done",
+   "note": "Two files, f-mild and f-milder: the hand rule, floors 2 to 4 at ×0.9, ×0.95, ×0.85, floor 5 at ×0.5, the Roof at 11/11 with a Flee line of Exhaust 25 or 15. The careful bot wins 61% and 75% on confirm seeds; the novice bot 43% and 52%; the second player 17%. The Flee chain misses its band by 3 points. These files are tuned to a bot that the blind playtests show to be wrong, so they are kept as evidence and are not offered as answers. The search also measured why the bots differ from the agents: the careful bot holds its Holding cards but takes every Level Up offer (0 of 2,904 declined), so its deck is about 25 cards; the second player declines offers but owns one Holding card and plays it a third of the time. No bot plays the agents' line: a thin deck with three or more Holding cards kept in hand. File: design/lab/rulesets/f-mild.evidence.md."
+  },
+  {
+   "name": "Final checks",
+   "state": "running",
+   "note": "Held-out seeds: done, three rule sets pass under both bots. Recorded playtests: failed. Blind playtesters: 6 runs; the bots' win rates fail, the Flee chain on today's rules is confirmed by one run."
+  },
+  {
+   "name": "The holder bot",
+   "state": "done",
+   "note": "A fourth bot that plays the agents' line. Rule sets A, D and E are 95% to 100% for it; today's rules 0%; the probe with floor 5 ×0.8 and the Roof at 15/15 is 47%."
+  },
+  {
+   "name": "Answers on #344, #212 and #361",
+   "state": "waiting",
+   "note": "One comment per issue with the evidence for each letter."
+  }
+ ],
+ "footer": "Baseline facts are from kit R46.C71. Work is on draft pull request #443 (github.com/justinclayton/nvu-game/pull/443). Nothing on this page changes cards.yaml or rulebook.md."
+}

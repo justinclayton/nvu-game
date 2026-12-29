@@ -7,6 +7,7 @@
 
 import { CARD_CONTENT } from "../../content";
 import { execute } from "../engine";
+import { DEFAULT_RULES } from "../rules";
 import { emptyTurnRecord, mintCard, mintRoom } from "../setup";
 import type {
   Card,
@@ -188,6 +189,7 @@ export function rig(over: Partial<GameState> = {}): GameState {
   const base: GameState = {
     seed: 1,
     simplified: false,
+    rules: DEFAULT_RULES,
     floor: 1,
     turn: 1,
     phase: "Play",
@@ -195,6 +197,8 @@ export function rig(over: Partial<GameState> = {}): GameState {
     activeRoom: null,
     cleared: [],
     roomSupply: [],
+    stairwells: [],
+    heldRoom: null,
     Red: player(),
     Gray: player(),
     playZone: [],

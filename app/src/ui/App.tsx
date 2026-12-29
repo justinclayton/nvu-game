@@ -3,6 +3,7 @@
 
 import type { Replay } from "@application/replay";
 import type { Session } from "@application/session";
+import { isProposal, RuleSetProvider, type RuleSetSetting } from "./RuleSet";
 import type { LostRun } from "./LostRunNotice";
 import { Table, type SimplifiedSetting } from "./Table";
 import { SessionProvider } from "./useSession";
@@ -23,19 +24,25 @@ interface Props {
   readonly onOpenRun: (text: string) => string | null;
   readonly replay?: Replay | undefined;
   readonly simplified?: SimplifiedSetting | undefined;
+  /** The rule set the session was started under, the ones on offer, and how to start a run under another. Left out, the table knows of none. */
+  readonly ruleset?: RuleSetSetting | undefined;
   readonly lostRun?: LostRun | undefined;
 }
 
-export function App({ session, onNewRun, onOpenRun, replay, simplified, lostRun }: Props) {
+export function App({ session, onNewRun, onOpenRun, replay, simplified, ruleset, lostRun }: Props) {
+  const current = ruleset?.current ?? null;
   return (
     <SessionProvider value={session}>
-      <Table
-        onNewRun={onNewRun}
-        onOpenRun={onOpenRun}
-        replay={replay}
-        simplified={simplified}
-        lostRun={lostRun}
-      />
+      <RuleSetProvider value={isProposal(current) ? current : null}>
+        <Table
+          onNewRun={onNewRun}
+          onOpenRun={onOpenRun}
+          replay={replay}
+          simplified={simplified}
+          ruleset={ruleset}
+          lostRun={lostRun}
+        />
+      </RuleSetProvider>
     </SessionProvider>
   );
 }

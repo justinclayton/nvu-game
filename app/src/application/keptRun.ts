@@ -12,9 +12,11 @@
  */
 
 import type { CardContent } from "@domain/printed";
+import type { RuleOptions } from "@domain/rules";
 import { floorName } from "@domain/setup";
 import type { GameState } from "@domain/types";
-import { mismatchedField, runFile, type RunFile } from "./exportRun";
+import { mismatchedField, runFile, type RunFile, type RunRuleset } from "./exportRun";
+import type { ReplayRuleset } from "./replay";
 import { loadSession, type Note, type Session, type SessionState } from "./session";
 
 interface KeptRun extends RunFile {
@@ -41,16 +43,29 @@ function tableOf(state: GameState): string {
   ].join("|");
 }
 
-/** The run as text to keep, or null when there is nothing in it to lose: no move and no note yet. */
-export function keptRun(session: SessionState, at: Date, kit?: string): string | null {
+/**
+ * The run as text to keep, or null when there is nothing in it to lose: no
+ * move and no note yet. `ruleset` is the rule set the run is under, if any.
+ */
+export function keptRun(
+  session: SessionState,
+  at: Date,
+  kit?: string,
+  ruleset?: RunRuleset | null,
+): string | null {
   if (session.seed === null) return null;
   if (session.commands.length === 0 && session.notes.length === 0) return null;
-  const kept: KeptRun = { ...runFile(session, at, kit), table: tableOf(session.state) };
+  const kept: KeptRun = { ...runFile(session, at, kit, ruleset), table: tableOf(session.state) };
   return JSON.stringify(kept);
 }
 
 export type PickedUp =
-  | { readonly ok: true; readonly session: Session }
+  | {
+      readonly ok: true;
+      readonly session: Session;
+      /** The id of the rule set the run was played under, or null for none. */
+      readonly rulesetId: string | null;
+    }
   /** `why` is a sentence for the player. */
   | { readonly ok: false; readonly why: string };
 
@@ -79,18 +94,34 @@ function readKept(text: string): KeptRun | null {
   }
 }
 
-/** A kept run as a live session, exactly as it was left, or why it cannot be. */
-export function pickUpRun(text: string, content: CardContent): PickedUp {
+/**
+ * A kept run as a live session, exactly as it was left, or why it cannot be.
+ *
+ * A run kept under a rule set is picked up under that rule set, found by id
+ * through `rulesetById`, with its card list and rule options, as a run file is
+ * opened (`openRunFile`). One this table no longer has, or has as something
+ * else, has changed like any other.
+ */
+export function pickUpRun(
+  text: string,
+  content: CardContent,
+  rulesetById: (id: string) => ReplayRuleset | undefined = () => undefined,
+): PickedUp {
   const kept = readKept(text);
   if (!kept?.run) return { ok: false, why: DAMAGED };
   const changed: PickedUp = {
     ok: false,
     why: `The game has changed since your last run (${floorName(kept.floor)}, turn ${String(kept.turn)}), so it can't be picked up.`,
   };
-  if (mismatchedField(kept) !== null) return changed;
+  const named = kept.ruleset ? rulesetById(kept.ruleset.id) : undefined;
+  if (mismatchedField(kept, named ?? null) !== null) return changed;
   try {
-    const session = loadSession(kept.run, content, kept.notes);
-    return tableOf(session.getState().state) === kept.table ? { ok: true, session } : changed;
+    const session = named
+      ? loadSession(kept.run, named.content, kept.notes, named.rules as Partial<RuleOptions>)
+      : loadSession(kept.run, content, kept.notes);
+    return tableOf(session.getState().state) === kept.table
+      ? { ok: true, session, rulesetId: named?.id ?? null }
+      : changed;
   } catch {
     return changed;
   }

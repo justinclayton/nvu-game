@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>North vs Up rules lab</title>
+<meta name="claude:search" content="The rules lab report for the card game North vs Up. It lists proposed rule sets with before-and-after win rates and feel numbers, a playable table for each rule set, lettered questions for the designer, and the state of each check. A dark card-table page with cream cards. Also called a balance report or playtest lab.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Barlow+Semi+Condensed:wght@500;600;700&family=Saira+Stencil+One&display=swap" rel="stylesheet">
+<style>
+/* One visual world, the game's own table: dark felt, cream card stock, Red and Gray.
+   Layout: a status strip, then one section per thing the designer does here:
+   try it, read the rule sets, answer the questions, read the checks. */
+:root {
+  color-scheme: dark;
+  --table: #171f21;
+  --felt: #24363a;
+  --felt-deep: #1a2a2d;
+  --stock: #f5efe1;
+  --stock-edge: #cfc4ab;
+  --ink: #1c1a17;
+  --ink-soft: #5a5347;
+  --red: #b8382c;
+  --red-light: #ea9d94;
+  --gray: #62707c;
+  --gray-light: #b6c6d2;
+  --woah: #daa520;
+  --good: #3f8f4a;
+  --good-light: #8fd39b;
+  --print: rgba(245, 239, 225, 0.76);
+  --print-faint: rgba(245, 239, 225, 0.18);
+  --sans: "Alegreya Sans", "Gill Sans", "Trebuchet MS", sans-serif;
+  --display: "Barlow Semi Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --stencil: "Saira Stencil One", "Arial Black", sans-serif;
+}
+* { box-sizing: border-box; }
+html { background: var(--table); }
+body { margin: 0; background: var(--table); color: var(--stock); font: 18px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--woah); outline-offset: 3px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+header.top { padding: 22px 0 8px; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: baseline; justify-content: space-between; }
+.name { font: 400 22px/1 var(--stencil); letter-spacing: 0.06em; text-transform: uppercase; }
+.updated { color: var(--print); font-size: 16px; }
+h1 { margin: 10px 0 6px; font: 700 clamp(30px, 4.2vw, 46px)/1.05 var(--display); text-wrap: balance; max-width: 22ch; }
+.lede { margin: 0; color: var(--print); max-width: 66ch; }
+nav.jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 6px; }
+nav.jump a { font: 600 15px/1 var(--display); letter-spacing: 0.05em; text-transform: uppercase; text-decoration: none; border: 1.5px solid var(--print-faint); border-radius: 999px; padding: 9px 14px; }
+nav.jump a:hover { border-color: var(--stock); }
+section { padding: 30px 0 6px; }
+h2 { margin: 0 0 4px; font: 700 28px/1.1 var(--display); text-wrap: balance; }
+h2 + p.sub { margin: 0 0 16px; color: var(--print); max-width: 70ch; }
+h3 { margin: 0; font: 700 21px/1.15 var(--display); }
+.grid { display: grid; gap: 14px; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.grid.three { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.card { background: var(--stock); color: var(--ink); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card p { margin: 0; max-width: 64ch; }
+.card .soft { color: var(--ink-soft); font-size: 16px; }
+.felt { background: var(--felt); border: 1px solid var(--print-faint); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.felt p { margin: 0; color: var(--print); }
+.pill { display: inline-flex; align-items: center; gap: 6px; font: 700 14px/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; border-radius: 999px; padding: 6px 10px; white-space: nowrap; }
+.pill.done { background: var(--good); color: #fff; }
+.pill.running { background: var(--woah); color: var(--ink); }
+.pill.waiting { background: transparent; color: var(--print); border: 1.5px solid var(--print-faint); }
+.card .pill.waiting { color: var(--ink-soft); border-color: var(--stock-edge); }
+.pill.failed { background: var(--red); color: #fff; }
+.pill.proposed { background: #ecd9a0; color: var(--ink); }
+.row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
+.letter { font: 400 40px/0.9 var(--stencil); color: var(--red); }
+.big { font: 400 34px/1 var(--stencil); }
+.tablebox { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 16px; font-variant-numeric: tabular-nums; }
+th { font: 600 14px/1.2 var(--display); letter-spacing: 0.06em; text-transform: uppercase; text-align: left; color: var(--ink-soft); padding: 6px 10px 6px 0; border-bottom: 1.5px solid var(--stock-edge); }
+td { padding: 7px 10px 7px 0; border-bottom: 1px solid var(--stock-edge); vertical-align: top; }
+.felt th { color: var(--gray-light); border-color: var(--print-faint); }
+.felt td { border-color: var(--print-faint); }
+td.pass { color: var(--good); font-weight: 700; }
+td.fail { color: var(--red); font-weight: 700; }
+.bar { position: relative; height: 14px; background: #e4dcc8; border-radius: 7px; min-width: 120px; }
+.bar i { position: absolute; top: 0; bottom: 0; left: 0; background: var(--gray); border-radius: 7px; }
+.bar i.pass { background: var(--good); }
+.bar b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); left: 50%; }
+.bar u { position: absolute; top: 5px; height: 4px; background: var(--ink); opacity: .55; }
+ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+ol.opts { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+ol.opts li { display: grid; grid-template-columns: 30px 1fr; gap: 8px; }
+ol.opts .l { font: 400 22px/1.1 var(--stencil); color: var(--red); }
+ol.opts .ev { display: block; color: var(--ink-soft); font-size: 16px; }
+blockquote { margin: 0; padding: 2px 0 2px 14px; border-left: 4px solid var(--red); font-style: italic; }
+.src { font: 600 14px/1.2 var(--display); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-soft); }
+.felt .src { color: var(--gray-light); }
+iframe.game { width: 100%; height: min(820px, 86vh); border: 1px solid var(--print-faint); border-radius: 12px; background: #0e1415; display: block; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+button.pick, a.pick { font: 700 15px/1 var(--display); letter-spacing: 0.05em; text-transform: uppercase; color: var(--stock); background: transparent; border: 1.5px solid var(--print-faint); border-radius: 8px; padding: 10px 14px; cursor: pointer; text-decoration: none; }
+button.pick[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: #fff; }
+.card a.pick { color: var(--ink); border-color: var(--stock-edge); }
+footer { color: var(--print); font-size: 16px; padding: 30px 0 60px; max-width: 75ch; }
+@media (max-width: 560px) { body { font-size: 17px; } .card { padding: 16px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><span class="name">North vs Up · Rules lab</span><span class="updated" id="updated"></span></header>
+<section id="overview" style="padding-top:14px"><h2>What this page is</h2>
+<div class="grid two" style="margin-top:12px">
+<div class="card"><h3>The background</h3>
+<p>This is a report from an experiment on <em>North vs Up</em>. The question: which rule or number changes would let a new pair of players win about half their runs or more, and still make the game feel the way you want?</p>
+<p>It started because nobody was winning. On today's rules, the simple bot that ships with the game won 0 of 500 runs, and the Claude agents that playtest it won 0 of 7 since October.</p>
+<p>The lab writes a set of rule changes (a "rule set"), has bots play hundreds of runs with it, and reports the win rate. Every rule set is a proposal. The real game does not change unless you say so.</p></div>
+<div class="card"><h3>Who the players are</h3>
+<p>Every player in the results is a bot: a program that plays both Red and Gray. No real people have been measured.</p>
+<ul class="plain">
+<li><strong>Novice player:</strong> a bot that stands in for a new pair of people. It looks only at the current turn, considers a few plays and makes ordinary mistakes. It has four skill levels: first game, novice, regular and careful. The main win rates are its novice level.</li>
+<li><strong>Second player:</strong> a separate bot, not the second person at the table. It was built a different way to double-check the novice's results.</li>
+<li><strong>Strong player:</strong> a bot that searches for the best play, to show what the rules allow.</li>
+</ul></div>
+<div class="card"><h3>Where it stands</h3>
+<p id="overview-state"></p>
+<p class="soft">The latest result is just below. What the lab needs from you comes after it.</p></div>
+<div class="card"><h3>Words used below</h3>
+<ul class="plain">
+<li><strong>R46 and C71:</strong> today's version of the rulebook and of the cards.</li>
+<li><strong>Threshold:</strong> the Oomph or Scramble a room asks for. "×0.8" means cut to 80%.</li>
+<li><strong>Flee target:</strong> a Flee should not simply lead to another Flee. The proposed limit is on question Q7.</li>
+<li><strong>Seed:</strong> the number that fixes a run's shuffles. "Held-out" seeds are ones that the bots' builders never saw.</li>
+</ul></div>
+</div></section>
+<p class="src" style="color:var(--gray-light);margin:26px 0 0">Latest result</p>
+<h1 id="headline">Rules lab</h1>
+<p class="lede" id="lede"></p>
+<nav class="jump" aria-label="Sections">
+  <a href="#overview">Overview</a><a href="#try">Try it</a><a href="#sets">Rule sets</a><a href="#questions">Questions for you</a><a href="#ruling">Your #233 ruling</a><a href="#checks">Checks</a><a href="#players">Players</a><a href="#progress">Progress</a>
+</nav>
+
+<section id="needs-s"><h2>What is needed from you</h2><p class="sub">Nothing here changes <code>cards.yaml</code> or <code>rulebook.md</code>. Every change is a tagged proposal. You rule on the numbers.</p><div class="grid two" id="needs"></div></section>
+<section id="try"><h2>Try it</h2><p class="sub" id="try-sub"></p><div id="try-body"></div></section>
+<section id="sets"><h2>Rule sets</h2><p class="sub">Each rule set is an overlay file on R46 and C71, tagged <code>proposed</code>. The win rate is the novice player's. The bar shows the 95% interval. The line marks one half.</p><div class="grid" id="sets-body"></div></section>
+<section id="questions"><h2>Questions for you</h2><p class="sub">Where your text leaves a gap, the lab does not guess. Each gap is a lettered question. Where the lab could build every reading as a switch, the evidence for each letter is listed.</p><div class="grid two" id="questions-body"></div></section>
+<section id="ruling"><h2>This reopens your #233 ruling</h2><div class="grid two" id="ruling-body"></div></section>
+<section id="checks"><h2>Checks</h2><p class="sub">A rule set counts only when all of these agree with the prediction.</p><div class="grid two" id="checks-body"></div></section>
+<section id="players"><h2>Players and the feel meter</h2><p class="sub">Results on today's rules (R46, C71) unless a row says otherwise.</p><div class="grid two" id="players-body"></div></section>
+<section id="baseline-s"><h2>Where the game stands today</h2><div class="grid three" id="baseline"></div></section>
+<section id="progress"><h2>Progress</h2><div class="felt"><div class="tablebox"><table id="progress-body"></table></div></div></section>
+<footer id="foot"></footer>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const pct = x => x == null ? "–" : (100 * x).toFixed(x < 0.1 || x > 0.9 ? 1 : 0) + "%";
+const pill = s => `<span class="pill ${esc(s)}">${esc({ done: "Done", running: "Running", waiting: "Not started", failed: "Failed", proposed: "Proposed" }[s] || s)}</span>`;
+function winBar(r) {
+  if (r.win == null) return "";
+  const lo = Math.max(0, r.lo ?? r.win), hi = Math.min(1, r.hi ?? r.win);
+  return `<div class="bar" role="img" aria-label="Win rate ${pct(r.win)}, 95% interval ${pct(lo)} to ${pct(hi)}"><i class="${lo > 0.5 ? "pass" : ""}" style="width:${100 * r.win}%"></i><u style="left:${100 * lo}%;width:${100 * (hi - lo)}%"></u><b></b></div>`;
+}
+function render(d) {
+  $("updated").textContent = "Updated " + d.updated;
+  $("headline").textContent = d.headline;
+  $("lede").textContent = d.lede;
+  // overview: worked out from the progress list, so it stays current
+  const named = st => d.progress.filter(p => p.state === st).map(p => p.name).join("; ");
+  $("overview-state").textContent = [
+    `${d.rulesets.length} proposed rule sets have results so far.`,
+    named("running") && `Still running: ${named("running")}.`,
+    named("waiting") && `Not started: ${named("waiting")}.`,
+    d.checks.every(c => c.state === "done") ? "" : "The checks are not finished, so treat every win rate as an early result."
+  ].filter(Boolean).join(" ");
+  $("needs").innerHTML = d.needs.map(n => `<div class="card"><h3>${esc(n.title)}</h3><p>${esc(n.text)}</p>${n.how ? `<p class="soft">${esc(n.how)}</p>` : ""}</div>`).join("");
+  // try it
+  $("try-sub").textContent = d.table.note;
+  if (d.table.src) {
+    const sets = d.table.sets || [];
+    $("try-body").innerHTML = `<div class="btns" id="set-btns" style="margin-bottom:12px">${sets.map((s, i) => `<button type="button" class="pick" data-src="${esc(s.src)}" aria-pressed="${i === 0}">${esc(s.label)}</button>`).join("")}</div><iframe class="game" id="game" title="The North vs Up table" src="${esc(sets[0] ? sets[0].src : d.table.src)}"></iframe>`;
+    $("try-body").addEventListener("click", e => { const b = e.target.closest("button.pick"); if (!b) return; document.querySelectorAll("#set-btns .pick").forEach(x => x.setAttribute("aria-pressed", x === b)); $("game").src = b.dataset.src; });
+  } else $("try-body").innerHTML = `<div class="felt"><p>${esc(d.table.pending)}</p></div>`;
+  // rule sets
+  $("sets-body").innerHTML = d.rulesets.length ? d.rulesets.map(s => `<article class="card" id="set-${esc(s.letter)}">
+    <div class="row"><div class="row" style="justify-content:flex-start"><span class="letter">${esc(s.letter)}</span><h3>${esc(s.title)}</h3></div><div class="row">${pill("proposed")}${s.state ? pill(s.state) : ""}</div></div>
+    <p>${esc(s.summary)}</p>
+    <div><span class="src">Changes from today</span><ul class="plain">${s.changes.map(c => `<li>${esc(c.text)} <span class="soft">(${esc(c.source)})</span></li>`).join("")}</ul></div>
+    <div class="tablebox"><table><thead><tr><th>Player</th><th>Seeds</th><th>Runs</th><th>Win rate</th><th></th><th>Flee after Flee</th><th>Flee after Clear</th><th>Both act</th><th>Turns</th></tr></thead><tbody>
+    ${s.rows.map(r => `<tr><td>${esc(r.player)}</td><td>${esc(r.seeds)}</td><td>${r.n ?? "–"}</td><td class="${r.lo > 0.5 ? "pass" : ""}">${pct(r.win)}${r.lo != null ? ` <span class="soft">(${pct(r.lo)}–${pct(r.hi)})</span>` : ""}</td><td>${winBar(r)}</td><td>${pct(r.fleeAfterFlee)}</td><td>${pct(r.fleeAfterClear)}</td><td>${pct(r.bothAct)}</td><td>${r.turns ?? "–"}</td></tr>`).join("")}
+    </tbody></table></div>
+    ${s.notes ? `<p class="soft">${esc(s.notes)}</p>` : ""}
+    ${s.replays && s.replays.length ? `<div class="btns">${s.replays.map(r => `<a class="pick" href="${esc(r.href)}">${esc(r.label)}</a>`).join("")}</div>` : ""}
+  </article>`).join("") : `<div class="felt"><p>${esc(d.rulesetsPending)}</p></div>`;
+  // questions
+  $("questions-body").innerHTML = d.questions.map(q => `<article class="card"><div class="row"><h3>${esc(q.id)}. ${esc(q.topic)}</h3><span class="src">${esc(q.source)}</span></div>${q.quote ? `<blockquote>${esc(q.quote)}</blockquote>` : ""}<p>${esc(q.text)}</p><ol class="opts">${q.options.map(o => `<li><span class="l">${esc(o.letter)}</span><span>${esc(o.text)}${o.evidence ? `<span class="ev">${esc(o.evidence)}</span>` : ""}</span></li>`).join("")}</ol></article>`).join("");
+  $("ruling-body").innerHTML = d.ruling.map(r => `<div class="card"><h3>${esc(r.title)}</h3>${r.quote ? `<blockquote>${esc(r.quote)}</blockquote>` : ""}<p>${esc(r.text)}</p></div>`).join("");
+  $("checks-body").innerHTML = d.checks.map(c => `<div class="card"><div class="row"><h3>${esc(c.name)}</h3>${pill(c.state)}</div><p>${esc(c.how)}</p>${c.result ? `<p class="soft">${esc(c.result)}</p>` : ""}</div>`).join("");
+  $("players-body").innerHTML = d.players.map(p => `<div class="card"><div class="row"><h3>${esc(p.name)}</h3>${pill(p.state)}</div><p>${esc(p.role)}</p>${p.result ? `<p class="soft">${esc(p.result)}</p>` : ""}</div>`).join("");
+  $("baseline").innerHTML = d.baseline.map(b => `<div class="felt"><span class="big">${esc(b.value)}</span><p>${esc(b.label)}</p><span class="src">${esc(b.source)}</span></div>`).join("");
+  $("progress-body").innerHTML = `<thead><tr><th>Part</th><th>State</th><th>Note</th></tr></thead><tbody>${d.progress.map(p => `<tr><td>${esc(p.name)}</td><td>${pill(p.state)}</td><td>${esc(p.note)}</td></tr>`).join("")}</tbody>`;
+  $("foot").textContent = d.footer;
+}
+fetch("data.json").then(r => r.json()).then(render).catch(e => { $("lede").textContent = "The page data did not load: " + e.message; });
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+# A probe for the blind playtesters, not a tuned rule set: today's cards and
+# thresholds, with only the two rule changes. It marks the hard end of the
+# ladder between today's rules and e-combined.
+
+id: p-rule-only
+title: "Probe: when you Flee, discard your hand; the empty Bad Stuff pool rule; no number changes"
+status: proposed
+base: { rules: R46, cards: C71 }
+provenance: >-
+  Machine-made probe for the source-blind playtest check. Both rule options are
+  machine proposals from the rule-set search (direction D). No card number is
+  changed. Not tuned and not confirmed on any seeds.
+
+rules:
+  fleeHand: discarded
+  badStuffPoolEmpty: exhaust1
+
+cards: []

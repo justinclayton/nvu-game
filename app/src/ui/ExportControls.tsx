@@ -7,6 +7,7 @@
 
 import { EXPORTS, type ExportFile } from "@application/exportRun";
 import { KIT_REVISION } from "./kit";
+import { useRuleSet } from "./RuleSet";
 import { useSession } from "./useSession";
 
 /** Hand the person a file to keep. */
@@ -25,6 +26,8 @@ export function saveFile(file: ExportFile): void {
 
 export function ExportControls() {
   const session = useSession();
+  // A run under a proposed rule set says so in its file, so it is only ever replayed under that rule set.
+  const ruleset = useRuleSet();
 
   return (
     <div className="log__exports">
@@ -36,7 +39,7 @@ export function ExportControls() {
           className="button button--small"
           title={`.${extension} — ${what}`}
           onClick={() => {
-            saveFile(build(session.getState(), new Date(), KIT_REVISION));
+            saveFile(build(session.getState(), new Date(), KIT_REVISION, ruleset));
           }}
         >
           .{extension}

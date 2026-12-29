@@ -1,0 +1,3512 @@
+{
+  "format": "nvu-run/1",
+  "exportedAt": "2026-12-28T23:25:07.360Z",
+  "cards": "4425baaac0c6",
+  "rules": "R46",
+  "kit": "R46.C71-v43",
+  "floor": 6,
+  "turn": 29,
+  "phase": "GameOver",
+  "outcome": "Victory",
+  "run": {
+    "seed": 770005,
+    "simplified": true,
+    "commands": [
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Security Turnstile#1",
+        "bottom": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Charge#4",
+        "payWith": [
+          "Lean In#1",
+          "Shove#2"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Shove#3",
+        "payWith": [
+          "Charge#2"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Peek Around Corner#2",
+        "payWith": [
+          "Pick The Lock#3"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pick The Lock#1",
+        "payWith": [
+          "Peek Around Corner#1",
+          "Pick The Lock#5"
+        ]
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Junk Launcher#1"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Lean In#1"
+        ]
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Synergy Link#2"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Peek Around Corner#1"
+        ]
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Tunnel of Rubble#1",
+        "bottom": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Charge#3",
+        "payWith": [
+          "Shove#4",
+          "Charge#1"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pick The Lock#4",
+        "payWith": [
+          "Duck Under#2",
+          "Duck Under#4"
+        ]
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "I Know Kung Fu#1"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Peek Around Corner#2"
+        ]
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Brute Recycle#2"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Shove#2"
+        ]
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Ventilation Shaft#1",
+        "bottom": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Charge#3",
+        "payWith": [
+          "Shove#1",
+          "Overdrive#1"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pick The Lock#2",
+        "payWith": [
+          "Duck Under#1",
+          "Work The Angles#1"
+        ]
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Pivot#2"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Work The Angles#1"
+        ]
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Fast Follow#1"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Shove#1"
+        ]
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Regular Room...OF DOOM#1",
+        "bottom": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Charge#2",
+        "payWith": [
+          "Shove#4",
+          "Charge#4"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pick The Lock#5",
+        "payWith": [
+          "Duck Under#3",
+          "Duck Under#2"
+        ]
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Reckless Swing#1"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Shove#4"
+        ]
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Quick Vault#2"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Duck Under#1"
+        ]
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Gross Thing#1",
+        "bottom": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "I Know Kung Fu#1",
+        "payWith": [
+          "Duck Under#4"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Synergy Link#2",
+        "payWith": [
+          "Pick The Lock#4"
+        ]
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": "Gray",
+        "count": 1
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": "Gray",
+        "count": 1
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pick The Lock#1",
+        "payWith": [
+          "Pick The Lock#3",
+          "Pick The Lock#5"
+        ]
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": "Gray",
+        "count": 1
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Cutting Torch#2"
+        ]
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Pack Mule#1"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": []
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Puzzle Room#1",
+        "bottom": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Quick Vault#2",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Overdrive#2",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pick The Lock#4",
+        "payWith": [
+          "Duck Under#3",
+          "Duck Under#2"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Overdrive#3",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Duck Under#4",
+        "payWith": [
+          "Pick The Lock#2"
+        ]
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Covering Fire#1"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Duck Under#3"
+        ]
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Bull Rush#2"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": []
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "I Know Kung Fu#1",
+        "payWith": [
+          "Duck Under#4"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pivot#2",
+        "payWith": [
+          "Pick The Lock#4",
+          "Pick The Lock#2"
+        ]
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": "Gray",
+        "count": 1
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Fast Follow#2"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Charge#1"
+        ]
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Pivot#1"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Duck Under#4"
+        ]
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Room 1-3#1",
+        "bottom": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pack Mule#1",
+        "payWith": [
+          "Covering Fire#1"
+        ]
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Charge#3"
+        ]
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Charge#4"
+        ]
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pivot#2",
+        "payWith": [
+          "Charge#3",
+          "Charge#4"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Fast Follow#1",
+        "payWith": []
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Hack the Doors#1"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Charge#3"
+        ]
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Momentum Shift#1"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": []
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Regular Monster 2#1",
+        "bottom": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pick The Lock#1",
+        "payWith": [
+          "Pick The Lock#3",
+          "Pick The Lock#5"
+        ]
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Gears & Glitch#1",
+        "bottom": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Overdrive#1",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Overdrive#3",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Overdrive#2",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Bull Rush#2",
+        "payWith": [
+          "Junk Launcher#1"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Torn Seal#4",
+        "payWith": [
+          "Duck Under#2"
+        ]
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "It Pays To Be Reckless#1"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": []
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Synergy Link#1"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Charge#4"
+        ]
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Gravity...Room#1",
+        "bottom": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Momentum Shift#1",
+        "payWith": [
+          "Fast Follow#2"
+        ]
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Faceful Of Slime#2"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pick The Lock#3",
+        "payWith": [
+          "Pick The Lock#4",
+          "Pick The Lock#2"
+        ]
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "EXHAUST_CARD",
+        "cardId": "Junk Launcher#1"
+      },
+      {
+        "type": "EXHAUST_CARD",
+        "cardId": "Fast Follow#2"
+      },
+      {
+        "type": "EXHAUST_CARD",
+        "cardId": "Pick The Lock#4"
+      },
+      {
+        "type": "EXHAUST_CARD",
+        "cardId": "Pick The Lock#2"
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Mercenaries#1",
+        "bottom": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Quick Vault#2",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "I Know Kung Fu#1",
+        "payWith": [
+          "Pick The Lock#5"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Synergy Link#1",
+        "payWith": [
+          "Pack Mule#1"
+        ]
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": "Gray",
+        "count": 1
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": "Gray",
+        "count": 1
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pivot#2",
+        "payWith": [
+          "Duck Under#2",
+          "Pick The Lock#1"
+        ]
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": "Gray",
+        "count": 1
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Cutting Torch#2",
+        "payWith": [
+          "Charge#2"
+        ]
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Momentum Shift#2"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Charge#2"
+        ]
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Hack the Doors#2"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Pick The Lock#3"
+        ]
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Springy Boots#3"
+        ]
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Power Glove#3"
+        ]
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Scrap Pile#1",
+        "bottom": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Quick Vault#2",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pivot#1",
+        "payWith": [
+          "Covering Fire#1",
+          "Hack the Doors#1"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Reckless Swing#1",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Bull Rush#2",
+        "payWith": [
+          "Brute Recycle#2"
+        ]
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Salvaged Blueprint#2"
+        ]
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Power Glove#4"
+        ]
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Crumbling Armory#1",
+        "bottom": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Salvaged Blueprint#2",
+        "payWith": []
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Hack the Doors#2"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Overdrive#1",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Synergy Link#1",
+        "payWith": [
+          "Duck Under#2"
+        ]
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": "Gray",
+        "count": 2
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pivot#2",
+        "payWith": [
+          "Hack the Doors#2",
+          "Pick The Lock#5"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Overdrive#2",
+        "payWith": []
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Riot Shield#1"
+        ]
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Grav Harness#1"
+        ]
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "High-Frequency Scanner#2"
+        ]
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Springy Boots#4"
+        ]
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "I'll Take That#2"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Pick The Lock#5"
+        ]
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Fast Follow#3"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": []
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Gravity...Room#1",
+        "bottom": []
+      },
+      {
+        "type": "CHOOSE_PILE",
+        "pile": "Red deck"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "I Know Kung Fu#1",
+        "payWith": [
+          "Pack Mule#1"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "High-Frequency Scanner#2",
+        "payWith": []
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": "Gray",
+        "count": 1
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Hit 'n Run#1"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": []
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Zen Mode#1"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": []
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Outrun The Laser#1",
+        "bottom": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Riot Shield#1",
+        "payWith": [
+          "Overdrive#3"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Synergy Link#1",
+        "payWith": [
+          "I'll Take That#2"
+        ]
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": "Gray",
+        "count": 2
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Hack the Doors#1",
+        "payWith": [
+          "Hack the Doors#2"
+        ]
+      },
+      {
+        "type": "CHOOSE_PILE",
+        "pile": "Gray reward pool"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Covering Fire#2",
+          "One Man's Junk#1",
+          "Catch Your Breath#1"
+        ]
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Tag Team#2"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": []
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Hit 'n Run#2"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": []
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Slimy Bio-Hazard Containment#1",
+        "bottom": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Quick Vault#2",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Salvaged Blueprint#2",
+        "payWith": []
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Covering Fire#1"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pivot#1",
+        "payWith": [
+          "Pack Mule#1",
+          "I'll Take That#2"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Riot Shield#1",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Synergy Link#1",
+        "payWith": [
+          "Hack the Doors#2"
+        ]
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": "Gray",
+        "count": 2
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "I Know Kung Fu#1",
+        "payWith": [
+          "Covering Fire#1"
+        ]
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "High-Frequency Scanner#1"
+        ]
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Corrosive Acid#2"
+        ]
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Springy Boots#5"
+        ]
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Rust#1"
+        ]
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_PILE",
+        "pile": "Red reward pool"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Reckless Swing#2",
+          "Second Wind#2"
+        ]
+      },
+      {
+        "type": "CHOOSE_PILE",
+        "pile": "Gray reward pool"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Sharing Is Caring#1",
+          "Catch Your Breath#2"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pivot#2",
+        "payWith": [
+          "Hit 'n Run#1",
+          "Hit 'n Run#2"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Hack the Doors#1",
+        "payWith": [
+          "High-Frequency Scanner#2"
+        ]
+      },
+      {
+        "type": "CHOOSE_PILE",
+        "pile": "Red reward pool"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": []
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Quick Vault#1"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Covering Fire#1"
+        ]
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Heavy Pockets#1"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": []
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Regular Monster 4#1",
+        "bottom": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Quick Vault#1",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pivot#1",
+        "payWith": [
+          "Pick The Lock#2",
+          "Hit 'n Run#1"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Momentum Shift#1",
+        "payWith": []
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Momentum Shift#2"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Fast Follow#2",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Fast Follow#1",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Overdrive#2",
+        "payWith": []
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Duct Tape & Wire#2"
+        ]
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Springy Boots#2"
+        ]
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": null
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": null
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Laser Grid#1",
+        "bottom": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Hack the Doors#2",
+        "payWith": [
+          "Pack Mule#1"
+        ]
+      },
+      {
+        "type": "CHOOSE_PILE",
+        "pile": "Red reward pool"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Second Wind#1"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Duct Tape & Wire#2",
+        "payWith": [
+          "Fast Follow#3"
+        ]
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": null
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Heavy Pockets#2"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": []
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Ticking Time Bomb#1",
+        "bottom": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pivot#2",
+        "payWith": [
+          "Duck Under#2",
+          "Hit 'n Run#2"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Cutting Torch#2",
+        "payWith": [
+          "Tag Team#2"
+        ]
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Cross Punch#2"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": []
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": null
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": null
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": null
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Oasis of Doom#1",
+        "bottom": []
+      },
+      {
+        "type": "CHOOSE_PILE",
+        "pile": "Red deck"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Heavy Pockets#1",
+          "Power Glove#3"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Overdrive#1",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "It Pays To Be Reckless#1",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Quick Vault#2",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Salvaged Blueprint#2",
+        "payWith": []
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Hack the Doors#1"
+        ]
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": []
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Pick The Lock#4"
+        ]
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": []
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Pick The Lock#2"
+        ]
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Sexy Blob#1",
+        "bottom": []
+      },
+      {
+        "type": "CHOOSE_PILE",
+        "pile": "Good Stuff pool"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": []
+      },
+      {
+        "type": "CHOOSE_PILE",
+        "pile": "Gray reward pool"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "One Man's Junk#2",
+          "Catch Your Breath#2",
+          "In Step#1"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "I Know Kung Fu#1",
+        "payWith": [
+          "I'll Take That#2"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "High-Frequency Scanner#2",
+        "payWith": []
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": "Gray",
+        "count": 1
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "High-Frequency Scanner#1",
+        "payWith": []
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": "Gray",
+        "count": 1
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Quick Vault#2",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Quick Vault#1",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pivot#2",
+        "payWith": [
+          "Pick The Lock#1",
+          "Duck Under#2"
+        ]
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": null,
+        "count": 0
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Faceful Of Slime#2",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pivot#1",
+        "payWith": [
+          "I'll Take That#2",
+          "Hit 'n Run#1"
+        ]
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": null,
+        "count": 0
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Reckless Swing#1",
+        "payWith": []
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Electric Surge Suit#1"
+        ]
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Duct Tape & Wire#3"
+        ]
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Stim Pack#1"
+        ]
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Pocket Dynamo#3"
+        ]
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": null
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": null
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": null
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": null
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Monster 5-3#1",
+        "bottom": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Quick Vault#2",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "I Know Kung Fu#1",
+        "payWith": [
+          "Duck Under#2"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pack Mule#1",
+        "payWith": [
+          "Hit 'n Run#1"
+        ]
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": []
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": "Gray",
+        "count": 1
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Stim Pack#1",
+        "payWith": [
+          "Hack the Doors#2"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pivot#1",
+        "payWith": [
+          "Hit 'n Run#2",
+          "Hack the Doors#1"
+        ]
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": null,
+        "count": 0
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "High-Frequency Scanner#2",
+        "payWith": []
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": null,
+        "count": 0
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Fast Follow#2",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Overdrive#1",
+        "payWith": []
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": null
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": null
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "The Authorities#1",
+        "bottom": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Quick Vault#1",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Salvaged Blueprint#2",
+        "payWith": []
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Duck Under#2"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Quick Vault#2",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "I Know Kung Fu#1",
+        "payWith": [
+          "Duck Under#2"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "High-Frequency Scanner#2",
+        "payWith": []
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": "Gray",
+        "count": 1
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Duct Tape & Wire#3",
+        "payWith": [
+          "Duck Under#2"
+        ]
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": null,
+        "count": 0
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pivot#1",
+        "payWith": [
+          "Hack the Doors#1",
+          "Hack the Doors#2"
+        ]
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": null,
+        "count": 0
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Reckless Swing#1",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Pocket Dynamo#3",
+        "payWith": []
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": null
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Duct Tape & Wire#4"
+        ]
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Power Glove#1"
+        ]
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Cutting Torch#1"
+        ]
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Overcharged Battery#3"
+        ]
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "EXHAUST_CARD",
+        "cardId": "Torn Seal#1"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Double Dark Hallway of Death#1",
+        "bottom": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Cutting Torch#1",
+        "payWith": [
+          "Hit 'n Run#1",
+          "Hit 'n Run#2"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Overcharged Battery#3",
+        "payWith": [
+          "Heavy Pockets#2"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Stim Pack#1",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Fast Follow#3",
+        "payWith": []
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Power Glove#5"
+        ]
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Springy Boots#1"
+        ]
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "EXHAUST_CARD",
+        "cardId": "Fast Follow#2"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Comrade Black#1",
+        "bottom": []
+      },
+      {
+        "type": "CHOOSE_PILE",
+        "pile": "Gray deck"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Quick Vault#2",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "I Know Kung Fu#1",
+        "payWith": [
+          "Duck Under#2"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Quick Vault#1",
+        "payWith": []
+      },
+      {
+        "type": "EXHAUST_CARD",
+        "cardId": "Duck Under#2"
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Cutting Torch#1",
+        "payWith": [
+          "Stim Pack#1",
+          "Salvaged Blueprint#2"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Hit 'n Run#2",
+        "payWith": [
+          "Hack the Doors#1"
+        ]
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Pivot#2"
+        ]
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": "Gray",
+        "count": 1
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Hit 'n Run#1",
+        "payWith": [
+          "Pack Mule#1"
+        ]
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Pick The Lock#1"
+        ]
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": null,
+        "count": 0
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": null
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": null
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": []
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": []
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_PILE",
+        "pile": "Gray deck"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Momentum Shift#2",
+        "payWith": [
+          "Junk Launcher#1"
+        ]
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Torn Seal#1"
+        ]
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "EXHAUST_CARD",
+        "cardId": "Junk Launcher#1"
+      },
+      {
+        "type": "EXHAUST_CARD",
+        "cardId": "Heavy Pockets#1"
+      },
+      {
+        "type": "EXHAUST_CARD",
+        "cardId": "Heavy Pockets#2"
+      },
+      {
+        "type": "EXHAUST_CARD",
+        "cardId": null
+      },
+      {
+        "type": "EXHAUST_CARD",
+        "cardId": null
+      },
+      {
+        "type": "EXHAUST_CARD",
+        "cardId": "Pick The Lock#1"
+      },
+      {
+        "type": "EXHAUST_CARD",
+        "cardId": "I'll Take That#2"
+      },
+      {
+        "type": "EXHAUST_CARD",
+        "cardId": "Hit 'n Run#1"
+      },
+      {
+        "type": "EXHAUST_CARD",
+        "cardId": "Pivot#2"
+      },
+      {
+        "type": "EXHAUST_CARD",
+        "cardId": "High-Frequency Scanner#2"
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_PILE",
+        "pile": "Gray deck"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "I Know Kung Fu#1",
+        "payWith": [
+          "Duck Under#2"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "High-Frequency Scanner#1",
+        "payWith": []
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": "Gray",
+        "count": 1
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Stim Pack#1",
+        "payWith": [
+          "Hack the Doors#2"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Quick Vault#1",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Quick Vault#2",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Fast Follow#2",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Fast Follow#1",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Overcharged Battery#3",
+        "payWith": [
+          "Shove#3"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Cutting Torch#1",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Duct Tape & Wire#4",
+        "payWith": [
+          "Hit 'n Run#2"
+        ]
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": "Gray",
+        "count": 1
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Duct Tape & Wire#3",
+        "payWith": [
+          "Salvaged Blueprint#2"
+        ]
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": "Gray",
+        "count": 1
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pivot#1",
+        "payWith": [
+          "Duck Under#2",
+          "Hack the Doors#1"
+        ]
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": "Gray",
+        "count": 1
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Hit 'n Run#2",
+        "payWith": [
+          "Duck Under#2"
+        ]
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "High-Frequency Scanner#2"
+        ]
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": "Gray",
+        "count": 1
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "High-Frequency Scanner#2",
+        "payWith": []
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": null,
+        "count": 0
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Hack the Doors#2",
+        "payWith": [
+          "Duck Under#2"
+        ]
+      },
+      {
+        "type": "CHOOSE_PILE",
+        "pile": "Bad Stuff pool"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": []
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": null,
+        "count": 0
+      },
+      {
+        "type": "END_PLAY"
+      }
+    ]
+  },
+  "notes": [
+    {
+      "at": 260,
+      "text": "Floor 1 took 7 turns with no Flee. We farmed every room for Level Ups before the Stairwell because nothing punishes lingering. Red sat out turns 5 and 7: Gray's I Know Kung Fu alone met the Oomph side. Felt like a walkover."
+    },
+    {
+      "at": 311,
+      "text": "Turn 9: Ambush forced Regular Monster 2 (O8 and S8, or S10). Gray drew four Pick The Lock and a Pivot: five cost-2 cards means one play, Scramble 4. Red's best Scramble is Bull Rush 2. No line reaches S8, so we Flee. Gray plays one Pick The Lock paying with two more just to cycle the clogged hand; Red holds three Overdrives for next turn."
+    },
+    {
+      "at": 329,
+      "text": "Turn 10: Stairwell Gears & Glitch revealed while Red holds exactly Oomph 14 (three Overdrives plus Bull Rush). We wanted Maintenance (two Level Ups each) but it sits in the same flip group as the Ambush room we just failed, so every time it shows the Ambush takes the turn. Gray cannot make Scramble 8 reliably. We take the sure Ascend with two Level Ups and leave five Floor 2 rooms unseen or unplayed."
+    },
+    {
+      "at": 388,
+      "text": "Turn 11, Floor 3: thresholds jump to 15 on two of the first three rooms. Took Gravity Room (O8 and S8). Gray again holds three Pick The Lock; S8 needs two cost-2 Scramble cards, six cards from a hand of five. Red gambled Momentum Shift for It Pays To Be Reckless and missed. Flee. Gray cycles Pick The Locks."
+    },
+    {
+      "at": 405,
+      "text": "Flee penalty 'Exhaust 2' let Gray pick two Pick The Locks out of the discard pile. That thins the worst cards for the rest of the floor, so the penalty felt like a small favour, not a cost. Red exhausted Junk Launcher and a discarded Fast Follow."
+    },
+    {
+      "at": 577,
+      "text": "Turn 15: Red now holds two Power Gloves, Springy Boots and Riot Shield. The pool starts at O6 S6 before a card is played (Gray holds Boots too). Red did not play a card this turn and had no reason to. Holding items turn Red into a passive stat stick who draws one card a turn."
+    },
+    {
+      "at": 699,
+      "text": "Floor 3 done on turn 18 after one Flee. Once we had Holding Good Stuff (Boots, Gloves) and Grav Harness with draw cards, every room on the floor fell, including S14 and the O15/S15 pair. Good Stuff did more for us than any Level Up card. On Ascend all the held items go back into the deck, so the passive pool resets."
+    },
+    {
+      "at": 814,
+      "text": "Floor 4 Level Ups: Gray has skipped four in a row. The Gray reward pool keeps showing One Man's Junk, Catch Your Breath, Covering Fire, In Step, Sharing Is Caring. Nothing in it raises Scramble, and with a 22 card deck we no longer want filler."
+    },
+    {
+      "at": 840,
+      "text": "Turn 22: Salvaged Blueprint with Grav Harness held. Blueprint drew 2, Harness drew 2 more (Pick The Lock, I'll Take That). The 'place 1 card from your hand on top of your deck' prompt listed only 8 of my 10 hand cards: the two Harness draws were not offered. I wanted to put Pick The Lock back and could not. Looks like the choice was built before the Harness draws landed."
+    },
+    {
+      "at": 933,
+      "text": "Floor 4 cleared in 5 turns with no Flee, skipping two rooms. On the Stairwell Gray played 7 cards and drew 14 through Kung Fu, Quick Vaults and Grav Harness; we met O20 and S20 together. All four Level Ups from it were skipped as filler. No clock means we only enter the Stairwell when the hand is already enough."
+    },
+    {
+      "at": 1189,
+      "text": "Roof, turn 28: Supreme Commander asks O30 and S30, Relentless, Flee is Exhaust 5 each. After the Ascend shuffle all our held items are spread through decks of 32 and 26, and the opening hands make about O10 S8. We cannot win this turn. Plan: treat Exhaust 5 as a mulligan. Exhaust the junk hand, keep the good cards the Scanner showed on top of Gray's deck (Scanner, Kung Fu, Boots), and build a hand over a few turns."
+    },
+    {
+      "at": 1280,
+      "text": "Roof, turn 29: won on the second Roof turn. Gray drew Harness, Kung Fu and a Scanner off the top, then drew the whole deck. With the deck empty, Kung Fu plus Harness kept reshuffling the cards I had just paid with back into my hand, so payment stopped being a cost. Gray played 12 cards. Final pool O31 S32 against O30 S30."
+    }
+  ],
+  "log": [
+    "Floor 1 is built: 7 rooms.",
+    "Turn Start phase starts.",
+    "Revealed: The Sentry Drone, Ventilation Shaft, Security Turnstile.",
+    "You are in: Security Turnstile.",
+    "To the bottom of the Floor deck: Ventilation Shaft, The Sentry Drone.",
+    "Red draws Charge.",
+    "Red draws Lean In.",
+    "Red draws Shove.",
+    "Red draws Shove.",
+    "Red draws Charge.",
+    "Gray draws Pick The Lock.",
+    "Gray draws Peek Around Corner.",
+    "Gray draws Peek Around Corner.",
+    "Gray draws Pick The Lock.",
+    "Gray draws Pick The Lock.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Red pays with Lean In, Shove, discarding them.",
+    "Red plays Charge.",
+    "Red pays with Charge, discarding it.",
+    "Red plays Shove.",
+    "Gray pays with Pick The Lock, discarding it.",
+    "Gray plays Peek Around Corner.",
+    "Peek Around Corner triggers: Gray draws Pick The Lock.",
+    "Gray pays with Peek Around Corner, Pick The Lock, discarding them.",
+    "Gray plays Pick The Lock.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Scramble 5 met — Gray Levels Up.",
+    "Oomph 5 met — Red Levels Up.",
+    "Security Turnstile is Cleared.",
+    "Security Turnstile triggers: Red Levels Up and reveals Break Through, Junk Launcher, Zen Mode.",
+    "Red takes Junk Launcher for their Level Up.",
+    "Lean In is Scrapped.",
+    "Security Turnstile triggers: Gray Levels Up and reveals One Man's Junk, Hit 'n Run, Synergy Link.",
+    "Gray takes Synergy Link for their Level Up.",
+    "Peek Around Corner is Scrapped.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Red discards Charge from their play zone.",
+    "Red discards Shove from their play zone.",
+    "Gray discards Peek Around Corner from their play zone.",
+    "Gray discards Pick The Lock from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 1 —",
+    "Turn Start phase starts.",
+    "Revealed: Tunnel of Rubble, Regular Room...OF DOOM, Puzzle Room.",
+    "You are in: Tunnel of Rubble.",
+    "To the bottom of the Floor deck: Puzzle Room, Regular Room...OF DOOM.",
+    "Red draws Charge.",
+    "Red draws Charge.",
+    "Red draws Shove.",
+    "Red draws Overdrive.",
+    "Red draws Overdrive.",
+    "Gray draws Duck Under.",
+    "Gray draws Duck Under.",
+    "Gray draws Pick The Lock.",
+    "Gray draws Duck Under.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Red pays with Shove, Charge, discarding them.",
+    "Red plays Charge.",
+    "Gray pays with Duck Under, Duck Under, discarding them.",
+    "Gray plays Pick The Lock.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Oomph 4 and Scramble 4 met — Both players Level Up.",
+    "Tunnel of Rubble is Cleared.",
+    "Tunnel of Rubble triggers: Gray Levels Up and reveals One Man's Junk, I Know Kung Fu, Synergy Link.",
+    "Tunnel of Rubble triggers: Red Levels Up and reveals Brute Recycle, Brute Recycle, Rhythm & Bruise.",
+    "Gray takes I Know Kung Fu for their Level Up.",
+    "Peek Around Corner is Scrapped.",
+    "Red takes Brute Recycle for their Level Up.",
+    "Shove is Scrapped.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Red discards Charge from their play zone.",
+    "Gray discards Pick The Lock from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 2 —",
+    "Turn Start phase starts.",
+    "Revealed: Gross Thing, Ventilation Shaft, The Sentry Drone.",
+    "You are in: Ventilation Shaft.",
+    "To the bottom of the Floor deck: The Sentry Drone, Gross Thing.",
+    "Red draws Overdrive.",
+    "Red draws Shove.",
+    "Red's deck is empty — the discard pile shuffles in to make a new one (8 cards).",
+    "Red draws Charge.",
+    "Gray draws Work The Angles.",
+    "Gray draws Duck Under.",
+    "Gray's deck is empty — the discard pile shuffles in to make a new one (8 cards).",
+    "Gray draws Duck Under.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Red pays with Shove, Overdrive, discarding them.",
+    "Red plays Charge.",
+    "Gray pays with Duck Under, Work The Angles, discarding them.",
+    "Gray plays Pick The Lock.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Oomph 4 and Scramble 4 met — Both players Level Up.",
+    "Ventilation Shaft is Cleared.",
+    "Ventilation Shaft triggers: Gray Levels Up and reveals Quick Vault, Hack the Doors, Pivot.",
+    "Ventilation Shaft triggers: Red Levels Up and reveals Tag Team, Cross Punch, Fast Follow.",
+    "Gray takes Pivot for their Level Up.",
+    "Work The Angles is Scrapped.",
+    "Red takes Fast Follow for their Level Up.",
+    "Shove is Scrapped.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Red discards Charge from their play zone.",
+    "Gray discards Pick The Lock from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 3 —",
+    "Turn Start phase starts.",
+    "Revealed: Puzzle Room, Regular Room...OF DOOM, The Sentry Drone.",
+    "You are in: Regular Room...OF DOOM.",
+    "To the bottom of the Floor deck: The Sentry Drone, Puzzle Room.",
+    "Red draws Charge.",
+    "Red draws Charge.",
+    "Red draws Shove.",
+    "Gray draws Synergy Link.",
+    "Gray draws Pick The Lock.",
+    "Gray draws Pick The Lock.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Red pays with Shove, Charge, discarding them.",
+    "Red plays Charge.",
+    "Gray pays with Duck Under, Duck Under, discarding them.",
+    "Gray plays Pick The Lock.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Oomph 4 and Scramble 4 met — Both players Level Up.",
+    "Regular Room...OF DOOM is Cleared.",
+    "Regular Room...OF DOOM triggers: Red Levels Up and reveals Reckless Swing, Tag Team, Reckless Swing.",
+    "Regular Room...OF DOOM triggers: Gray Levels Up and reveals In Step, Catch Your Breath, Quick Vault.",
+    "Red takes Reckless Swing for their Level Up.",
+    "Shove is Scrapped.",
+    "Gray takes Quick Vault for their Level Up.",
+    "Duck Under is Scrapped.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Red discards Charge from their play zone.",
+    "Gray discards Pick The Lock from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 4 —",
+    "Turn Start phase starts.",
+    "Revealed: Gross Thing, The Sentry Drone, Puzzle Room.",
+    "You are in: Gross Thing.",
+    "To the bottom of the Floor deck: The Sentry Drone, Puzzle Room.",
+    "Red draws Brute Recycle.",
+    "Red draws Charge.",
+    "Red draws Junk Launcher.",
+    "Gray draws I Know Kung Fu.",
+    "Gray draws Duck Under.",
+    "Gray draws Pick The Lock.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Gray pays with Duck Under, discarding it.",
+    "Gray plays I Know Kung Fu.",
+    "Gray pays with Pick The Lock, discarding it.",
+    "Gray plays Synergy Link.",
+    "Synergy Link triggers: Gray draws Pick The Lock.",
+    "I Know Kung Fu triggers: Gray's deck is empty — the discard pile shuffles in to make a new one (8 cards).",
+    "I Know Kung Fu triggers: Gray draws Pick The Lock.",
+    "Gray pays with Pick The Lock, Pick The Lock, discarding them.",
+    "Gray plays Pick The Lock.",
+    "I Know Kung Fu triggers: Gray draws Pick The Lock.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Oomph 5 met — Red gets Good Stuff.",
+    "Scramble 5 met — Gray Levels Up.",
+    "Gross Thing is Cleared.",
+    "Gross Thing triggers: Red reveals Good Stuff: Pocket Dynamo, Cutting Torch, Duct Tape & Wire.",
+    "Red gets Cutting Torch.",
+    "Red takes Cutting Torch into hand.",
+    "Gross Thing triggers: Gray Levels Up and reveals Pack Mule, Sharing Is Caring, I'll Take That.",
+    "Gray takes Pack Mule for their Level Up.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Gray discards I Know Kung Fu from their play zone.",
+    "Gray discards Synergy Link from their play zone.",
+    "Gray discards Pick The Lock from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 5 —",
+    "Turn Start phase starts.",
+    "Revealed: The Sentry Drone, Puzzle Room.",
+    "You are in: Puzzle Room.",
+    "To the bottom of the Floor deck: The Sentry Drone.",
+    "Gray draws Duck Under.",
+    "Gray draws Duck Under.",
+    "Gray draws Duck Under.",
+    "Gray draws Quick Vault.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Gray plays Quick Vault.",
+    "Quick Vault triggers: Gray draws Pivot.",
+    "Quick Vault triggers: Gray draws Pick The Lock.",
+    "Red plays Overdrive.",
+    "Overdrive triggers: Red Exhausts Shove.",
+    "Gray pays with Duck Under, Duck Under, discarding them.",
+    "Gray plays Pick The Lock.",
+    "Red plays Overdrive.",
+    "Overdrive triggers: Red's deck is empty — the discard pile shuffles in to make a new one (6 cards).",
+    "Overdrive triggers: Red Exhausts Charge.",
+    "Gray pays with Pick The Lock, discarding it.",
+    "Gray plays Duck Under.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Oomph 3 and Scramble 5 met — Both players Level Up.",
+    "Puzzle Room is Cleared.",
+    "Puzzle Room triggers: Gray Levels Up and reveals Covering Fire, I'll Take That, In Step.",
+    "Puzzle Room triggers: Red Levels Up and reveals Set 'Em Up, Second Wind, Bull Rush.",
+    "Gray takes Covering Fire for their Level Up.",
+    "Duck Under is Scrapped.",
+    "Red takes Bull Rush for their Level Up.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Red discards Overdrive from their play zone.",
+    "Red discards Overdrive from their play zone.",
+    "Gray discards Quick Vault from their play zone.",
+    "Gray discards Pick The Lock from their play zone.",
+    "Gray discards Duck Under from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 6 —",
+    "Turn Start phase starts.",
+    "You are in: The Sentry Drone.",
+    "Red draws Fast Follow.",
+    "Gray's deck is empty — the discard pile shuffles in to make a new one (12 cards).",
+    "Gray draws Pick The Lock.",
+    "Gray draws Duck Under.",
+    "Gray draws I Know Kung Fu.",
+    "Gray draws Pick The Lock.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Gray pays with Duck Under, discarding it.",
+    "Gray plays I Know Kung Fu.",
+    "Gray pays with Pick The Lock, Pick The Lock, discarding them.",
+    "Gray plays Pivot.",
+    "I Know Kung Fu triggers: Gray draws Covering Fire.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Oomph 8 met — Ascend, and both players Level Up.",
+    "The Sentry Drone is Cleared.",
+    "The Sentry Drone triggers: Red Levels Up and reveals Fast Follow, Set 'Em Up, Heavy Pockets.",
+    "The Sentry Drone triggers: Gray Levels Up and reveals Pivot, Covering Fire, Hit 'n Run.",
+    "Red takes Fast Follow for their Level Up.",
+    "Charge is Scrapped.",
+    "Gray takes Pivot for their Level Up.",
+    "Duck Under is Scrapped.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Gray discards I Know Kung Fu from their play zone.",
+    "Gray discards Pivot from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 7 —",
+    "Floor 1 is clear.",
+    "Red shuffles 10 cards back in.",
+    "Gray shuffles 6 cards back in.",
+    "Floor 2 is built: 7 rooms.",
+    "Turn Start phase starts.",
+    "Revealed: Room 1-3, Dark Room, Automated Defense Turret.",
+    "You are in: Room 1-3.",
+    "To the bottom of the Floor deck: Dark Room, Automated Defense Turret.",
+    "Red draws Charge.",
+    "Red draws Charge.",
+    "Red draws Fast Follow.",
+    "Red draws Junk Launcher.",
+    "Gray draws Pack Mule.",
+    "Gray draws Pick The Lock.",
+    "Gray draws Covering Fire.",
+    "Gray draws Pivot.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Gray pays with Covering Fire, discarding it.",
+    "Gray plays Pack Mule.",
+    "Pack Mule triggers: Gray takes Charge into hand.",
+    "Pack Mule triggers: Gray takes Charge into hand.",
+    "Gray pays with Charge, Charge, discarding them.",
+    "Gray plays Pivot.",
+    "Red plays Fast Follow.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Oomph 4 and Scramble 7 met — Both players Level Up.",
+    "Room 1-3 is Cleared.",
+    "Room 1-3 triggers: Gray Levels Up and reveals Catch Your Breath, Hack the Doors, One Man's Junk.",
+    "Room 1-3 triggers: Red Levels Up and reveals Junk Launcher, Momentum Shift, Rhythm & Bruise.",
+    "Gray takes Hack the Doors for their Level Up.",
+    "Charge is Scrapped.",
+    "Red takes Momentum Shift for their Level Up.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Red discards Fast Follow from their play zone.",
+    "Gray discards Pack Mule from their play zone.",
+    "Gray discards Pivot from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 8 —",
+    "Turn Start phase starts.",
+    "Revealed: Regular Monster 2, Overgrown Hydroponics Bay, Maintenance.",
+    "You are in: Regular Monster 2.",
+    "To the bottom of the Floor deck: Overgrown Hydroponics Bay, Maintenance.",
+    "Red draws Bull Rush.",
+    "Red draws Overdrive.",
+    "Red draws Overdrive.",
+    "Red draws Overdrive.",
+    "Gray draws Pick The Lock.",
+    "Gray draws Pick The Lock.",
+    "Gray draws Pivot.",
+    "Gray draws Pick The Lock.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Gray pays with Pick The Lock, Pick The Lock, discarding them.",
+    "Gray plays Pick The Lock.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "You Flee Regular Monster 2.",
+    "Regular Monster 2 triggers: Gray gets Torn Seal.",
+    "Regular Monster 2 triggers: Gray takes Torn Seal into hand.",
+    "Regular Monster 2 triggers: Red gets Faceful Of Slime.",
+    "Regular Monster 2 triggers: Red takes Faceful Of Slime into hand.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Faceful Of Slime triggers: Faceful Of Slime goes to Red's deck.",
+    "Gray discards Pick The Lock from their play zone.",
+    "Regular Monster 2 goes to the bottom of the Floor deck.",
+    "Cleanup phase ends.",
+    "— end of turn 9 —",
+    "Turn Start phase starts.",
+    "Revealed: Gears & Glitch, Dark Room, Automated Defense Turret.",
+    "You are in: Gears & Glitch.",
+    "To the bottom of the Floor deck: Dark Room, Automated Defense Turret.",
+    "Gray draws Synergy Link.",
+    "Gray draws Duck Under.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Red plays Overdrive.",
+    "Overdrive triggers: Red Exhausts Faceful Of Slime.",
+    "Red plays Overdrive.",
+    "Overdrive triggers: Red Exhausts Reckless Swing.",
+    "Red plays Overdrive.",
+    "Overdrive triggers: Red Exhausts Shove.",
+    "Red pays with Junk Launcher, discarding it.",
+    "Red plays Bull Rush.",
+    "Gray pays with Duck Under, discarding it.",
+    "Torn Seal is Scrapped.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Oomph 12 met — Ascend, and both players Level Up.",
+    "Gears & Glitch is Cleared.",
+    "Gears & Glitch triggers: Red Levels Up and reveals It Pays To Be Reckless, Second Wind, Heavy Pockets.",
+    "Gears & Glitch triggers: Gray Levels Up and reveals Hit 'n Run, One Man's Junk, Synergy Link.",
+    "Red takes It Pays To Be Reckless for their Level Up.",
+    "Gray takes Synergy Link for their Level Up.",
+    "Charge is Scrapped.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Red discards Overdrive from their play zone.",
+    "Red discards Overdrive from their play zone.",
+    "Red discards Overdrive from their play zone.",
+    "Red discards Bull Rush from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 10 —",
+    "Floor 2 is clear.",
+    "Red shuffles 11 cards back in.",
+    "Gray shuffles 12 cards back in.",
+    "Floor 3 is built: 7 rooms.",
+    "Turn Start phase starts.",
+    "Revealed: Scrap Pile, Gravity...Room, Slimy Bio-Hazard Containment.",
+    "You are in: Gravity...Room.",
+    "To the bottom of the Floor deck: Slimy Bio-Hazard Containment, Scrap Pile.",
+    "Red draws Faceful Of Slime.",
+    "Red draws Overdrive.",
+    "Red draws Fast Follow.",
+    "Red draws Momentum Shift.",
+    "Red draws Cutting Torch.",
+    "Gray draws Pivot.",
+    "Gray draws I Know Kung Fu.",
+    "Gray draws Pick The Lock.",
+    "Gray draws Pick The Lock.",
+    "Gray draws Pick The Lock.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Red pays with Fast Follow, discarding it.",
+    "Red plays Momentum Shift.",
+    "Momentum Shift triggers: Red draws Junk Launcher.",
+    "Momentum Shift triggers: Red draws Reckless Swing.",
+    "Momentum Shift triggers: Red Exhausts Faceful Of Slime.",
+    "Heavy triggers: Red Exhausts Shove.",
+    "Gray pays with Pick The Lock, Pick The Lock, discarding them.",
+    "Gray plays Pick The Lock.",
+    "Heavy triggers: Gray Exhausts Synergy Link.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "You Flee Gravity...Room.",
+    "Gravity...Room triggers: Red Exhausts Junk Launcher.",
+    "Gravity...Room triggers: Red Exhausts Fast Follow.",
+    "Gravity...Room triggers: Gray Exhausts Pick The Lock.",
+    "Gravity...Room triggers: Gray Exhausts Pick The Lock.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Red discards Momentum Shift from their play zone.",
+    "Gray discards Pick The Lock from their play zone.",
+    "Gravity...Room goes to the bottom of the Floor deck.",
+    "Cleanup phase ends.",
+    "— end of turn 11 —",
+    "Turn Start phase starts.",
+    "Revealed: Outrun The Laser, Mercenaries, Crumbling Armory.",
+    "You are in: Mercenaries.",
+    "To the bottom of the Floor deck: Crumbling Armory, Outrun The Laser.",
+    "Red draws Charge.",
+    "Red draws Bull Rush.",
+    "Gray draws Pivot.",
+    "Gray draws Quick Vault.",
+    "Gray draws Pack Mule.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Gray plays Quick Vault.",
+    "Quick Vault triggers: Gray draws Pick The Lock.",
+    "Quick Vault triggers: Gray draws Synergy Link.",
+    "Gray pays with Pick The Lock, discarding it.",
+    "Gray plays I Know Kung Fu.",
+    "Gray pays with Pack Mule, discarding it.",
+    "Gray plays Synergy Link.",
+    "Synergy Link triggers: Gray draws Duck Under.",
+    "I Know Kung Fu triggers: Gray draws Pick The Lock.",
+    "Gray pays with Duck Under, Pick The Lock, discarding them.",
+    "Gray plays Pivot.",
+    "I Know Kung Fu triggers: Gray draws Covering Fire.",
+    "Red pays with Charge, discarding it.",
+    "Red plays Cutting Torch.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Oomph 15 met — Both players Level Up. Both players get Good Stuff.",
+    "Mercenaries is Cleared.",
+    "Mercenaries triggers: Red Levels Up and reveals Break Through, Momentum Shift, Reckless Swing.",
+    "Mercenaries triggers: Gray Levels Up and reveals Hack the Doors, Quick Vault, In Step.",
+    "Red takes Momentum Shift for their Level Up.",
+    "Charge is Scrapped.",
+    "Gray takes Hack the Doors for their Level Up.",
+    "Pick The Lock is Scrapped.",
+    "Mercenaries triggers: Gray reveals Good Stuff: Springy Boots, Power Glove, Riot Shield.",
+    "Mercenaries triggers: Red reveals Good Stuff: Salvaged Blueprint, Scrap Magnet, Power Glove.",
+    "Gray gets Springy Boots.",
+    "Gray takes Springy Boots into hand.",
+    "Red gets Power Glove.",
+    "Red takes Power Glove into hand.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Red discards Cutting Torch from their play zone.",
+    "Gray discards Quick Vault from their play zone.",
+    "Gray discards I Know Kung Fu from their play zone.",
+    "Gray discards Synergy Link from their play zone.",
+    "Gray discards Pivot from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 12 —",
+    "Turn Start phase starts.",
+    "Revealed: The Iron Sentinel, Slimy Bio-Hazard Containment, Scrap Pile.",
+    "You are in: Scrap Pile.",
+    "To the bottom of the Floor deck: The Iron Sentinel, Slimy Bio-Hazard Containment.",
+    "Red draws Brute Recycle.",
+    "Gray draws Hack the Doors.",
+    "Gray's deck is empty — the discard pile shuffles in to make a new one (9 cards).",
+    "Gray draws Quick Vault.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Gray plays Quick Vault.",
+    "Quick Vault triggers: Gray draws Pack Mule.",
+    "Quick Vault triggers: Gray draws Synergy Link.",
+    "Gray pays with Covering Fire, Hack the Doors, discarding them.",
+    "Gray plays Pivot.",
+    "Red plays Reckless Swing.",
+    "Reckless Swing triggers: Red Exhausts It Pays To Be Reckless.",
+    "Red pays with Brute Recycle, discarding it.",
+    "Red plays Bull Rush.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Oomph 15 met — Both Players get Good Stuff.",
+    "Scrap Pile is Cleared.",
+    "Scrap Pile triggers: Gray reveals Good Stuff: Scrap Magnet, Cutting Torch, Salvaged Blueprint.",
+    "Scrap Pile triggers: Red reveals Good Stuff: A Pair Of Stitch-Em-Ups, Overcharged Battery, Power Glove.",
+    "Gray gets Salvaged Blueprint.",
+    "Gray takes Salvaged Blueprint into hand.",
+    "Red gets Power Glove.",
+    "Red takes Power Glove into hand.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Red discards Reckless Swing from their play zone.",
+    "Red discards Bull Rush from their play zone.",
+    "Gray discards Quick Vault from their play zone.",
+    "Gray discards Pivot from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 13 —",
+    "Turn Start phase starts.",
+    "Revealed: Gravity...Room, Crumbling Armory, Outrun The Laser.",
+    "You are in: Crumbling Armory.",
+    "To the bottom of the Floor deck: Gravity...Room, Outrun The Laser.",
+    "Red draws Overdrive.",
+    "Red draws Overdrive.",
+    "Gray draws Pivot.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Gray plays Salvaged Blueprint.",
+    "Salvaged Blueprint triggers: Gray draws Hack the Doors.",
+    "Salvaged Blueprint triggers: Gray draws Duck Under.",
+    "Salvaged Blueprint triggers: Hack the Doors goes to Gray's deck.",
+    "Red plays Overdrive.",
+    "Overdrive triggers: Red Exhausts Fast Follow.",
+    "Gray pays with Duck Under, discarding it.",
+    "Gray plays Synergy Link.",
+    "Synergy Link triggers: Gray draws Hack the Doors.",
+    "Synergy Link triggers: Gray draws Pick The Lock.",
+    "Gray pays with Hack the Doors, Pick The Lock, discarding them.",
+    "Gray plays Pivot.",
+    "Red plays Overdrive.",
+    "Overdrive triggers: Red's deck is empty — the discard pile shuffles in to make a new one (6 cards).",
+    "Overdrive triggers: Red Exhausts Bull Rush.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Oomph 16 met — Both players get 2 Good Stuff.",
+    "Scramble 8 met — Both players Level Up.",
+    "Crumbling Armory is Cleared.",
+    "Crumbling Armory triggers: Red reveals Good Stuff: Overcharged Battery, Riot Shield, Crowbar.",
+    "Crumbling Armory triggers: Gray reveals Good Stuff: Grav Harness, Stim Pack, Crowbar.",
+    "Red gets Riot Shield.",
+    "Red takes Riot Shield into hand.",
+    "Gray gets Grav Harness.",
+    "Gray takes Grav Harness into hand.",
+    "Crumbling Armory triggers: Gray reveals Good Stuff: Power Glove, Cutting Torch, High-Frequency Scanner.",
+    "Crumbling Armory triggers: Red reveals Good Stuff: Springy Boots, Springy Boots, Crowbar.",
+    "Gray gets High-Frequency Scanner.",
+    "Gray takes High-Frequency Scanner into hand.",
+    "Red gets Springy Boots.",
+    "Red takes Springy Boots into hand.",
+    "Crumbling Armory triggers: Gray Levels Up and reveals Catch Your Breath, Sharing Is Caring, I'll Take That.",
+    "Crumbling Armory triggers: Red Levels Up and reveals Fast Follow, Bull Rush, Cross Punch.",
+    "Gray takes I'll Take That for their Level Up.",
+    "Pick The Lock is Scrapped.",
+    "Red takes Fast Follow for their Level Up.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Red discards Overdrive from their play zone.",
+    "Red discards Overdrive from their play zone.",
+    "Gray discards Salvaged Blueprint from their play zone.",
+    "Gray discards Synergy Link from their play zone.",
+    "Gray discards Pivot from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 14 —",
+    "Turn Start phase starts.",
+    "Revealed: The Iron Sentinel, Slimy Bio-Hazard Containment, Gravity...Room.",
+    "You are in: Gravity...Room.",
+    "To the bottom of the Floor deck: Slimy Bio-Hazard Containment, The Iron Sentinel.",
+    "Gray draws I Know Kung Fu.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "High-Frequency Scanner triggers: A look at the Red deck: Reckless Swing, Momentum Shift, Momentum Shift.",
+    "Gray pays with Pack Mule, discarding it.",
+    "Gray plays I Know Kung Fu.",
+    "Heavy triggers: Gray Exhausts Pick The Lock.",
+    "Gray plays High-Frequency Scanner.",
+    "Heavy triggers: Gray's deck is empty — the discard pile shuffles in to make a new one (11 cards).",
+    "Heavy triggers: Gray Exhausts Duck Under.",
+    "I Know Kung Fu triggers: Gray draws Synergy Link.",
+    "Grav Harness triggers: Gray draws Pivot.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Oomph 8 and Scramble 8 met — Both players Level Up.",
+    "Gravity...Room is Cleared.",
+    "Gravity...Room triggers: Gray Levels Up and reveals In Step, I'll Take That, Hit 'n Run.",
+    "Gravity...Room triggers: Red Levels Up and reveals Zen Mode, Break Through, Brute Recycle.",
+    "Gray takes Hit 'n Run for their Level Up.",
+    "Red takes Zen Mode for their Level Up.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Gray discards I Know Kung Fu from their play zone.",
+    "Gray discards High-Frequency Scanner from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 15 —",
+    "Turn Start phase starts.",
+    "Revealed: Outrun The Laser, Slimy Bio-Hazard Containment, The Iron Sentinel.",
+    "You are in: Outrun The Laser.",
+    "To the bottom of the Floor deck: The Iron Sentinel, Slimy Bio-Hazard Containment.",
+    "Gray draws I'll Take That.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Red pays with Overdrive, discarding it.",
+    "Red plays Riot Shield.",
+    "Gray pays with I'll Take That, discarding it.",
+    "Gray plays Synergy Link.",
+    "Synergy Link triggers: Gray draws Salvaged Blueprint.",
+    "Synergy Link triggers: Gray draws Quick Vault.",
+    "Grav Harness triggers: Gray draws Hack the Doors.",
+    "Grav Harness triggers: Gray draws Hack the Doors.",
+    "Gray pays with Hack the Doors, discarding it.",
+    "Gray plays Hack the Doors.",
+    "Hack the Doors triggers: A look at the Gray reward pool: Covering Fire, One Man's Junk, Catch Your Breath.",
+    "Hack the Doors triggers: Gray moves One Man's Junk, Covering Fire, Catch Your Breath to the bottom of the Gray reward pool.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Scramble 14 met — Both players Level Up.",
+    "Outrun The Laser is Cleared.",
+    "Outrun The Laser triggers: Red Levels Up and reveals Rhythm & Bruise, Cross Punch, Tag Team.",
+    "Outrun The Laser triggers: Gray Levels Up and reveals Hit 'n Run, One Man's Junk, In Step.",
+    "Red takes Tag Team for their Level Up.",
+    "Gray takes Hit 'n Run for their Level Up.",
+    "Riot Shield triggers: Red takes Riot Shield into hand.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Gray discards Synergy Link from their play zone.",
+    "Gray discards Hack the Doors from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 16 —",
+    "Turn Start phase starts.",
+    "Revealed: The Iron Sentinel, Slimy Bio-Hazard Containment.",
+    "You are in: Slimy Bio-Hazard Containment.",
+    "To the bottom of the Floor deck: The Iron Sentinel.",
+    "Slimy Bio-Hazard Containment triggers: Red gets Corrosive Acid.",
+    "Slimy Bio-Hazard Containment triggers: Red takes Corrosive Acid into hand.",
+    "Slimy Bio-Hazard Containment triggers: Gray gets Rust.",
+    "Slimy Bio-Hazard Containment triggers: Gray takes Rust into hand.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Gray plays Quick Vault.",
+    "Quick Vault triggers: Gray draws Pack Mule.",
+    "Quick Vault triggers: Gray draws Pivot.",
+    "Grav Harness triggers: Gray draws Covering Fire.",
+    "Grav Harness triggers: Gray's deck is empty — the discard pile shuffles in to make a new one (8 cards).",
+    "Grav Harness triggers: Gray draws I'll Take That.",
+    "Gray plays Salvaged Blueprint.",
+    "Salvaged Blueprint triggers: Gray draws Hack the Doors.",
+    "Salvaged Blueprint triggers: Gray draws Hit 'n Run.",
+    "Grav Harness triggers: Gray draws Hit 'n Run.",
+    "Grav Harness triggers: Gray draws Synergy Link.",
+    "Salvaged Blueprint triggers: Covering Fire goes to Gray's deck.",
+    "Gray pays with Pack Mule, I'll Take That, discarding them.",
+    "Gray plays Pivot.",
+    "Red plays Riot Shield.",
+    "Gray pays with Hack the Doors, discarding it.",
+    "Gray plays Synergy Link.",
+    "Synergy Link triggers: Gray draws Covering Fire.",
+    "Synergy Link triggers: Gray draws High-Frequency Scanner.",
+    "Grav Harness triggers: Gray draws I Know Kung Fu.",
+    "Grav Harness triggers: Gray draws Hack the Doors.",
+    "Gray pays with Covering Fire, discarding it.",
+    "Gray plays I Know Kung Fu.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Oomph 15 met — Red gets Good Stuff. Gray may Scrap a card from their hand or discard pile.",
+    "Scramble 15 met — Gray gets Good Stuff. Red may Scrap a card from their hand or discard pile.",
+    "Slimy Bio-Hazard Containment is Cleared.",
+    "Slimy Bio-Hazard Containment triggers: Gray reveals Good Stuff: Crowbar, High-Frequency Scanner, High-Frequency Scanner.",
+    "Gray gets High-Frequency Scanner.",
+    "Gray takes High-Frequency Scanner into hand.",
+    "Corrosive Acid is Scrapped.",
+    "Slimy Bio-Hazard Containment triggers: Red reveals Good Stuff: Springy Boots, Duct Tape & Wire, Riot Shield.",
+    "Red gets Springy Boots.",
+    "Red takes Springy Boots into hand.",
+    "Rust is Scrapped.",
+    "Riot Shield triggers: Red takes Riot Shield into hand.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Gray discards Quick Vault from their play zone.",
+    "Gray discards Salvaged Blueprint from their play zone.",
+    "Gray discards Pivot from their play zone.",
+    "Gray discards Synergy Link from their play zone.",
+    "Gray discards I Know Kung Fu from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 17 —",
+    "Turn Start phase starts.",
+    "You are in: The Iron Sentinel.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "High-Frequency Scanner triggers: A look at the Red reward pool: Tag Team, Reckless Swing, Second Wind.",
+    "High-Frequency Scanner triggers: Gray moves Second Wind, Reckless Swing to the bottom of the Red reward pool.",
+    "High-Frequency Scanner triggers: A look at the Gray reward pool: Quick Vault, Sharing Is Caring, Catch Your Breath.",
+    "High-Frequency Scanner triggers: Gray moves Catch Your Breath, Sharing Is Caring to the bottom of the Gray reward pool.",
+    "Gray pays with Hit 'n Run, Hit 'n Run, discarding them.",
+    "Gray plays Pivot.",
+    "Gray pays with High-Frequency Scanner, discarding it.",
+    "Gray plays Hack the Doors.",
+    "Hack the Doors triggers: A look at the Red reward pool: Tag Team, Set 'Em Up, Heavy Pockets.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Oomph 10 and Scramble 10 met — Ascend, and both players Level Up.",
+    "The Iron Sentinel is Cleared.",
+    "The Iron Sentinel triggers: Gray Levels Up and reveals Quick Vault, I'll Take That, In Step.",
+    "The Iron Sentinel triggers: Red Levels Up and reveals Tag Team, Set 'Em Up, Heavy Pockets.",
+    "Gray takes Quick Vault for their Level Up.",
+    "Covering Fire is Scrapped.",
+    "Red takes Heavy Pockets for their Level Up.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Gray discards Pivot from their play zone.",
+    "Gray discards Hack the Doors from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 18 —",
+    "Floor 3 is clear.",
+    "Red shuffles 19 cards back in.",
+    "Gray shuffles 22 cards back in.",
+    "Floor 4 is built: 7 rooms.",
+    "Turn Start phase starts.",
+    "Revealed: Regular Monster 4, Communist Botox Lab, Ticking Time Bomb.",
+    "You are in: Regular Monster 4.",
+    "To the bottom of the Floor deck: Communist Botox Lab, Ticking Time Bomb.",
+    "Red draws Momentum Shift.",
+    "Red draws Cutting Torch.",
+    "Red draws Momentum Shift.",
+    "Red draws Fast Follow.",
+    "Red draws Power Glove.",
+    "Gray draws Pivot.",
+    "Gray draws Quick Vault.",
+    "Gray draws Springy Boots.",
+    "Gray draws Pick The Lock.",
+    "Gray draws Hit 'n Run.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Gray plays Quick Vault.",
+    "Quick Vault triggers: Gray draws Pack Mule.",
+    "Quick Vault triggers: Gray draws Pivot.",
+    "Gray pays with Pick The Lock, Hit 'n Run, discarding them.",
+    "Gray plays Pivot.",
+    "Red plays Momentum Shift.",
+    "Momentum Shift triggers: Red draws Overdrive.",
+    "Momentum Shift triggers: Red draws Fast Follow.",
+    "Momentum Shift triggers: Red Exhausts Momentum Shift.",
+    "Red plays Fast Follow.",
+    "Red plays Fast Follow.",
+    "Red plays Overdrive.",
+    "Overdrive triggers: Red Exhausts Springy Boots.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Oomph 20 met — Both players get Good Stuff. Both players Level Up.",
+    "Regular Monster 4 is Cleared.",
+    "Regular Monster 4 triggers: Red reveals Good Stuff: A Pair Of Stitch-Em-Ups, Emergency Breaker, Duct Tape & Wire.",
+    "Regular Monster 4 triggers: Gray reveals Good Stuff: Emergency Breaker, Springy Boots, Pocket Dynamo.",
+    "Red gets Duct Tape & Wire.",
+    "Red takes Duct Tape & Wire into hand.",
+    "Gray gets Springy Boots.",
+    "Gray takes Springy Boots into hand.",
+    "Regular Monster 4 triggers: Red Levels Up and reveals Set 'Em Up, Junk Launcher, Rhythm & Bruise.",
+    "Regular Monster 4 triggers: Gray Levels Up and reveals One Man's Junk, Covering Fire, Catch Your Breath.",
+    "Red declines to take a Level Up card.",
+    "Gray declines to take a Level Up card.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Red discards Momentum Shift from their play zone.",
+    "Red discards Fast Follow from their play zone.",
+    "Red discards Fast Follow from their play zone.",
+    "Red discards Overdrive from their play zone.",
+    "Gray discards Quick Vault from their play zone.",
+    "Gray discards Pivot from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 19 —",
+    "Turn Start phase starts.",
+    "Revealed: Laser Grid, Oasis of Doom, Sexy Blob.",
+    "You are in: Laser Grid.",
+    "To the bottom of the Floor deck: Oasis of Doom, Sexy Blob.",
+    "Red draws Fast Follow.",
+    "Red draws Tag Team.",
+    "Gray draws Hack the Doors.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Gray pays with Pack Mule, discarding it.",
+    "Gray plays Hack the Doors.",
+    "Hack the Doors triggers: A look at the Red reward pool: Heavy Pockets, Second Wind, Break Through.",
+    "Hack the Doors triggers: Gray moves Second Wind to the bottom of the Red reward pool.",
+    "Red pays with Fast Follow, discarding it.",
+    "Red plays Duct Tape & Wire.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Scramble 12 met — Both players Level Up.",
+    "Laser Grid is Cleared.",
+    "Laser Grid triggers: Gray Levels Up and reveals One Man's Junk, In Step, Catch Your Breath.",
+    "Laser Grid triggers: Red Levels Up and reveals Break Through, Heavy Pockets, Reckless Swing.",
+    "Gray declines to take a Level Up card.",
+    "Red takes Heavy Pockets for their Level Up.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Red discards Duct Tape & Wire from their play zone.",
+    "Gray discards Hack the Doors from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 20 —",
+    "Turn Start phase starts.",
+    "Revealed: Vacuum Chamber, Communist Botox Lab, Ticking Time Bomb.",
+    "You are in: Ticking Time Bomb.",
+    "To the bottom of the Floor deck: Vacuum Chamber, Communist Botox Lab.",
+    "Red draws It Pays To Be Reckless.",
+    "Red draws Overdrive.",
+    "Gray draws Duck Under.",
+    "Gray draws Hit 'n Run.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Gray pays with Duck Under, Hit 'n Run, discarding them.",
+    "Gray plays Pivot.",
+    "Red pays with Tag Team, discarding it.",
+    "Red plays Cutting Torch.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Oomph 10 met — Both players Level Up.",
+    "Scramble 10 met — Both players Level Up.",
+    "Ticking Time Bomb is Cleared.",
+    "Ticking Time Bomb triggers: Red Levels Up and reveals Cross Punch, Bull Rush, Break Through.",
+    "Ticking Time Bomb triggers: Gray Levels Up and reveals Sharing Is Caring, In Step, I'll Take That.",
+    "Red takes Cross Punch for their Level Up.",
+    "Gray declines to take a Level Up card.",
+    "Ticking Time Bomb triggers: Red Levels Up and reveals Brute Recycle, Rhythm & Bruise, Cross Punch.",
+    "Ticking Time Bomb triggers: Gray Levels Up and reveals One Man's Junk, Catch Your Breath, Covering Fire.",
+    "Red declines to take a Level Up card.",
+    "Gray declines to take a Level Up card.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Red discards Cutting Torch from their play zone.",
+    "Gray discards Pivot from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 21 —",
+    "Turn Start phase starts.",
+    "Revealed: Oasis of Doom, Sexy Blob, Vacuum Chamber.",
+    "You are in: Oasis of Doom.",
+    "To the bottom of the Floor deck: Vacuum Chamber, Sexy Blob.",
+    "Red draws Reckless Swing.",
+    "Red draws Springy Boots.",
+    "Gray draws High-Frequency Scanner.",
+    "Gray draws Salvaged Blueprint.",
+    "Gray draws Quick Vault.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "High-Frequency Scanner triggers: A look at the Red deck: Heavy Pockets, Junk Launcher, Power Glove.",
+    "High-Frequency Scanner triggers: Gray moves Power Glove, Heavy Pockets to the bottom of the Red deck.",
+    "Red plays Overdrive.",
+    "Overdrive triggers: Red Exhausts Junk Launcher.",
+    "Red plays It Pays To Be Reckless.",
+    "It Pays To Be Reckless triggers: Red Exhausts Zen Mode.",
+    "Gray plays Quick Vault.",
+    "Quick Vault triggers: Gray draws Grav Harness.",
+    "Quick Vault triggers: Gray draws I Know Kung Fu.",
+    "Grav Harness triggers: Gray draws Hack the Doors.",
+    "Gray plays Salvaged Blueprint.",
+    "Salvaged Blueprint triggers: Gray draws Synergy Link.",
+    "Salvaged Blueprint triggers: Gray draws High-Frequency Scanner.",
+    "Grav Harness triggers: Gray draws Pick The Lock.",
+    "Grav Harness triggers: Gray draws I'll Take That.",
+    "Salvaged Blueprint triggers: Hack the Doors goes to Gray's deck.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Oomph 10 and Scramble 10 met — Both players may Scrap a card from their hand or discard pile. Both players may Scrap a card from their hand or discard pile.",
+    "Oasis of Doom is Cleared.",
+    "Pick The Lock is Scrapped.",
+    "Pick The Lock is Scrapped.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Red discards Overdrive from their play zone.",
+    "Red discards It Pays To Be Reckless from their play zone.",
+    "Gray discards Quick Vault from their play zone.",
+    "Gray discards Salvaged Blueprint from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 22 —",
+    "Turn Start phase starts.",
+    "Revealed: Communist Botox Lab, Vacuum Chamber, Sexy Blob.",
+    "You are in: Sexy Blob.",
+    "To the bottom of the Floor deck: Communist Botox Lab, Vacuum Chamber.",
+    "Red draws Riot Shield.",
+    "Red draws Faceful Of Slime.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "High-Frequency Scanner triggers: A look at the Good Stuff pool: Electric Surge Suit, Power Glove, Duct Tape & Wire.",
+    "High-Frequency Scanner triggers: A look at the Gray reward pool: One Man's Junk, Catch Your Breath, In Step.",
+    "High-Frequency Scanner triggers: Gray moves In Step, One Man's Junk, Catch Your Breath to the bottom of the Gray reward pool.",
+    "Gray pays with I'll Take That, discarding it.",
+    "Gray plays I Know Kung Fu.",
+    "Gray plays High-Frequency Scanner.",
+    "I Know Kung Fu triggers: Gray draws Hack the Doors.",
+    "Grav Harness triggers: Gray draws Pick The Lock.",
+    "Gray plays High-Frequency Scanner.",
+    "I Know Kung Fu triggers: Gray draws Synergy Link.",
+    "Grav Harness triggers: Gray's deck is empty — the discard pile shuffles in to make a new one (11 cards).",
+    "Grav Harness triggers: Gray draws Quick Vault.",
+    "Gray plays Quick Vault.",
+    "Quick Vault triggers: Gray draws Duck Under.",
+    "Quick Vault triggers: Gray draws Quick Vault.",
+    "Grav Harness triggers: Gray draws Pack Mule.",
+    "Grav Harness triggers: Gray draws Pivot.",
+    "Gray plays Quick Vault.",
+    "Quick Vault triggers: Gray draws Pivot.",
+    "Quick Vault triggers: Gray draws Hit 'n Run.",
+    "Grav Harness triggers: Gray draws I'll Take That.",
+    "Grav Harness triggers: Gray draws Hit 'n Run.",
+    "Gray pays with Pick The Lock, Duck Under, discarding them.",
+    "Gray plays Pivot.",
+    "Faceful Of Slime is Scrapped.",
+    "Gray pays with I'll Take That, Hit 'n Run, discarding them.",
+    "Gray plays Pivot.",
+    "Red plays Reckless Swing.",
+    "Reckless Swing triggers: Red Exhausts Bull Rush.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Oomph 20 met — Both players get Good Stuff. Both players get Good Stuff. Ascend.",
+    "Scramble 20 met — Both players Level Up. Both players Level Up. Ascend.",
+    "Sexy Blob is Cleared.",
+    "Sexy Blob triggers: Red reveals Good Stuff: Duct Tape & Wire, Power Glove, Electric Surge Suit.",
+    "Sexy Blob triggers: Gray reveals Good Stuff: Crowbar, Overcharged Battery, Duct Tape & Wire.",
+    "Red gets Electric Surge Suit.",
+    "Red takes Electric Surge Suit into hand.",
+    "Gray gets Duct Tape & Wire.",
+    "Gray takes Duct Tape & Wire into hand.",
+    "Sexy Blob triggers: Gray reveals Good Stuff: Stim Pack, Stim Pack, Automated Salvage Kit.",
+    "Sexy Blob triggers: Red reveals Good Stuff: Pocket Dynamo, Scrap Magnet, A Pair Of Stitch-Em-Ups.",
+    "Gray gets Stim Pack.",
+    "Gray takes Stim Pack into hand.",
+    "Red gets Pocket Dynamo.",
+    "Red takes Pocket Dynamo into hand.",
+    "Sexy Blob triggers: Gray Levels Up and reveals I'll Take That, In Step, Sharing Is Caring.",
+    "Sexy Blob triggers: Red Levels Up and reveals Second Wind, Reckless Swing, Tag Team.",
+    "Gray declines to take a Level Up card.",
+    "Red declines to take a Level Up card.",
+    "Sexy Blob triggers: Gray Levels Up and reveals Catch Your Breath, One Man's Junk, Covering Fire.",
+    "Sexy Blob triggers: Red Levels Up and reveals Set 'Em Up, Set 'Em Up, Rhythm & Bruise.",
+    "Gray declines to take a Level Up card.",
+    "Red declines to take a Level Up card.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Red discards Reckless Swing from their play zone.",
+    "Gray discards I Know Kung Fu from their play zone.",
+    "Gray discards High-Frequency Scanner from their play zone.",
+    "Gray discards High-Frequency Scanner from their play zone.",
+    "Gray discards Quick Vault from their play zone.",
+    "Gray discards Quick Vault from their play zone.",
+    "Gray discards Pivot from their play zone.",
+    "Gray discards Pivot from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 23 —",
+    "Floor 4 is clear.",
+    "Red shuffles 23 cards back in.",
+    "Gray shuffles 21 cards back in.",
+    "Floor 5 is built: 7 rooms.",
+    "Turn Start phase starts.",
+    "Revealed: Monster 5-2, Bubbly Slime Monster, Monster 5-3.",
+    "You are in: Monster 5-3.",
+    "To the bottom of the Floor deck: Bubbly Slime Monster, Monster 5-2.",
+    "Red draws Pocket Dynamo.",
+    "Red draws Bull Rush.",
+    "Red draws Momentum Shift.",
+    "Red draws Overdrive.",
+    "Red draws Fast Follow.",
+    "Gray draws Hack the Doors.",
+    "Gray draws Quick Vault.",
+    "Gray draws Duck Under.",
+    "Gray draws Pack Mule.",
+    "Gray draws I Know Kung Fu.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Gray plays Quick Vault.",
+    "Quick Vault triggers: Gray draws Grav Harness.",
+    "Quick Vault triggers: Gray draws Springy Boots.",
+    "Grav Harness triggers: Gray draws Hit 'n Run.",
+    "Heavy triggers: Gray Exhausts I'll Take That.",
+    "Gray pays with Duck Under, discarding it.",
+    "Gray plays I Know Kung Fu.",
+    "Heavy triggers: Gray Exhausts Synergy Link.",
+    "Gray pays with Hit 'n Run, discarding it.",
+    "Gray plays Pack Mule.",
+    "Heavy triggers: Gray Exhausts Synergy Link.",
+    "I Know Kung Fu triggers: Gray draws Pivot.",
+    "Grav Harness triggers: Gray draws Stim Pack.",
+    "Gray pays with Hack the Doors, discarding it.",
+    "Gray plays Stim Pack.",
+    "Stim Pack triggers: Gray draws High-Frequency Scanner.",
+    "Stim Pack triggers: Gray draws Springy Boots.",
+    "Stim Pack triggers: Gray draws Quick Vault.",
+    "Grav Harness triggers: Gray draws Hit 'n Run.",
+    "Grav Harness triggers: Gray draws Salvaged Blueprint.",
+    "Grav Harness triggers: Gray draws Hack the Doors.",
+    "Heavy triggers: Gray Exhausts High-Frequency Scanner.",
+    "Gray pays with Hit 'n Run, Hack the Doors, discarding them.",
+    "Gray plays Pivot.",
+    "Heavy triggers: Gray Exhausts Pivot.",
+    "Gray plays High-Frequency Scanner.",
+    "Heavy triggers: Gray Exhausts Pick The Lock.",
+    "Red plays Fast Follow.",
+    "Heavy triggers: Red Exhausts Momentum Shift.",
+    "Red plays Overdrive.",
+    "Overdrive triggers: Red Exhausts Power Glove.",
+    "Heavy triggers: Red Exhausts Junk Launcher.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Oomph 15 and Scramble 15 met — Both players Level Up.",
+    "Monster 5-3 is Cleared.",
+    "Monster 5-3 triggers: Red Levels Up and reveals Junk Launcher, Second Wind, Break Through.",
+    "Monster 5-3 triggers: Gray Levels Up and reveals In Step, One Man's Junk, Catch Your Breath.",
+    "Red declines to take a Level Up card.",
+    "Gray declines to take a Level Up card.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Red discards Fast Follow from their play zone.",
+    "Red discards Overdrive from their play zone.",
+    "Gray discards Quick Vault from their play zone.",
+    "Gray discards I Know Kung Fu from their play zone.",
+    "Gray discards Pack Mule from their play zone.",
+    "Gray discards Stim Pack from their play zone.",
+    "Gray discards Pivot from their play zone.",
+    "Gray discards High-Frequency Scanner from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 24 —",
+    "Turn Start phase starts.",
+    "Revealed: Comrade Black, Monster 5-4, The Authorities.",
+    "You are in: The Authorities.",
+    "To the bottom of the Floor deck: Comrade Black, Monster 5-4.",
+    "Red draws Reckless Swing.",
+    "Red draws Heavy Pockets.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Gray plays Quick Vault.",
+    "Quick Vault triggers: Gray draws Duct Tape & Wire.",
+    "Quick Vault triggers: Gray's deck is empty — the discard pile shuffles in to make a new one (11 cards).",
+    "Quick Vault triggers: Gray draws I Know Kung Fu.",
+    "Grav Harness triggers: Gray draws Hack the Doors.",
+    "Grav Harness triggers: Gray draws Pack Mule.",
+    "Gray plays Salvaged Blueprint.",
+    "Salvaged Blueprint triggers: Gray draws Duck Under.",
+    "Salvaged Blueprint triggers: Gray draws Stim Pack.",
+    "Grav Harness triggers: Gray draws Pivot.",
+    "Grav Harness triggers: Gray draws Quick Vault.",
+    "Salvaged Blueprint triggers: Duck Under goes to Gray's deck.",
+    "Gray plays Quick Vault.",
+    "Quick Vault triggers: Gray draws Duck Under.",
+    "Quick Vault triggers: Gray draws High-Frequency Scanner.",
+    "Grav Harness triggers: Gray draws Hit 'n Run.",
+    "Grav Harness triggers: Gray draws Hit 'n Run.",
+    "Gray pays with Duck Under, discarding it.",
+    "Gray plays I Know Kung Fu.",
+    "Gray plays High-Frequency Scanner.",
+    "I Know Kung Fu triggers: Gray draws Hack the Doors.",
+    "Grav Harness triggers: Gray's deck is empty — the discard pile shuffles in to make a new one (1 card).",
+    "Grav Harness triggers: Gray draws Duck Under.",
+    "Gray pays with Duck Under, discarding it.",
+    "Gray plays Duct Tape & Wire.",
+    "Gray pays with Hack the Doors, Hack the Doors, discarding them.",
+    "Gray plays Pivot.",
+    "Red plays Reckless Swing.",
+    "Reckless Swing triggers: Red Exhausts Brute Recycle.",
+    "Red plays Pocket Dynamo.",
+    "Pocket Dynamo triggers: Red draws Electric Surge Suit.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Scramble 15 met — Gray Levels Up. Red gets Bad Stuff",
+    "Oomph 15 and Scramble 15 met — Both players get 2 Good Stuff",
+    "The Authorities is Cleared.",
+    "The Authorities triggers: Gray Levels Up and reveals Sharing Is Caring, In Step, I'll Take That.",
+    "Gray declines to take a Level Up card.",
+    "The Authorities triggers: Red gets Torn Seal.",
+    "The Authorities triggers: Red takes Torn Seal into hand.",
+    "The Authorities triggers: Gray reveals Good Stuff: Pocket Dynamo, Duct Tape & Wire, Riot Shield.",
+    "The Authorities triggers: Red reveals Good Stuff: Power Glove, Salvaged Blueprint, Scrap Magnet.",
+    "Gray gets Duct Tape & Wire.",
+    "Gray takes Duct Tape & Wire into hand.",
+    "Red gets Power Glove.",
+    "Red takes Power Glove into hand.",
+    "The Authorities triggers: Gray reveals Good Stuff: Scrap Magnet, Cutting Torch, A Pair Of Stitch-Em-Ups.",
+    "The Authorities triggers: Red reveals Good Stuff: Overcharged Battery, Overcharged Battery, Crowbar.",
+    "Gray gets Cutting Torch.",
+    "Gray takes Cutting Torch into hand.",
+    "Red gets Overcharged Battery.",
+    "Red takes Overcharged Battery into hand.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Red discards Reckless Swing from their play zone.",
+    "Red discards Pocket Dynamo from their play zone.",
+    "Gray discards Quick Vault from their play zone.",
+    "Gray discards Salvaged Blueprint from their play zone.",
+    "Gray discards Quick Vault from their play zone.",
+    "Gray discards I Know Kung Fu from their play zone.",
+    "Gray discards High-Frequency Scanner from their play zone.",
+    "Gray discards Duct Tape & Wire from their play zone.",
+    "Gray discards Pivot from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 25 —",
+    "Turn Start phase starts.",
+    "Electric Surge Suit triggers: Red Exhausts Torn Seal.",
+    "Revealed: Double Dark Hallway of Death, Bubbly Slime Monster, Monster 5-2.",
+    "You are in: Double Dark Hallway of Death.",
+    "To the bottom of the Floor deck: Monster 5-2, Bubbly Slime Monster.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Gray pays with Hit 'n Run, Hit 'n Run, discarding them.",
+    "Gray plays Cutting Torch.",
+    "Red pays with Heavy Pockets, discarding it.",
+    "Red plays Overcharged Battery.",
+    "Overcharged Battery triggers: Red draws Fast Follow.",
+    "Gray plays Stim Pack.",
+    "Stim Pack triggers: Gray's deck is empty — the discard pile shuffles in to make a new one (12 cards).",
+    "Stim Pack triggers: Gray draws Hack the Doors.",
+    "Stim Pack triggers: Gray draws Quick Vault.",
+    "Stim Pack triggers: Gray draws Duck Under.",
+    "Grav Harness triggers: Gray draws Hit 'n Run.",
+    "Grav Harness triggers: Gray draws High-Frequency Scanner.",
+    "Grav Harness triggers: Gray draws Hit 'n Run.",
+    "Red plays Fast Follow.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Oomph 20 met — Both players get Good Stuff.",
+    "Double Dark Hallway of Death is Cleared.",
+    "Double Dark Hallway of Death triggers: Gray reveals Good Stuff: Crowbar, Stim Pack, Power Glove.",
+    "Double Dark Hallway of Death triggers: Red reveals Good Stuff: Cutting Torch, Crowbar, Springy Boots.",
+    "Gray gets Power Glove.",
+    "Gray takes Power Glove into hand.",
+    "Red gets Springy Boots.",
+    "Red takes Springy Boots into hand.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Red discards Overcharged Battery from their play zone.",
+    "Red discards Fast Follow from their play zone.",
+    "Gray discards Cutting Torch from their play zone.",
+    "Gray discards Stim Pack from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 26 —",
+    "Turn Start phase starts.",
+    "Electric Surge Suit triggers: Red Exhausts Fast Follow.",
+    "Revealed: Comrade Black, Monster 5-4, Monster 5-2.",
+    "You are in: Comrade Black.",
+    "To the bottom of the Floor deck: Monster 5-2, Monster 5-4.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "High-Frequency Scanner triggers: A look at the Gray deck: I Know Kung Fu, Salvaged Blueprint, Duct Tape & Wire.",
+    "Gray plays Quick Vault.",
+    "Quick Vault triggers: Gray draws I Know Kung Fu.",
+    "Quick Vault triggers: Gray draws Salvaged Blueprint.",
+    "Grav Harness triggers: Gray draws Duct Tape & Wire.",
+    "Grav Harness triggers: Gray draws Quick Vault.",
+    "Heavy triggers: Gray Exhausts Pivot.",
+    "Gray pays with Duck Under, discarding it.",
+    "Gray plays I Know Kung Fu.",
+    "Heavy triggers: Gray Exhausts Hack the Doors.",
+    "Gray plays Quick Vault.",
+    "Quick Vault triggers: Gray's deck is empty — the discard pile shuffles in to make a new one (3 cards).",
+    "Quick Vault triggers: Gray draws Stim Pack.",
+    "Quick Vault triggers: Gray draws Cutting Torch.",
+    "Grav Harness triggers: Gray draws Duck Under.",
+    "Grav Harness triggers: Gray draws nothing: the deck and discard pile are empty.",
+    "Heavy triggers: Gray Exhausts Duck Under.",
+    "Gray pays with Stim Pack, Salvaged Blueprint, discarding them.",
+    "Gray plays Cutting Torch.",
+    "Heavy triggers: Gray's deck is empty — the discard pile shuffles in to make a new one (2 cards).",
+    "Heavy triggers: Gray Exhausts Salvaged Blueprint.",
+    "Gray pays with Hack the Doors, discarding it.",
+    "Gray plays Hit 'n Run.",
+    "Hit 'n Run triggers: Pivot goes to Gray's deck.",
+    "Heavy triggers: Gray Exhausts Stim Pack.",
+    "I Know Kung Fu triggers: Gray draws Pivot.",
+    "Grav Harness triggers: Gray's deck is empty — the discard pile shuffles in to make a new one (1 card).",
+    "Grav Harness triggers: Gray draws Hack the Doors.",
+    "Gray pays with Pack Mule, discarding it.",
+    "Gray plays Hit 'n Run.",
+    "Hit 'n Run triggers: Pick The Lock goes to Gray's deck.",
+    "Heavy triggers: Gray Exhausts Pick The Lock.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Oomph 25 and Scramble 16 met — Both players Level Up. Both players may Scrap a card from their hand or discard pile. Ascend.",
+    "Comrade Black is Cleared.",
+    "Comrade Black triggers: Red Levels Up and reveals Reckless Swing, Break Through, Bull Rush.",
+    "Comrade Black triggers: Gray Levels Up and reveals Catch Your Breath, One Man's Junk, Covering Fire.",
+    "Red declines to take a Level Up card.",
+    "Gray declines to take a Level Up card.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Gray discards Quick Vault from their play zone.",
+    "Gray discards I Know Kung Fu from their play zone.",
+    "Gray discards Quick Vault from their play zone.",
+    "Gray discards Cutting Torch from their play zone.",
+    "Gray discards Hit 'n Run from their play zone.",
+    "Gray discards Hit 'n Run from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 27 —",
+    "Floor 5 is clear.",
+    "Red shuffles 17 cards back in.",
+    "Gray shuffles 26 cards back in.",
+    "The Roof is built: 1 rooms.",
+    "Turn Start phase starts.",
+    "You are in: The Supreme Commander.",
+    "Red draws Torn Seal.",
+    "Red draws Fast Follow.",
+    "Red draws Momentum Shift.",
+    "Red draws Junk Launcher.",
+    "Red draws Heavy Pockets.",
+    "Gray draws High-Frequency Scanner.",
+    "Gray draws Pivot.",
+    "Gray draws Pick The Lock.",
+    "Gray draws I'll Take That.",
+    "Gray draws Hit 'n Run.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "High-Frequency Scanner triggers: A look at the Gray deck: High-Frequency Scanner, I Know Kung Fu, Springy Boots.",
+    "Red pays with Junk Launcher, discarding it.",
+    "Red plays Momentum Shift.",
+    "Momentum Shift triggers: Red draws Fast Follow.",
+    "Momentum Shift triggers: Red draws Heavy Pockets.",
+    "Momentum Shift triggers: Red Exhausts Torn Seal.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "You Flee The Supreme Commander.",
+    "The Supreme Commander triggers: Red Exhausts Junk Launcher.",
+    "The Supreme Commander triggers: Red Exhausts Heavy Pockets.",
+    "The Supreme Commander triggers: Red Exhausts Heavy Pockets.",
+    "The Supreme Commander triggers: Red Exhausts Zen Mode.",
+    "The Supreme Commander triggers: Red Exhausts Pocket Dynamo.",
+    "The Supreme Commander triggers: Gray Exhausts Pick The Lock.",
+    "The Supreme Commander triggers: Gray Exhausts I'll Take That.",
+    "The Supreme Commander triggers: Gray Exhausts Hit 'n Run.",
+    "The Supreme Commander triggers: Gray Exhausts Pivot.",
+    "The Supreme Commander triggers: Gray Exhausts High-Frequency Scanner.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Red discards Momentum Shift from their play zone.",
+    "The Supreme Commander goes on top of the Floor deck.",
+    "Cleanup phase ends.",
+    "— end of turn 28 —",
+    "Turn Start phase starts.",
+    "You are in: The Supreme Commander.",
+    "Red draws Springy Boots.",
+    "Red draws Shove.",
+    "Red draws Overcharged Battery.",
+    "Gray draws High-Frequency Scanner.",
+    "Gray draws Springy Boots.",
+    "Gray draws I Know Kung Fu.",
+    "Gray draws Duck Under.",
+    "Gray draws Grav Harness.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "High-Frequency Scanner triggers: A look at the Gray deck: Springy Boots, Stim Pack, Hack the Doors.",
+    "Gray pays with Duck Under, discarding it.",
+    "Gray plays I Know Kung Fu.",
+    "Gray plays High-Frequency Scanner.",
+    "I Know Kung Fu triggers: Gray draws Hack the Doors.",
+    "Grav Harness triggers: Gray draws Stim Pack.",
+    "Gray pays with Hack the Doors, discarding it.",
+    "Gray plays Stim Pack.",
+    "Stim Pack triggers: Gray draws Springy Boots.",
+    "Stim Pack triggers: Gray draws Synergy Link.",
+    "Stim Pack triggers: Gray draws Cutting Torch.",
+    "Grav Harness triggers: Gray draws Synergy Link.",
+    "Grav Harness triggers: Gray draws Quick Vault.",
+    "Grav Harness triggers: Gray draws Power Glove.",
+    "Gray plays Quick Vault.",
+    "Quick Vault triggers: Gray draws Duct Tape & Wire.",
+    "Quick Vault triggers: Gray draws Hit 'n Run.",
+    "Grav Harness triggers: Gray draws Quick Vault.",
+    "Grav Harness triggers: Gray draws Pack Mule.",
+    "Gray plays Quick Vault.",
+    "Quick Vault triggers: Gray draws Hack the Doors.",
+    "Quick Vault triggers: Gray draws Salvaged Blueprint.",
+    "Grav Harness triggers: Gray draws Pivot.",
+    "Grav Harness triggers: Gray draws Duct Tape & Wire.",
+    "Red plays Fast Follow.",
+    "Red plays Fast Follow.",
+    "Red pays with Shove, discarding it.",
+    "Red plays Overcharged Battery.",
+    "Overcharged Battery triggers: Red draws Bull Rush.",
+    "Gray plays Cutting Torch.",
+    "Gray pays with Hit 'n Run, discarding it.",
+    "Gray plays Duct Tape & Wire.",
+    "I Know Kung Fu triggers: Gray's deck is empty — the discard pile shuffles in to make a new one (3 cards).",
+    "I Know Kung Fu triggers: Gray draws Hack the Doors.",
+    "Grav Harness triggers: Gray draws Hit 'n Run.",
+    "Gray pays with Salvaged Blueprint, discarding it.",
+    "Gray plays Duct Tape & Wire.",
+    "I Know Kung Fu triggers: Gray draws Duck Under.",
+    "Grav Harness triggers: Gray's deck is empty — the discard pile shuffles in to make a new one (1 card).",
+    "Grav Harness triggers: Gray draws Salvaged Blueprint.",
+    "Gray pays with Duck Under, Hack the Doors, discarding them.",
+    "Gray plays Pivot.",
+    "I Know Kung Fu triggers: Gray's deck is empty — the discard pile shuffles in to make a new one (2 cards).",
+    "I Know Kung Fu triggers: Gray draws Hack the Doors.",
+    "Grav Harness triggers: Gray draws Duck Under.",
+    "Gray pays with Duck Under, discarding it.",
+    "Gray plays Hit 'n Run.",
+    "Hit 'n Run triggers: High-Frequency Scanner goes to Gray's deck.",
+    "I Know Kung Fu triggers: Gray draws High-Frequency Scanner.",
+    "Grav Harness triggers: Gray's deck is empty — the discard pile shuffles in to make a new one (1 card).",
+    "Grav Harness triggers: Gray draws Duck Under.",
+    "Gray plays High-Frequency Scanner.",
+    "Gray pays with Duck Under, discarding it.",
+    "Gray plays Hack the Doors.",
+    "Hack the Doors triggers: A look at the Bad Stuff pool: Torn Seal, Panic, System Feedback.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Oomph 30 and Scramble 30 met — You Win!",
+    "The Supreme Commander is Cleared.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Red discards Fast Follow from their play zone.",
+    "Red discards Fast Follow from their play zone.",
+    "Red discards Overcharged Battery from their play zone.",
+    "Gray discards I Know Kung Fu from their play zone.",
+    "Gray discards High-Frequency Scanner from their play zone.",
+    "Gray discards Stim Pack from their play zone.",
+    "Gray discards Quick Vault from their play zone.",
+    "Gray discards Quick Vault from their play zone.",
+    "Gray discards Cutting Torch from their play zone.",
+    "Gray discards Duct Tape & Wire from their play zone.",
+    "Gray discards Duct Tape & Wire from their play zone.",
+    "Gray discards Pivot from their play zone.",
+    "Gray discards Hit 'n Run from their play zone.",
+    "Gray discards High-Frequency Scanner from their play zone.",
+    "Gray discards Hack the Doors from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 29 —",
+    "The Roof is clear.",
+    "You reach the rooftop. You win."
+  ]
+}

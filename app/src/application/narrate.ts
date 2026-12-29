@@ -26,6 +26,24 @@ function describeWhat(event: DomainEvent): string {
       return `${event.phase} phase ends.`;
     case "FLOOR_BUILT":
       return `${floorName(event.floor)} is built: ${String(event.rooms)} rooms.`;
+    case "STAIRWELL_SET_ASIDE":
+      return `Set aside until you choose to go: ${event.rooms.map((r) => r.name).join(", ")}.`;
+    case "FLED_TO_SET_ASIDE":
+      return `${event.room.name} is set aside again.`;
+    case "FLEE_FORBIDDEN":
+      return `No challenge met — and you cannot Flee ${event.room.name}.`;
+    case "ROOM_HELD":
+      return `${event.room.name} stays in front of you.`;
+    case "LAST_STAND_BEGAN":
+      return `${event.character} is out of deck: last stand. Their cards cost nothing.`;
+    case "LAST_STAND_ENDED":
+      return `${event.character}'s last stand is over.`;
+    case "LAST_STAND_SURVIVED": {
+      const cost = event.exhausted.length > 0 ? `Exhausts ${event.exhausted.map((c) => c.name).join(", ")}` : "Exhausts nothing";
+      return `${event.character} survives their last stand: ${cost}, and shuffles ${plural(event.returned.length, "card")} back into their deck.`;
+    }
+    case "BAD_STUFF_RESHUFFLED":
+      return `The Bad Stuff pool is empty — the Scrapped Bad Stuff shuffles in to make a new one (${plural(event.cards, "card")}).`;
     case "ROOMS_REVEALED":
       return `Revealed: ${event.rooms.map((r) => r.name).join(", ")}.`;
     case "ROOM_FLIPPED":
@@ -71,17 +89,23 @@ function describeWhat(event: DomainEvent): string {
     case "STUFF_TAKEN":
       return `${event.character} gets ${event.card.name}.`;
     case "STUFF_POOL_EMPTY":
-      return `The ${event.pool === "good_stuff" ? "Good" : "Bad"} Stuff pool is empty — ${event.character} gets nothing.`;
+      return event.exhausts === undefined
+        ? `The ${event.pool === "good_stuff" ? "Good" : "Bad"} Stuff pool is empty — ${event.character} gets nothing.`
+        : `The Bad Stuff pool is empty — ${event.character} Exhausts ${String(event.exhausts)} instead.`;
     case "ROOM_CLEARED":
       return `${event.room.name} is Cleared.`;
     case "ROOM_FLED":
       return `You Flee ${event.room.name}.`;
     case "FLED_TO_TOP":
       return `${event.room.name} goes on top of the Floor deck.`;
+    case "FLED_OUT_OF_FLOOR":
+      return `${event.room.name} is behind you: it leaves the floor.`;
     case "FLED_TO_BOTTOM":
       return `${event.room.name} goes to the bottom of the Floor deck.`;
     case "WENT_DOWN":
-      return `${event.character} is Down — ${event.cause}. The run is lost.`;
+      return event.out
+        ? `${event.character} is Down — ${event.cause}. They are out until the next floor.`
+        : `${event.character} is Down — ${event.cause}. The run is lost.`;
     case "REWARD_REVEALED":
       return `${event.character} Levels Up and reveals ${event.cards.map((c) => c.name).join(", ")}.`;
     case "GOOD_STUFF_REVEALED":

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { cardLine, moveHint, printedFaceLine, printedRoomLines, renderTable } from "./render";
 import { mintRoom } from "@domain/setup";
 import { SCRAMBLE_3, card, handCard, must, pile, player, playing, resetRig, rig, room, standIn } from "@domain/__fixtures__/rig";
+import { lab, labRoom, labStairwell } from "@domain/__fixtures__/switches";
 import { CARD_CONTENT } from "@content/index";
 
 beforeEach(resetRig);
@@ -183,5 +184,83 @@ describe("renderTable — the turn header", () => {
       },
     } as const;
     expect(header(waiting)).toContain("turn 21");
+  });
+});
+
+describe("the table under rule options (domain/rules.ts)", () => {
+  const boss = () => labStairwell({ name: "Lab Boss" });
+
+  it("prints a set-aside Stairwell face up, and offers the stairwell move beside flip", () => {
+    const state = lab({ stairwell: "chosen" }, { phase: "Turn Start", floorDeck: [labRoom(), labRoom()], stairwells: [boss()] });
+    expect(renderTable(state)).toContain("Set aside: Lab Boss (stairwell)");
+    const hint = moveHint(state);
+    expect(hint).toContain("flip — reveal the top 3 rooms of the floor deck");
+    expect(hint).toContain("stairwell — go to Lab Boss instead of revealing rooms");
+  });
+
+  it("with the Floor deck empty at Turn Start the run is not over: the Stairwell is the move", () => {
+    const state = lab({ stairwell: "chosen" }, { phase: "Turn Start", floorDeck: [], stairwells: [boss()] });
+    const hint = moveHint(state);
+    expect(hint).not.toContain("the run is over");
+    expect(hint).not.toContain("flip");
+    expect(hint).toContain("stairwell — go to Lab Boss: the Floor deck is empty, so it is all that is left");
+  });
+
+  it("says why a set-aside Stairwell cannot be chosen yet", () => {
+    const locked = lab(
+      { stairwell: "chosen", stairwellAfterCleared: 2 },
+      { phase: "Turn Start", floorDeck: [labRoom()], stairwells: [boss()] },
+    );
+    expect(moveHint(locked)).toContain("(Lab Boss cannot be chosen yet: Clear 2 more rooms of this floor)");
+    const after = lab(
+      { stairwell: "chosen", stairwellChoice: "afterReveal" },
+      { phase: "Turn Start", floorDeck: [labRoom()], stairwells: [boss()] },
+    );
+    expect(moveHint(after)).toContain("(Lab Boss can be chosen once the rooms are revealed)");
+  });
+
+  it("offers the Stairwell beside the revealed rooms after the reveal", () => {
+    const start = lab(
+      { stairwell: "chosen", stairwellChoice: "afterReveal" },
+      { phase: "Turn Start", simplified: true, floorDeck: [labRoom({ name: "Lab A" }), labRoom({ name: "Lab B" })], stairwells: [boss()] },
+    );
+    const { state } = must(start, { type: "FLIP_ROOM" });
+    const hint = moveHint(state);
+    expect(hint).toContain("choose <Room> — enter one of: Lab A, Lab B");
+    expect(hint).toContain("stairwell — go to Lab Boss instead; every revealed room goes to the bottom in a random order");
+  });
+
+  it("prints a held Stairwell, says no rooms are revealed, and marks a Flee line that is no way out", () => {
+    const held = boss();
+    const state = lab(
+      { stairwellFlee: "forbidden", stairwellStand: "stay" },
+      { phase: "Turn Start", floorDeck: [labRoom()], heldRoom: held },
+    );
+    const table = renderTable(state);
+    expect(table).toContain("Still facing (no rooms are revealed next turn): Lab Boss (stairwell)");
+    expect(table).toContain("(cannot be Fled: not resolved; with no challenge met the room stays)");
+    expect(moveHint(state)).toBe("flip — face Lab Boss again; no rooms are revealed");
+  });
+
+  it("marks last stand and a Down character who is out for the floor", () => {
+    const state = lab(
+      { lastStand: "deckAndDiscardEmpty", down: "outForFloor" },
+      {
+        phase: "Play",
+        activeRoom: labRoom(),
+        Red: player({ deck: [], discard: [], hand: [card("Shove")] }),
+        Gray: player({ down: true, deck: pile("Duck Under", 3) }),
+      },
+    );
+    const table = renderTable(state);
+    expect(table).toMatch(/^Red: .*LAST STAND \(their cards cost nothing; a Flee puts them Down\)$/m);
+    expect(table).toMatch(/^Gray: .*DOWN \(out for the rest of the floor\)$/m);
+    expect(moveHint(state)).toContain("card Red Shove (cost 0)");
+    expect(moveHint(state)).not.toContain("card Gray");
+  });
+
+  it("prints DOWN alone under the rulebook's rules", () => {
+    const state = rig({ phase: "GameOver", Gray: player({ down: true }) });
+    expect(renderTable(state)).toMatch(/^Gray: .*exhaust 0 {2}DOWN$/m);
   });
 });

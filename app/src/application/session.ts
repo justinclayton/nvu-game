@@ -13,6 +13,7 @@ import { execute } from "@domain/engine";
 import { revealsHiddenInfo } from "@domain/queries";
 import { createInitialState, type GameSetup } from "@domain/setup";
 import type { CardContent } from "@domain/printed";
+import { nonDefaultRules, type RuleOptions } from "@domain/rules";
 import type { Command, DomainEvent, GameState, Rejection, Result } from "@domain/types";
 
 /** One step back. The counts say how much of each log the step owned. */
@@ -63,6 +64,8 @@ export interface SavedRun {
   readonly seed: number;
   /** Missing on a run saved before the option existed, which was played with it off. */
   readonly simplified?: boolean;
+  /** The rule options the run changed from the rulebook's (domain/rules.ts). Missing on a run played by the rulebook, and on every run saved before the options existed. */
+  readonly ruleOptions?: Partial<RuleOptions>;
   readonly commands: readonly Command[];
 }
 
@@ -160,7 +163,18 @@ export const canUndo = (session: SessionState): boolean => session.history.lengt
 export const saveOf = (session: SessionState): SavedRun | null =>
   session.seed === null
     ? null
-    : { seed: session.seed, simplified: session.state.simplified, commands: session.commands };
+    : {
+        seed: session.seed,
+        simplified: session.state.simplified,
+        ...ruleOptionsOf(session.state),
+        commands: session.commands,
+      };
+
+/** The `ruleOptions` field of a saved run: absent for a run played by the rulebook, so its file reads as it always has. */
+function ruleOptionsOf(state: GameState): { ruleOptions?: Partial<RuleOptions> } {
+  const changed = nonDefaultRules(state.rules);
+  return Object.keys(changed).length === 0 ? {} : { ruleOptions: changed };
+}
 
 /**
  * Load a saved run into a live session by replaying its commands into it. The
@@ -172,8 +186,14 @@ export function loadSession(
   saved: SavedRun,
   content: CardContent,
   notes: readonly Note[] = [],
+  /** The rule options of the rule set the run was recorded under, when the caller knows it; otherwise the run's own `ruleOptions`. `content` is then that rule set's card list. */
+  rules?: Partial<RuleOptions>,
 ): Session {
-  const session = createSession(saved.seed, content, { simplified: saved.simplified ?? false });
+  const options = rules ?? saved.ruleOptions;
+  const session = createSession(saved.seed, content, {
+    simplified: saved.simplified ?? false,
+    ...(options ? { rules: options } : {}),
+  });
   for (const [index, command] of saved.commands.entries()) {
     const result = session.getState().dispatch(command);
     if (!result.ok) {

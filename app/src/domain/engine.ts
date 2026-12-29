@@ -11,6 +11,8 @@
 
 import { behaviourOf, type BehaviourContext, type ChoiceAnswer } from "./cards/behaviours";
 import {
+  canFlip,
+  cannotFlee,
   capReached,
   costOf,
   costOverrideSpentBy,
@@ -18,9 +20,12 @@ import {
   enterableRooms,
   exhaustPreventedBy,
   exhaustXPreventedBy,
+  inLastStand,
   lockedOut,
   payOptions,
   playedStats,
+  stairwellsOnOffer,
+  stairwellUnlocked,
   statPool,
   thresholdIsMet,
 } from "./queries";
@@ -58,10 +63,12 @@ import {
   dealBadStuff,
   drawOne,
   discard,
+  discardFromHand,
   exhaustFromPlay,
   exhaustOne,
   goDown,
   outOfCards,
+  other,
   oweExhaust,
   payCostFromHand,
   earnGoodStuff,
@@ -125,10 +132,19 @@ export function validate(state: GameState, command: Command): Rejection | null {
 
     case "FLIP_ROOM": {
       if (state.phase !== "Turn Start") return wrongPhase(state, "flip a room");
-      if (state.floorDeck.length === 0) {
+      if (!canFlip(state)) {
         return reject("FloorDeckEmpty", "The floor deck is empty.");
       }
       return null;
+    }
+
+    case "GO_TO_STAIRWELL": {
+      if (state.phase !== "Turn Start") return wrongPhase(state, "go to the Stairwell");
+      const refused = stairwellRefusal(state, command.roomId);
+      if (refused) return refused;
+      return command.bottom.length === 0
+        ? null
+        : reject("NotAnOption", "No rooms are revealed: name only the Stairwell.");
     }
 
     case "PLAY_CARD": {
@@ -140,7 +156,7 @@ export function validate(state: GameState, command: Command): Rejection | null {
         return reject("LockedOut", `Lockstep: ${c} played the last card and waits for their partner.`);
       }
       if (capReached(state)) {
-        return reject("CapReached", "Cap: the play zone already holds 3 cards.");
+        return reject("CapReached", `Cap: the play zone already holds ${String(state.rules.capLimit)} cards.`);
       }
       const card = p.hand.find((x) => x.id === command.cardId);
       if (!card) return reject("NotInHand", `That card is not in ${c}'s hand.`);
@@ -174,6 +190,24 @@ export function validate(state: GameState, command: Command): Rejection | null {
     default:
       return assertNever(command);
   }
+}
+
+/** Why the team may not go to this set-aside Stairwell right now, or null when they may. */
+function stairwellRefusal(state: GameState, roomId: RoomId): Rejection | null {
+  if (stairwellsOnOffer(state).some((r) => r.id === roomId)) return null;
+  if (state.heldRoom) {
+    return reject("NotAnOption", `You are still facing ${state.heldRoom.name}.`);
+  }
+  if (!state.stairwells.some((r) => r.id === roomId)) {
+    return reject("NotAnOption", "No Stairwell by that name is set aside.");
+  }
+  if (!stairwellUnlocked(state)) {
+    return reject(
+      "NotAnOption",
+      `Clear ${String(state.rules.stairwellAfterCleared)} rooms on this floor before going to the Stairwell.`,
+    );
+  }
+  return reject("NotAnOption", "The Stairwell may be chosen once the rooms are revealed.");
 }
 
 function wrongPhase(state: GameState, what: string): Rejection {
@@ -287,6 +321,22 @@ function validateAnswer(pending: Pending, command: Command): Rejection | null {
         : reject("NotAnOption", "Put every other revealed room on the bottom, once each.");
     }
 
+    case "GO_TO_STAIRWELL": {
+      if (pending.kind !== "ChooseRoom") return waiting;
+      if (!(pending.stairwells ?? []).some((r) => r.id === command.roomId)) {
+        return reject("NotAnOption", "That Stairwell is not on offer.");
+      }
+      if (!pending.ordersRest) {
+        return command.bottom.length === 0
+          ? null
+          : reject("NotAnOption", "The revealed rooms go to the bottom in a random order: name only the Stairwell.");
+      }
+      const want = pending.options.map((r) => r.id).sort();
+      const got = [...command.bottom].sort();
+      const same = want.length === got.length && want.every((id, i) => id === got[i]);
+      return same ? null : reject("NotAnOption", "Put every revealed room on the bottom, once each.");
+    }
+
     case "EXHAUST_CARD":
       if (pending.kind !== "ChooseExhaust") return waiting;
       if (command.cardId === null) {
@@ -350,7 +400,22 @@ export function execute(state: GameState, command: Command): Result {
     next = offerQueuedQuestion(offerGoodStuff(offerExhaust(next, run), run));
   }
   if (next.phase === "GameOver") closeOpenPhase(state, run);
+  else announceLastStand(state, next, run);
   return { ok: true, state: next, events: run.events };
+}
+
+/**
+ * `rules.lastStand`: last stand is a state read off the piles, so entering and
+ * leaving it is announced by comparing them before and after the command.
+ */
+function announceLastStand(before: GameState, after: GameState, run: Run): void {
+  if (after.rules.lastStand === "off") return;
+  for (const c of CHARACTERS) {
+    const was = inLastStand(before, c);
+    const is = inLastStand(after, c);
+    if (was === is) continue;
+    run.events.push({ type: is ? "LAST_STAND_BEGAN" : "LAST_STAND_ENDED", character: c });
+  }
 }
 
 /** A run that ends mid-phase still closes that phase, just before the game-over line. */
@@ -370,6 +435,10 @@ function apply(state: GameState, command: Command, run: Run): GameState {
   switch (command.type) {
     case "FLIP_ROOM":
       return flipRoom(state, run);
+    case "GO_TO_STAIRWELL":
+      return state.pending
+        ? enterStairwellAfterReveal(state, command.roomId, command.bottom, run)
+        : flipRoom(state, run, command.roomId);
     case "PLAY_CARD":
       return playCard(state, command.character, command.cardId, command.payWith, run);
     case "END_PLAY":
@@ -538,7 +607,24 @@ function offerExhaust(state: GameState, run: Run): GameState {
       s = withOwed(s, rest);
       continue;
     }
-    if (outOfCards(s, c)) return goDown(withOwed(s, rest), c, `${head.cause}: no cards left to Exhaust`, run.events);
+    if (head.preventable) {
+      const stoppedBy = exhaustXPreventedBy(s, c);
+      if (stoppedBy) {
+        run.events.push({ type: "EXHAUST_PREVENTED", character: c, amount: head.amount, by: stoppedBy, source: head.cause });
+        s = withOwed(s, rest);
+        continue;
+      }
+    }
+    if (inLastStand(s, c) && s.rules.lastStandExhaust === "down") {
+      // `rules.lastStand` (ticket 17 as amended): "A character is Down when
+      // something would Exhaust a card from their empty deck".
+      s = goDown(withOwed(s, rest), c, `${head.cause}: Exhausted in last stand`, run.events);
+      continue;
+    }
+    if (outOfCards(s, c)) {
+      s = goDown(withOwed(s, rest), c, `${head.cause}: no cards left to Exhaust`, run.events);
+      continue;
+    }
 
     const loose = head.fromDeck ? p.hand : [...p.hand, ...p.discard];
     const deck = head.fromDeck ? p.deck.length + p.discard.length : p.deck.length;
@@ -601,25 +687,29 @@ function answerExhaust(state: GameState, cardId: CardId | null, run: Run): GameS
 
 /* ------------------------------------------------------------ Turn Start */
 
-/** Rulebook, Each Turn, Turn Start: how many rooms are revealed to choose from. */
-const ROOMS_REVEALED = 3;
-
 /**
  * Rulebook, Each Turn, Turn Start, step 1: resolve `At Turn Start` effects
  * (Corrosive Acid) of the cards held now. If an Exhaust asks which card, the
  * state rests on that question and `answerExhaust` carries on to `revealRooms`
  * once it is answered.
  */
-function flipRoom(state: GameState, run: Run): GameState {
-  if (state.floorDeck.length === 0) throw new CorruptStateError("Flipped an empty floor deck.");
+function flipRoom(state: GameState, run: Run, stairwell?: RoomId): GameState {
+  if (stairwell === undefined && !canFlip(state)) throw new CorruptStateError("Flipped an empty floor deck.");
 
   run.events.push({ type: "PHASE_STARTED", phase: "Turn Start" });
+  // `rules.badStuffPoolEmpty`: an Exhaust owed for the empty pool at Cleanup is carried into the turn, not dropped.
+  const carried =
+    state.rules.badStuffPoolEmpty === "nothing" ? [] : state.thisTurn.exhaustOwed.filter((o) => o.preventable);
   const reset: GameState = {
     ...state,
     turn: state.turn + 1,
     Red: { ...state.Red, drewThisTurn: 0 },
     Gray: { ...state.Gray, drewThisTurn: 0 },
-    thisTurn: emptyTurnRecord(),
+    thisTurn: {
+      ...emptyTurnRecord(),
+      ...(carried.length > 0 ? { exhaustOwed: carried } : {}),
+      ...(stairwell === undefined ? {} : { stairwellBound: stairwell }),
+    },
   };
   return finishTurnStart(reset, run);
 }
@@ -643,19 +733,37 @@ function finishTurnStart(state: GameState, run: Run): GameState {
  * entered at once; this is how a Stairwell left alone must be fought.
  */
 function revealRooms(started: GameState, run: Run): GameState {
-  const revealed = started.floorDeck.slice(0, ROOMS_REVEALED);
+  // `rules.stairwellFlee: "forbidden"`: a Stairwell the team did not beat is faced again; nothing is revealed.
+  if (started.heldRoom) {
+    const held = started.heldRoom;
+    run.events.push({ type: "ROOM_FLIPPED", room: held });
+    return faceRoom({ ...started, heldRoom: null, activeRoom: held, phase: "Play" }, held, false, run);
+  }
+  // Issue #344, `rules.stairwell: "chosen"`: the team goes to the Stairwell instead of revealing rooms.
+  const bound = started.thisTurn.stairwellBound;
+  if (bound !== undefined) return enterStairwell(started, bound, run);
+
+  const revealed = started.floorDeck.slice(0, started.rules.roomsRevealed);
   const [only] = revealed;
   if (!only) throw new CorruptStateError("Flipped an empty floor deck.");
-  if (revealed.length === 1) return enterRoom(started, only.id, [], run);
+  // `stairwellChoice: "afterReveal"`: the set-aside Stairwell is one more card to enter, unless an Ambush room takes the choice away.
+  const offered =
+    started.rules.stairwellChoice === "afterReveal" &&
+    stairwellUnlocked(started) &&
+    !revealed.some((r) => r.keywords.includes("Ambush"))
+      ? started.stairwells
+      : [];
+  if (revealed.length === 1 && offered.length === 0) return enterRoom(started, only.id, [], run);
 
   run.events.push({ type: "ROOMS_REVEALED", rooms: revealed });
   return {
     ...started,
     pending: {
       kind: "ChooseRoom",
-      prompt: "Enter which room?",
+      prompt: offered.length > 0 ? "Enter which room, or go to the Stairwell?" : "Enter which room?",
       options: revealed,
       ordersRest: !started.simplified,
+      ...(offered.length > 0 ? { stairwells: offered } : {}),
       source: null,
     },
   };
@@ -672,18 +780,11 @@ function enterRoom(
   bottom: readonly RoomId[],
   run: Run,
 ): GameState {
-  const revealedCount = Math.min(ROOMS_REVEALED, state.floorDeck.length);
+  const revealedCount = Math.min(state.rules.roomsRevealed, state.floorDeck.length);
   const revealed = state.floorDeck.slice(0, revealedCount);
   const room = revealed.find((r) => r.id === roomId);
   if (!room) throw new CorruptStateError("Entered a room that was not revealed.");
-  const named = bottom.map((id) => {
-    const r = revealed.find((x) => x.id === id);
-    if (!r) throw new CorruptStateError("Put a room on the bottom that was not revealed.");
-    return r;
-  });
-  const [toBottom, ordered] = state.simplified
-    ? inRandomOrder(state, revealed.filter((r) => r.id !== roomId))
-    : [named, state];
+  const [toBottom, ordered] = passRooms(state, revealed.filter((r) => r.id !== roomId), bottom);
 
   run.events.push({ type: "ROOM_FLIPPED", room });
   if (toBottom.length > 0) run.events.push({ type: "ROOMS_TO_BOTTOM", rooms: toBottom });
@@ -694,9 +795,68 @@ function enterRoom(
     activeRoom: room,
     phase: "Play",
   };
+  return faceRoom(entered, room, true, run);
+}
+
+/** Step 4, Pass the rest: the rooms not entered, in the order named, or in an order from the seed in a simplified game. */
+function passRooms(
+  state: GameState,
+  passed: readonly Room[],
+  named: readonly RoomId[],
+): readonly [readonly Room[], GameState] {
+  if (state.simplified) return inRandomOrder(state, passed);
+  const inOrder = named.map((id) => {
+    const r = passed.find((x) => x.id === id);
+    if (!r) throw new CorruptStateError("Put a room on the bottom that was not revealed.");
+    return r;
+  });
+  return [inOrder, state];
+}
+
+/** Issue #344, `rules.stairwell: "chosen"`: take a set-aside Stairwell as the Active Room. */
+function enterStairwell(state: GameState, roomId: RoomId, run: Run): GameState {
+  const room = state.stairwells.find((r) => r.id === roomId);
+  if (!room) throw new CorruptStateError("Went to a Stairwell that is not set aside.");
+  run.events.push({ type: "ROOM_FLIPPED", room });
+  const entered: GameState = {
+    ...state,
+    pending: null,
+    stairwells: state.stairwells.filter((r) => r.id !== roomId),
+    activeRoom: room,
+    phase: "Play",
+  };
+  return faceRoom(entered, room, true, run);
+}
+
+/** `stairwellChoice: "afterReveal"`: the team passes every revealed room and goes to the Stairwell. */
+function enterStairwellAfterReveal(
+  state: GameState,
+  roomId: RoomId,
+  bottom: readonly RoomId[],
+  run: Run,
+): GameState {
+  const pending = state.pending;
+  if (pending?.kind !== "ChooseRoom") throw new CorruptStateError("No rooms are revealed to pass.");
+  const revealed = pending.options;
+  const [toBottom, ordered] = passRooms(state, revealed, bottom);
+  if (toBottom.length > 0) run.events.push({ type: "ROOMS_TO_BOTTOM", rooms: toBottom });
+  const passedOn: GameState = {
+    ...ordered,
+    pending: null,
+    floorDeck: [...state.floorDeck.slice(revealed.length), ...toBottom],
+  };
+  return enterStairwell(passedOn, roomId, run);
+}
+
+/**
+ * The rest of Turn Start once a room is the Active Room: its On Enter line
+ * (`entering` is false for a held Stairwell faced again, which is not entered
+ * twice), then step 5, the draw, and on into Play.
+ */
+function faceRoom(entered: GameState, room: Room, entering: boolean, run: Run): GameState {
   const faced = settle(entered, run);
   if (faced.phase === "GameOver") return faced;
-  const toxic = settle(enterToxic(faced, room, run), run);
+  const toxic = entering ? settle(enterToxic(faced, room, run), run) : faced;
   if (toxic.phase === "GameOver") return toxic;
   const drawn = settle(drawPhase(toxic, run), run);
   if (drawn.phase === "GameOver") return drawn;
@@ -723,7 +883,7 @@ function enterToxic(state: GameState, room: Room, run: Run): GameState {
   const from = run.events.length;
   const [order, shuffled] = bothInOrder(state);
   let s = shuffled;
-  for (const c of order) s = dealBadStuff(s, c, 1, run.events);
+  for (const c of order) s = dealBadStuff(s, punished(s, c), 1, run.events);
   attribute(run, from, room.name);
   return s;
 }
@@ -738,6 +898,20 @@ interface HeldEffect {
   readonly card: Card;
   readonly character: Character;
 }
+
+/**
+ * Who takes a punishment printed for `c`. `rules.downShare: "survivor"`
+ * (design archive, ticket 14: "every room punishment falls on the survivor")
+ * hands a Down character's share to their partner; otherwise it is `c`, and a
+ * Down character's share is skipped by the verb that would carry it out.
+ */
+const punished = (state: GameState, c: Character): Character =>
+  state.rules.down === "outForFloor" && state.rules.downShare === "survivor" && playerOf(state, c).down
+    ? other(c)
+    : c;
+
+const isPunishment = (effect: RoomEffect): boolean =>
+  effect.type === "ExhaustFromDeck" || effect.type === "DealBadStuff";
 
 /** Red then Gray, or either order from the seed in a simplified game. */
 const bothInOrder = (state: GameState): readonly [readonly Character[], GameState] =>
@@ -866,6 +1040,8 @@ function drawToCap(state: GameState, c: Character, run: Run): GameState {
   let s = state;
   for (;;) {
     const p = playerOf(s, c);
+    // A Down character is skipped by the draw (rulebook, Going Down; `rules.down: "outForFloor"`).
+    if (p.down) return s;
     if (p.hand.length >= drawTargetFor(s)) return s;
     // With cards in hand and none left to draw, the draw stops short (rulebook, Going Down).
     if (p.hand.length > 0 && p.deck.length === 0 && p.discard.length === 0) return s;
@@ -966,7 +1142,7 @@ function heavyExhaust(state: GameState, c: Character, card: Card, run: Run): Gam
   if (state.pending || state.phase === "GameOver") return state;
   if (!state.activeRoom?.keywords.includes("Heavy")) return state;
   const at = run.events.length;
-  const next = printedExhaust(state, c, 1, "Heavy", run, true);
+  const next = printedExhaust(state, c, state.rules.heavyExhaust, "Heavy", run, true);
   attribute(run, at, card.name);
   return settle(next, run);
 }
@@ -1061,26 +1237,46 @@ function endPlay(state: GameState, run: Run): GameState {
     run.events.push({ type: "THRESHOLD_MET", room, threshold });
   }
 
+  // Issue #344, `rules.stairwellFlee: "forbidden"`: "what if you couldn't flee the boss?"
+  const stands = !outcome.cleared && outcome.met.length === 0 && cannotFlee(state, room);
+  if (stands) {
+    run.events.push({ type: "FLEE_FORBIDDEN", room });
+    if (state.rules.stairwellStand === "runLost") {
+      run.events.push({ type: "GAME_OVER", outcome: "Defeat" });
+      return { ...state, phase: "GameOver", outcome: "Defeat" };
+    }
+  }
+
   let s: GameState = { ...state, activeRoom: null, phase: "Outcome" };
   if (outcome.cleared) {
     // A Cleared room is out of the game. Nobody counts that heap.
     run.events.push({ type: "ROOM_CLEARED", room });
     s = { ...s, cleared: [...s.cleared, room] };
-  } else {
+  } else if (!stands) {
     run.events.push({ type: "ROOM_FLED", room });
+    // `rules.lastStand` (ticket 17 as amended): a character is Down "when the
+    // team Flees the room while that character is in last stand".
+    for (const c of CHARACTERS) {
+      if (s.phase !== "GameOver" && inLastStand(state, c)) s = goDown(s, c, "Fled while in last stand", run.events);
+    }
   }
+  // `rules.lastStand`: whoever is in last stand as the room is Cleared survives, and pays the exit cost at Cleanup.
+  const survivors = outcome.cleared ? CHARACTERS.filter((c) => inLastStand(state, c)) : [];
 
   s = {
     ...s,
     resolution: {
-      effects: outcome.effects,
+      // `stairwellStand: "stay"` resolves nothing; `payFleeAndStay` resolves the Flee line as the price.
+      effects: stands && state.rules.stairwellStand === "stay" ? [] : outcome.effects,
       waiting: outcome.waiting,
-      roomEnded: outcome.cleared ? "Cleared" : "Fled",
+      roomEnded: outcome.cleared ? "Cleared" : stands ? "Held" : "Fled",
       room,
       ascends: outcome.ascends,
       pool: statPool(state),
+      ...(survivors.length > 0 ? { lastStand: survivors } : {}),
     },
   };
+  if (s.phase === "GameOver") return s;
   s = playEndEffects(s, run);
   if (s.phase === "GameOver") return s;
   s = settle(unstablePenalty(s, room, outcome, run), run);
@@ -1103,7 +1299,7 @@ function unstablePenalty(state: GameState, room: Room, outcome: RoomOutcome, run
   const from = run.events.length;
   const [order, shuffled] = bothInOrder(state);
   let s = shuffled;
-  for (const c of order) s = printedExhaust(s, c, 2, room.name, run);
+  for (const c of order) s = printedExhaust(s, punished(s, c), state.rules.unstableExhaust, room.name, run);
   attribute(run, from, room.name);
   return s;
 }
@@ -1265,7 +1461,8 @@ function drain(state: GameState, run: Run): GameState {
 
     if (head.who === "both") {
       const [order, advanced] = bothInOrder(s);
-      s = withEffects(advanced, [...order.map((c) => retarget(head, c)), ...rest]);
+      const targets = isPunishment(head) ? order.map((c) => punished(advanced, c)) : order;
+      s = withEffects(advanced, [...targets.map((c) => retarget(head, c)), ...rest]);
       continue;
     }
     if (head.who === "other") {
@@ -1278,7 +1475,8 @@ function drain(state: GameState, run: Run): GameState {
       const stat = head.who === "leastOomph" ? "oomph" : "scramble";
       const red = playedStats(s, "Red")[stat];
       const gray = playedStats(s, "Gray")[stat];
-      if (red !== gray) {
+      // With one character Down there is nobody to compare: it lands on the survivor (`rules.down: "outForFloor"`).
+      if (red !== gray && standing(s).length === CHARACTERS.length) {
         s = withEffects(s, [retarget(head, red < gray ? "Red" : "Gray"), ...rest]);
         continue;
       }
@@ -1409,17 +1607,42 @@ function cleanupHands(state: GameState, run: Run): GameState {
 
 /** The rest of Cleanup, once nothing held is still asking a question. */
 function finishCleanup(state: GameState, run: Run): GameState {
-  const resolution = state.resolution;
+  // `rules.lastStand`: surviving characters pay their exit cost first; this rests on a question while one has cards to pick.
+  const survived = lastStandExit(state, run);
+  if (survived.pending || survived.phase === "GameOver") return survived;
+
+  const resolution = survived.resolution;
   const ascends = resolution?.ascends ?? false;
-  let s = cleanupPiles(state, run);
+  let s = cleanupPiles(survived, run);
   if (s.phase === "GameOver") return s;
+  s = fleeHand(s, run);
+  if (s.phase === "GameOver") return s;
+
+  if (resolution?.roomEnded === "Held") {
+    // `rules.stairwellFlee: "forbidden"`: the Stairwell stays where it is, and is faced again next turn.
+    run.events.push({ type: "ROOM_HELD", room: resolution.room });
+    s = { ...s, heldRoom: resolution.room };
+  }
 
   // Outcome: "then put the room card on the bottom of the Floor deck."
   if (resolution?.roomEnded === "Fled") {
-    if (resolution.room.keywords.includes("Relentless")) {
+    const relentless = resolution.room.keywords.includes("Relentless");
+    const backAside =
+      s.rules.stairwell === "chosen" &&
+      resolution.room.kind === "stairwell" &&
+      !(relentless && s.rules.stairwellRelentless === "floorDeck");
+    if (backAside) {
+      // Issue #344, `rules.stairwell: "chosen"`: a Fled Stairwell goes back where it was set aside.
+      run.events.push({ type: "FLED_TO_SET_ASIDE", room: resolution.room });
+      s = { ...s, stairwells: [...s.stairwells, resolution.room] };
+    } else if (relentless) {
       // Relentless: a fled room goes on top of the Floor deck, not to the bottom.
       run.events.push({ type: "FLED_TO_TOP", room: resolution.room });
       s = { ...s, floorDeck: [resolution.room, ...s.floorDeck] };
+    } else if (s.rules.fledRoom === "removed" && resolution.room.kind === "room") {
+      // `rules.fledRoom: "removed"` (MACHINE-MADE proposal, rules.ts): a Fled Room is out of the floor.
+      run.events.push({ type: "FLED_OUT_OF_FLOOR", room: resolution.room });
+      s = { ...s, roomSupply: [...s.roomSupply, resolution.room] };
     } else {
       run.events.push({ type: "FLED_TO_BOTTOM", room: resolution.room });
       s = { ...s, floorDeck: [...s.floorDeck, resolution.room] };
@@ -1442,7 +1665,100 @@ function finishCleanup(state: GameState, run: Run): GameState {
     }
     return ascend(s, run);
   }
+  // `rules.down: "outForFloor"` (design archive, ticket 14): "If both characters are Down at
+  // the beginning of a turn, there is no flip — the game ends there." Nothing happens between
+  // the end of Cleanup and that check, so it is made here.
+  if (s.rules.down === "outForFloor" && standing(s).length === 0) {
+    run.events.push({ type: "GAME_OVER", outcome: "Defeat" });
+    return { ...s, phase: "GameOver", outcome: "Defeat", playZone: [] };
+  }
   return { ...s, phase: "Turn Start", playZone: [] };
+}
+
+/**
+ * `rules.lastStand` (design archive, tickets 17 and 07): a character in last
+ * stand when the room is Cleared survives. "At that cleanup, the cards that
+ * would have been exhausted are instead shuffled back into their deck", less
+ * the exit cost: "exiting a last stand costs 2 cards, taken off the
+ * would-be-shuffled cards rather than paid on entry, so it is never
+ * unpayable". The player picks the cards; with no more cards than the cost,
+ * all of them go. Which cards "would have been exhausted" is
+ * `rules.lastStandReturns`.
+ */
+function lastStandExit(state: GameState, run: Run): GameState {
+  let s = state;
+  for (;;) {
+    const [c] = s.resolution?.lastStand ?? [];
+    if (c === undefined) return s;
+    if (playerOf(s, c).down) {
+      s = withoutSurvivor(s, c);
+      continue;
+    }
+    const returning = lastStandCards(s, c);
+    const cost = Math.min(s.rules.lastStandExitCost, returning.length);
+    if (cost === 0 || cost === returning.length) {
+      s = payLastStandExit(s, c, cost === 0 ? [] : returning, run);
+      continue;
+    }
+    return {
+      ...s,
+      pending: {
+        kind: "ChooseCards",
+        prompt: `${c} survives their last stand: Exhaust which ${String(cost)} of the cards coming back?`,
+        character: c,
+        options: returning,
+        count: cost,
+        optional: false,
+        source: null,
+        lastStandExit: { character: c },
+      },
+    };
+  }
+}
+
+/** The cards a surviving character's last stand shuffles back, before the exit cost: `rules.lastStandReturns`. */
+function lastStandCards(state: GameState, c: Character): readonly Card[] {
+  const played = state.playZone.filter((p) => p.owner === c).map((p) => p.card);
+  return state.rules.lastStandReturns === "handAndPlayZone" ? [...playerOf(state, c).hand, ...played] : played;
+}
+
+function withoutSurvivor(state: GameState, c: Character): GameState {
+  const resolution = state.resolution;
+  if (!resolution) return state;
+  const { lastStand, ...rest } = resolution;
+  const left = (lastStand ?? []).filter((x) => x !== c);
+  return { ...state, resolution: left.length > 0 ? { ...rest, lastStand: left } : rest };
+}
+
+function payLastStandExit(state: GameState, c: Character, cost: readonly Card[], run: Run): GameState {
+  const returning = lastStandCards(state, c);
+  const paid = new Set(cost.map((x) => x.id));
+  const back = returning.filter((x) => !paid.has(x.id));
+  let s = takeFromPlay(takeFrom(state, c, "hand", returning), returning);
+  run.events.push({ type: "LAST_STAND_SURVIVED", character: c, exhausted: cost, returned: back });
+  const p = playerOf(s, c);
+  for (const card of cost) run.events.push({ type: "CARD_EXHAUSTED", character: c, card });
+  s = withPlayer(s, c, { ...p, exhaust: [...p.exhaust, ...cost] });
+  s = shuffleIntoDeck(s, c, back, run.events);
+  return settle(withoutSurvivor(s, c), run);
+}
+
+/**
+ * `rules.fleeHand` (MACHINE-MADE proposal, rules.ts): "When you Flee, discard
+ * your hand." Run at Cleanup once every held card's own Cleanup line has
+ * resolved. A Stairwell that could not be Fled (`Held`) counts as a Flee.
+ */
+function fleeHand(state: GameState, run: Run): GameState {
+  const rule = state.rules.fleeHand;
+  const ended = state.resolution?.roomEnded;
+  if (rule === "kept" || (ended !== "Fled" && ended !== "Held")) return state;
+  let s = state;
+  for (const c of CHARACTERS) {
+    const hand = playerOf(s, c).hand;
+    const thrown = rule === "discardedButBadStuff" ? hand.filter((x) => x.kind !== "bad_stuff") : hand;
+    if (thrown.length > 0) s = discardFromHand(s, c, thrown, run.events);
+  }
+  return settle(s, run);
 }
 
 /** Each Turn, Cleanup: discard the play zone. The hand carries over untouched. */
@@ -1628,6 +1944,11 @@ function answerCards(
   if (kind === "cards" && pending.kind === "ChooseCards" && pending.heldOrder) {
     return answerHeldOrder(state, pending.heldOrder.moment, pending.options, ids, run);
   }
+  if (kind === "cards" && pending.kind === "ChooseCards" && pending.lastStandExit) {
+    const cost = ids.flatMap((id) => pending.options.filter((x) => x.id === id));
+    const paid = payLastStandExit({ ...state, pending: null }, pending.lastStandExit.character, cost, run);
+    return paid.phase === "GameOver" ? paid : finishCleanup(paid, run);
+  }
   if (kind === "cards" && pending.kind === "ChooseCards" && pending.levelUp) {
     const chosen = ids.flatMap((id) => pending.options.filter((x) => x.id === id));
     return answerLevelUpScrap(state, pending.levelUp, chosen, run);
@@ -1667,7 +1988,9 @@ function revealLevelUp(
   source: string,
   run: Run,
 ): readonly LevelUpReveal[] {
-  const cards = state.pools[character].slice(0, REVEALED);
+  // A Down character gets no rewards (rulebook, Going Down; `rules.down: "outForFloor"`).
+  if (playerOf(state, character).down) return [];
+  const cards = state.pools[character].slice(0, state.rules.levelUpReveal);
   if (cards.length === 0) {
     run.events.push({ type: "REWARD_POOL_EMPTY", character, source });
     return [];
@@ -1793,9 +2116,6 @@ function offerQueuedQuestion(state: GameState): GameState {
   return { ...state, pending: next, thisTurn: { ...state.thisTurn, questions: rest } };
 }
 
-/** How many cards a Good Stuff spread or a Level Up reveals (rulebook). */
-const REVEALED = 3;
-
 /**
  * Rulebook, Keywords: `Get Good Stuff`. Every standing character still owed
  * Good Stuff reveals one spread of up to 3 at the same time, the first
@@ -1817,7 +2137,7 @@ function offerGoodStuff(state: GameState, run: Run): GameState {
     owed[c] -= 1;
     const [source, ...later] = sources[c];
     sources[c] = later;
-    const cards = pool.slice(0, REVEALED);
+    const cards = pool.slice(0, state.rules.goodStuffReveal);
     pool = pool.slice(cards.length);
     if (cards.length === 0) {
       run.events.push({ type: "STUFF_POOL_EMPTY", character: c, pool: "good_stuff", ...fromSource(source) });
@@ -1918,5 +2238,6 @@ function ascend(state: GameState, run: Run): GameState {
 function shuffleAllIntoDeck(state: GameState, c: Character, run: Run): GameState {
   const p = playerOf(state, c);
   const s = shuffleIntoDeck(state, c, [...p.hand, ...p.discard, ...p.exhaust], run.events);
-  return withPlayer(s, c, { ...playerOf(s, c), hand: [], discard: [], exhaust: [] });
+  // "Clearing a floor heals both characters to full, including one who was down" (design archive, ticket 07).
+  return withPlayer(s, c, { ...playerOf(s, c), hand: [], discard: [], exhaust: [], down: false });
 }

@@ -228,6 +228,10 @@ export function turnRows(
       case "ROOM_FLED":
         current.row.outcome = "Fled";
         break;
+      case "FLEE_FORBIDDEN":
+        // A Stairwell that could not be Fled (rules.stairwellFlee): neither Cleared nor Fled.
+        current.row.outcome = "Held";
+        break;
       case "WENT_DOWN":
         current.row.went_down = current.row.went_down
           ? `${current.row.went_down}+${event.character}`
@@ -295,6 +299,15 @@ export interface RunFile {
   readonly turn: number;
   readonly phase: string;
   readonly outcome: string | null;
+  /**
+   * The rule set the run was played under (design/lab/rulesets/<id>.yaml):
+   * its id, the hash of exactly what it resolved to, and the rule options it
+   * names. Missing on a run played by the rulebook and the card list alone.
+   * `cards` is then the id of the rule set's card list, and `rules` carries
+   * the hash when any rule option is set (`rulesFieldOf`), so a reader that
+   * knows nothing of rule sets refuses the file instead of misplaying it.
+   */
+  readonly ruleset?: RunRulesetStamp;
   /** The seed and the command log: a fold of `execute` over this is the run. */
   readonly run: SavedRun | null;
   /** `at` indexes into `log`, so a note reads back between the same two lines. */
@@ -302,26 +315,86 @@ export interface RunFile {
   readonly log: readonly string[];
 }
 
+/** What a run file says about its rule set. */
+export interface RunRulesetStamp {
+  readonly id: string;
+  readonly hash: string;
+  readonly options: Readonly<Record<string, unknown>>;
+}
+
+/** A rule set as a reader of run files has it in hand: resolved from its file, or bundled with the table. */
+export interface RunRuleset {
+  readonly id: string;
+  readonly hash: string;
+  readonly cardListId: string;
+  readonly base: { readonly rules: string };
+  readonly rules: Readonly<Record<string, unknown>>;
+}
+
 /**
- * `"cards"` or `"rules"`, whichever a run file's recording is missing or does
- * not match on this build, checked in that order — or null if both match.
- * Neither the cards a run names nor the rules that ran it can be replayed
- * once either has moved on.
+ * The `rules` field of a run under a rule set: the base rules version, or with
+ * any rule option set, that version plus the rule set's hash. A rule set that
+ * changes only rule options has today's card list, so without this a reader
+ * that knows nothing of rule sets would open the file under the default rules.
  */
-export function mismatchedField(file: Pick<RunFile, "cards" | "rules">): "cards" | "rules" | null {
-  if (file.cards !== CARD_LIST_ID) return "cards";
-  if (file.rules !== RULES_VERSION) return "rules";
+export const rulesFieldOf = (ruleset: Pick<RunRuleset, "hash" | "base" | "rules">): string =>
+  Object.keys(ruleset.rules).length === 0 ? ruleset.base.rules : `${ruleset.base.rules}+${ruleset.hash}`;
+
+/**
+ * Why a run file cannot be replayed here, or null if it can.
+ *
+ * With no rule set on either side: `"cards"` or `"rules"`, whichever the
+ * recording is missing or does not match on this build, checked in that
+ * order. Neither the cards a run names nor the rules that ran it can be
+ * replayed once either has moved on.
+ *
+ * `current` is the rule set the reader would replay under. `"ruleset"` when
+ * the file names a rule set and `current` is another one (or the same id
+ * resolved to something else: the hash is what is compared), and when only one
+ * side has a rule set and the two are not the same game. A rule set that
+ * changes nothing, the baseline, is the same game as none.
+ */
+export function mismatchedField(
+  file: Pick<RunFile, "cards" | "rules" | "ruleset">,
+  current: RunRuleset | null = null,
+): "cards" | "rules" | "ruleset" | null {
+  if (file.ruleset && current) return file.ruleset.hash === current.hash ? null : "ruleset";
+  const cards = current?.cardListId ?? CARD_LIST_ID;
+  const rules = current ? rulesFieldOf(current) : RULES_VERSION;
+  if (file.ruleset || current) return file.cards === cards && file.rules === rules ? null : "ruleset";
+  if (file.cards !== cards) return "cards";
+  if (file.rules !== rules) return "rules";
   return null;
 }
 
-/** The run as a run file holds it: what the `.json` export writes, and what the browser keeps. */
-export function runFile(session: SessionState, at: Date, kit?: string): RunFile {
+/** The sentence for a refused run file: `subject` is "That run" or the file's name. */
+export function mismatchSentence(
+  subject: string,
+  file: Pick<RunFile, "cards" | "rules" | "ruleset">,
+  mismatch: "cards" | "rules" | "ruleset",
+  current: RunRuleset | null = null,
+): string {
+  if (mismatch === "ruleset") {
+    const recorded = file.ruleset
+      ? `under rule set ${file.ruleset.id} (hash ${file.ruleset.hash})`
+      : "with no rule set, on the rulebook and the card list alone";
+    const here = current ? `rule set ${current.id} (hash ${current.hash})` : "no rule set";
+    return `${subject} was recorded ${recorded}; this is ${here}. A run replays only under the rule set it was played under.`;
+  }
+  const label = mismatch === "cards" ? "card list" : "rules";
+  const recorded = (mismatch === "cards" ? file.cards : file.rules) ?? "none recorded";
+  return `${subject} was recorded on a different ${label} (${recorded}).`;
+}
+
+/** The run as a run file holds it: what the `.json` export writes, and what the browser keeps. `ruleset` is the rule set the run is under, if any. */
+export function runFile(session: SessionState, at: Date, kit?: string, ruleset?: RunRuleset | null): RunFile {
   return {
     format: "nvu-run/1",
     exportedAt: at.toISOString(),
-    cards: CARD_LIST_ID,
-    rules: RULES_VERSION,
+    cards: ruleset ? ruleset.cardListId : CARD_LIST_ID,
+    rules: ruleset ? rulesFieldOf(ruleset) : RULES_VERSION,
     ...(kit === undefined ? {} : { kit }),
+    ...(ruleset ? { ruleset: { id: ruleset.id, hash: ruleset.hash, options: ruleset.rules } } : {}),
     floor: session.state.floor,
     turn: session.state.turn,
     phase: session.state.phase,
@@ -332,19 +405,19 @@ export function runFile(session: SessionState, at: Date, kit?: string): RunFile 
   };
 }
 
-export function runData(session: SessionState, at: Date, kit?: string): ExportFile {
+export function runData(session: SessionState, at: Date, kit?: string, ruleset?: RunRuleset | null): ExportFile {
   return {
     filename: nameOf(session, at, "json"),
     mime: "application/json",
-    text: JSON.stringify(runFile(session, at, kit), null, 2) + "\n",
+    text: JSON.stringify(runFile(session, at, kit, ruleset), null, 2) + "\n",
   };
 }
 
-/** The three exports, in the order the buttons offer them. `kit` is the kit revision the caller knows, if any; only the `.json` run file records it. */
+/** The three exports, in the order the buttons offer them. `kit` is the kit revision the caller knows, if any, and `ruleset` the rule set the run is under; only the `.json` run file records them. */
 export const EXPORTS: readonly {
   readonly extension: "txt" | "csv" | "json";
   readonly what: string;
-  readonly build: (session: SessionState, at: Date, kit?: string) => ExportFile;
+  readonly build: (session: SessionState, at: Date, kit?: string, ruleset?: RunRuleset | null) => ExportFile;
 }[] = [
   { extension: "txt", what: "the log as you read it, notes in place", build: runTranscript },
   { extension: "csv", what: "one row per turn, for a spreadsheet", build: runTurns },

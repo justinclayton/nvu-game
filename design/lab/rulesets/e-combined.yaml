@@ -1,0 +1,91 @@
+# Direction E of the rule-set search: the first three searches put together.
+#
+# A (numbers only) passed the win rate and failed the Flee chain. D ("When you
+# Flee, discard your hand") passed the chain and lost the second player on
+# floors 3 to 5. This file is D's one rule on A's thresholds, with two numbers
+# moved so that both players pass at once:
+#
+#   - Floor 5 is x0.35 where A had x0.4. The second player runs a thin deck
+#     (Red holds 8 to 10 cards from Floor 2 on) and dies to Heavy: Monster 5-3
+#     (Ambush Heavy) and Comrade Black (Heavy). One point off each is worth
+#     about 10 points of its win rate.
+#   - The Roof is 9 and 9, and its Flee line is "Both players Exhaust 30":
+#     one stab. A cheap Roof Flee lets a novice pair with 25 cards each retry
+#     five times (100% wins at Exhaust 5) while the thin-deck pair gets one
+#     try whatever the line says. Exhaust 30 gives both pairs one try.
+#
+# QUESTIONS FOR THE DESIGNER (evidence per letter in e-combined.evidence.md)
+#
+#   A  "When you Flee, discard your hand": as d-chain's question A. Without
+#      it this file fails the chain (31% after a Flee against 8%).
+#   B  One stab at the Roof. (a) Exhaust 30, as here; (b) Exhaust 25 or 20:
+#      novice 77% and 87%; (c) the printed Exhaust 5: 100%. There is no switch
+#      for "the Roof alone cannot be Fled"; Exhaust 30 stands in for it.
+#   C  The Roof's number: 8 / 9 / 10 / 11 gives the novice 83 / 73 / 58 / 43%.
+#   D  Floor 5 asks less than Floor 4 in print (5 to 7 against 7 to 10).
+#      Floor 5 rooms at x0.5 costs the novice nothing and the second player
+#      15 points.
+#   E  A Fled Room leaves the floor: e-combined-gone.yaml.
+
+id: e-combined
+title: "When you Flee, discard your hand; A's thresholds with Floor 5 x0.35; the Roof 9 and 9, one stab"
+status: proposed
+base: { rules: R46, cards: C71 }
+provenance: >-
+  Machine proposal from the rule-set search, direction E (the first three
+  searches combined). The rule options are d-chain's and the thresholds are
+  a-numbers' with Floor 5 and the Roof moved. Nothing here is the designer's
+  idea and nothing is ruled. Search seeds 12000-12499, confirmed once on
+  12500-12999.
+
+rules:
+  fleeHand: discarded
+  badStuffPoolEmpty: exhaust1
+
+cards:
+  - op: scale_thresholds
+    tier: 2
+    factor: 0.8
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "As a-numbers. At x0.9 the novice Flees 30% of Floor 2 turns and the chain is 27% against 10%; as printed, 50% and 46% against 14%. The second player wins 50% of 40 at x0.9 against 65%."
+
+  - op: scale_thresholds
+    tier: 3
+    factor: 0.7
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "As a-numbers. At x0.8 the novice is unmoved (80% of 300); it is x0.7 for the second player, which Flees Gravity...Room (Heavy) 53% of the time even at 6 and 6."
+
+  - op: scale_thresholds
+    tier: 4
+    factor: 0.7
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "As a-numbers. At x0.8 the novice is unmoved (76%) and the second player wins 57% of 40 against 65%; at x0.6, 77% and about 4 points more for the second player."
+
+  - op: scale_thresholds
+    tier: 5
+    factor: 0.35
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "a-numbers had x0.4. Monster 5-3 becomes 5 and 5 (was 6 and 6), Comrade Black 9 and 6 (was 10 and 6). The novice is unmoved (72% against 79%, 300 runs); the second player wins 65% of 40 against 55%, and at x0.5 on the rooms 50%."
+
+  - op: scale_thresholds
+    tier: roof
+    factor: 0.3
+    rounding: nearest
+    set: proposed
+    source: machine proposal
+    why: "The Supreme Commander 30 and 30 becomes 9 and 9. With one stab the novice wins 43% at 11, 58% at 10, 73% at 9, 83% at 8; the second player 50% of 40 at 10 against 65% at 9."
+
+  - op: flee
+    card: The Supreme Commander
+    text: "Both players Exhaust 30."
+    set: proposed
+    source: machine proposal
+    why: "One stab at the Roof. Novice wins 100% at the printed Exhaust 5, 97% at 10, 90% at 15, 87% at 20, 77% at 25, 73% at 30 and at 60. The second player's deck is about 10 cards, so every value from 10 up is one stab for it."

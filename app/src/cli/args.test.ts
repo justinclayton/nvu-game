@@ -7,11 +7,13 @@ describe("parseRequest", () => {
       command: "play",
       action: { kind: "new", seed: 7, simplified: true },
       run: null,
+      ruleset: null,
     });
     expect(parseRequest(["play", "new", "--seed", "7", "--run", "runs/x.json"])).toEqual({
       command: "play",
       action: { kind: "new", seed: 7, simplified: true },
       run: "runs/x.json",
+      ruleset: null,
     });
   });
 
@@ -20,6 +22,7 @@ describe("parseRequest", () => {
       command: "play",
       action: { kind: "new", seed: 7, simplified: false },
       run: null,
+      ruleset: null,
     });
   });
 
@@ -32,11 +35,13 @@ describe("parseRequest", () => {
       command: "play",
       action: { kind: "flip" },
       run: null,
+      ruleset: null,
     });
     expect(parseRequest(["play", "end", "--run", "r.json"])).toEqual({
       command: "play",
       action: { kind: "end" },
       run: "r.json",
+      ruleset: null,
     });
   });
 
@@ -45,11 +50,13 @@ describe("parseRequest", () => {
       command: "play",
       action: { kind: "card", character: "Red", name: "CI", pay: [] },
       run: null,
+      ruleset: null,
     });
     expect(parseRequest(["play", "card", "Red", "Reckless Swing", "pay", "Rope", "Flare"])).toEqual({
       command: "play",
       action: { kind: "card", character: "Red", name: "Reckless Swing", pay: ["Rope", "Flare"] },
       run: null,
+      ruleset: null,
     });
   });
 
@@ -58,16 +65,19 @@ describe("parseRequest", () => {
       command: "play",
       action: { kind: "choose", names: ["Red"] },
       run: null,
+      ruleset: null,
     });
     expect(parseRequest(["play", "choose", "Rope", "Flare"])).toEqual({
       command: "play",
       action: { kind: "choose", names: ["Rope", "Flare"] },
       run: null,
+      ruleset: null,
     });
     expect(parseRequest(["play", "choose", "none"])).toEqual({
       command: "play",
       action: { kind: "choose", names: [] },
       run: null,
+      ruleset: null,
     });
     expect(() => parseRequest(["play", "choose"])).toThrow(UsageError);
   });
@@ -77,6 +87,7 @@ describe("parseRequest", () => {
       command: "play",
       action: { kind: "order", names: ["Rope", "Flare", "Shove"] },
       run: null,
+      ruleset: null,
     });
     expect(() => parseRequest(["play", "order"])).toThrow(UsageError);
   });
@@ -86,11 +97,13 @@ describe("parseRequest", () => {
       command: "play",
       action: { kind: "take" },
       run: null,
+      ruleset: null,
     });
     expect(parseRequest(["play", "skip"])).toEqual({
       command: "play",
       action: { kind: "skip" },
       run: null,
+      ruleset: null,
     });
   });
 
@@ -99,11 +112,13 @@ describe("parseRequest", () => {
       command: "play",
       action: { kind: "takeNamed", name: "Zen Mode" },
       run: null,
+      ruleset: null,
     });
     expect(parseRequest(["play", "take", "none"])).toEqual({
       command: "play",
       action: { kind: "takeNamed", name: null },
       run: null,
+      ruleset: null,
     });
   });
 
@@ -112,11 +127,13 @@ describe("parseRequest", () => {
       command: "play",
       action: { kind: "undo" },
       run: "r.json",
+      ruleset: null,
     });
     expect(parseRequest(["play", "show"])).toEqual({
       command: "play",
       action: { kind: "show", events: null, table: false, moves: false },
       run: null,
+      ruleset: null,
     });
   });
 
@@ -125,16 +142,19 @@ describe("parseRequest", () => {
       command: "play",
       action: { kind: "show", events: 5, table: false, moves: false },
       run: null,
+      ruleset: null,
     });
     expect(parseRequest(["play", "show", "--table"])).toEqual({
       command: "play",
       action: { kind: "show", events: null, table: true, moves: false },
       run: null,
+      ruleset: null,
     });
     expect(parseRequest(["play", "show", "--moves"])).toEqual({
       command: "play",
       action: { kind: "show", events: null, table: false, moves: true },
       run: null,
+      ruleset: null,
     });
   });
 
@@ -143,6 +163,7 @@ describe("parseRequest", () => {
       command: "play",
       action: { kind: "pile", character: "Red", pile: "discard" },
       run: null,
+      ruleset: null,
     });
     expect(() => parseRequest(["play", "pile", "Red"])).toThrow(UsageError);
   });
@@ -152,6 +173,7 @@ describe("parseRequest", () => {
       command: "play",
       action: { kind: "note", text: "the deck ran dry" },
       run: "r.json",
+      ruleset: null,
     });
     expect(() => parseRequest(["play", "note"])).toThrow(UsageError);
   });
@@ -162,8 +184,46 @@ describe("parseRequest", () => {
   });
 
   it("prints a card's face with no run needed", () => {
-    expect(parseRequest(["card", "Reckless Swing"])).toEqual({ command: "card", name: "Reckless Swing" });
+    expect(parseRequest(["card", "Reckless Swing"])).toEqual({ command: "card", name: "Reckless Swing", ruleset: null });
     expect(() => parseRequest(["card"])).toThrow(UsageError);
+  });
+
+  it("prints a card as a rule set has it", () => {
+    expect(parseRequest(["card", "Cutting Torch", "--ruleset", "gs361"])).toEqual({
+      command: "card",
+      name: "Cutting Torch",
+      ruleset: "gs361",
+    });
+  });
+
+  it("starts a run under a rule set, and takes --ruleset on any later move", () => {
+    expect(parseRequest(["play", "new", "--seed", "7", "--ruleset", "gs361"])).toMatchObject({
+      action: { kind: "new", seed: 7 },
+      ruleset: "gs361",
+    });
+    expect(parseRequest(["play", "flip", "--ruleset", "x/y.yaml"])).toMatchObject({
+      action: { kind: "flip" },
+      ruleset: "x/y.yaml",
+    });
+    expect(parseRequest(["play", "flip"])).toMatchObject({ ruleset: null });
+    expect(() => parseRequest(["play", "new", "--seed", "7", "--ruleset", ""])).toThrow(UsageError);
+  });
+
+  it("reads the stairwell move, bare, named, and with the order the revealed rooms go down in", () => {
+    expect(parseRequest(["play", "stairwell"])).toMatchObject({ action: { kind: "stairwell", names: [] } });
+    expect(parseRequest(["play", "stairwell", "The Sentry Drone"])).toMatchObject({
+      action: { kind: "stairwell", names: ["The Sentry Drone"] },
+    });
+    expect(parseRequest(["play", "stairwell", "Sentry", "Turret", "Shaft"])).toMatchObject({
+      action: { kind: "stairwell", names: ["Sentry", "Turret", "Shaft"] },
+    });
+  });
+
+  it("asks what a rule set changes, by flag or by name", () => {
+    expect(parseRequest(["rules", "--ruleset", "gs361"])).toEqual({ command: "rules", ruleset: "gs361" });
+    expect(parseRequest(["rules", "gs361"])).toEqual({ command: "rules", ruleset: "gs361" });
+    expect(() => parseRequest(["rules"])).toThrow(UsageError);
+    expect(() => parseRequest(["rules", "a", "b"])).toThrow(UsageError);
   });
 
   it("replays the named file", () => {
@@ -171,6 +231,7 @@ describe("parseRequest", () => {
       command: "replay",
       file: "run.json",
       quiet: true,
+      ruleset: null,
     });
     expect(() => parseRequest(["replay"])).toThrow(UsageError);
   });

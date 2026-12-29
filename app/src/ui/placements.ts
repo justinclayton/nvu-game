@@ -14,6 +14,7 @@ import type { Card, Character, DomainEvent, GameState, Room } from "@domain/type
 export type ZoneId =
   | "floor"
   | "room"
+  | "stairwell"
   | "cleared"
   | "good"
   | "bad"
@@ -45,6 +46,7 @@ export type ZoneShape = "stack" | "row" | "float";
 export const ZONE_SHAPE: Readonly<Record<ZoneId, ZoneShape>> = {
   floor: "stack",
   room: "stack",
+  stairwell: "stack",
   cleared: "stack",
   good: "stack",
   bad: "stack",
@@ -184,6 +186,9 @@ export function placements(state: GameState, debug = false): readonly Placement[
   );
   rooms(revealed, "revealed", false, true);
   if (state.activeRoom) rooms([state.activeRoom], "room", true, true);
+  // A rule set's Stairwell slot (domain/rules.ts): the floor's Stairwell set aside face up until the
+  // team goes to it, or the one they faced, could not Flee and did not beat, waiting for next turn.
+  rooms([...state.stairwells, ...(state.heldRoom ? [state.heldRoom] : [])], "stairwell", false, true);
   rooms(state.cleared, "cleared", false, true);
 
   for (const c of ["Red", "Gray"] as const) {

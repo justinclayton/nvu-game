@@ -10,14 +10,26 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { stdout } from "node:process";
 
-import { mismatchedField, runData, type RunFile } from "@application/exportRun";
+import { mismatchedField, mismatchSentence, runData, type RunFile } from "@application/exportRun";
+import { PROPOSED_MARK, ruleSetText } from "@application/rulesText";
 import { logLines, tailEvents } from "@application/narrate";
 import { createSession, loadSession, type Note, type SavedRun, type Session } from "@application/session";
 import { CARD_CONTENT, CARD_LIST_ID, CARDS_VERSION, RULES_VERSION } from "@content/index";
 import { resolveCardName } from "@content/names";
 import { plural } from "@domain/plural";
-import { costOf, enterInShownOrder, enterableRooms, payOptions, playableCards } from "@domain/queries";
+import type { CardContent } from "@domain/printed";
+import type { RuleOptions } from "@domain/rules";
+import {
+  costOf,
+  enterInShownOrder,
+  enterableRooms,
+  goToStairwell,
+  payOptions,
+  playableCards,
+  stairwellsOnOffer,
+} from "@domain/queries";
 import type { Card, CardId, Character, Command, GameState, RoomId, Stat } from "@domain/types";
+import type { ResolvedRuleset } from "@lab/ruleset";
 import { CHARACTERS, playerOf } from "@domain/verbs";
 import { POLICIES, randomPolicy } from "@sim/policy";
 import { compareReports } from "@sim/compare";
@@ -33,8 +45,10 @@ import {
   type PlayAction,
   type PlayRequest,
   type ReplayRequest,
+  type RulesRequest,
   type SimRequest,
 } from "./args";
+import { loadRulesetFile, rulesetPath } from "./lab/loadRuleset";
 import { renderCapacity, renderComparison } from "./capacityRender";
 import { reportsForRefs } from "./compare";
 import { answerDraw } from "./draw";
@@ -46,9 +60,9 @@ const content = CARD_CONTENT;
 const KIT_REVISION = process.env.NVU_KIT_REVISION || undefined;
 
 /** A card or a Room, named the same way (`bin/nvu card NAME`) — matched against both at once, so an ambiguous name across the two is refused like any other. */
-const PRINTABLES = [
-  ...content.cards.map((face) => ({ kind: "card" as const, name: face.name, face })),
-  ...content.rooms.map((face) => ({ kind: "room" as const, name: face.name, face })),
+const printables = (from: CardContent) => [
+  ...from.cards.map((face) => ({ kind: "card" as const, name: face.name, face })),
+  ...from.rooms.map((face) => ({ kind: "room" as const, name: face.name, face })),
 ];
 
 const out = (text: string): void => {
@@ -64,6 +78,63 @@ stdout.on("error", (error: NodeJS.ErrnoException) => {
 /** A move the engine or the CLI's own name resolution refused. Never the help text. */
 class MoveRefused extends Error {}
 
+/** A run file that cannot be played or replayed here: printed as one line, exit 2, never the help text. */
+class RunRefused extends Error {}
+
+/* ------------------------------------------------------------ rule sets */
+
+/**
+ * A rule set read off disk (design/lab/rulesets/<id>.yaml, or a file), or the
+ * usage error saying why it cannot be: a missing file, or anything the loader
+ * refuses in it.
+ */
+function readRuleset(name: string): ResolvedRuleset {
+  const path = rulesetPath(name);
+  if (!existsSync(path)) {
+    throw new UsageError(
+      `No rule set at ${path}. --ruleset wants an id in design/lab/rulesets, or a .yaml file.`,
+    );
+  }
+  try {
+    return loadRulesetFile(name);
+  } catch (error) {
+    throw new UsageError(error instanceof Error ? error.message : String(error));
+  }
+}
+
+/**
+ * The rule set a run file is played or replayed under: the one it names, read
+ * from `given` (a `--ruleset` on this call) or by its id, and only if it still
+ * resolves to what the file recorded. Null for a file with no rule set and no
+ * `--ruleset`, which plays on the rulebook and the card list as it always has.
+ */
+function rulesetOfRun(path: string, file: RunFile, given: string | null): ResolvedRuleset | null {
+  if (!file.ruleset && given === null) return null;
+  let ruleset: ResolvedRuleset | null = null;
+  if (given !== null) {
+    ruleset = readRuleset(given);
+  } else if (file.ruleset) {
+    if (!existsSync(rulesetPath(file.ruleset.id))) {
+      throw new RunRefused(
+        `${path} was recorded under rule set ${file.ruleset.id} (hash ${file.ruleset.hash}), and there is no ` +
+          `design/lab/rulesets/${file.ruleset.id}.yaml here. Pass the rule set's file with --ruleset FILE.`,
+      );
+    }
+    ruleset = readRuleset(file.ruleset.id);
+  }
+  const mismatch = mismatchedField(file, ruleset);
+  if (mismatch !== null) throw new RunRefused(`${mismatchSentence(path, file, mismatch, ruleset)} Not replaying.`);
+  return ruleset;
+}
+
+const rulesOf = (ruleset: ResolvedRuleset | null): Partial<RuleOptions> | undefined =>
+  ruleset ? (ruleset.rules as Partial<RuleOptions>) : undefined;
+
+/** The line a run under a rule set opens with, so nobody reads a proposal's run as the game's. */
+const rulesetLine = (ruleset: ResolvedRuleset): string =>
+  `Rule set ${ruleset.id} (hash ${ruleset.hash}): ${ruleset.title}. ${PROPOSED_MARK}. ` +
+  `What differs from the rulebook: bin/nvu rules --ruleset ${ruleset.id}`;
+
 /* ------------------------------------------------------------ run files */
 
 function readRunFile(path: string): RunFile {
@@ -78,15 +149,15 @@ function readRunFile(path: string): RunFile {
   return parsed as RunFile;
 }
 
-function writeRunFile(path: string, session: Session): void {
+function writeRunFile(path: string, session: Session, ruleset: ResolvedRuleset | null = null): void {
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, runData(session.getState(), new Date(), KIT_REVISION).text);
+  writeFileSync(path, runData(session.getState(), new Date(), KIT_REVISION, ruleset).text);
 }
 
 /** `loadSession`, with any load failure recast as the CLI's usage-error idiom. */
-function loadRun(saved: SavedRun, notes: readonly Note[]): Session {
+function loadRun(saved: SavedRun, notes: readonly Note[], ruleset: ResolvedRuleset | null = null): Session {
   try {
-    return loadSession(saved, content, notes);
+    return loadSession(saved, ruleset?.content ?? content, notes, rulesOf(ruleset));
   } catch (error) {
     throw new UsageError(error instanceof Error ? error.message : String(error));
   }
@@ -123,13 +194,15 @@ function openRun(
   action: string,
   run: string | null,
   seed: number | null = null,
-): { path: string; session: Session } {
+  givenRuleset: string | null = null,
+): { path: string; session: Session; ruleset: ResolvedRuleset | null } {
   const path = runPathFor(action, run, seed);
   rememberRun(path);
   if (!existsSync(path)) throw new UsageError(`${path} does not exist. Start it with play new.`);
   const file = readRunFile(path);
   if (!file.run) throw new UsageError(`${path} was not played from a seed and cannot continue.`);
-  return { path, session: loadRun(file.run, file.notes) };
+  const ruleset = rulesetOfRun(path, file, givenRuleset);
+  return { path, session: loadRun(file.run, file.notes, ruleset), ruleset };
 }
 
 /* ------------------------------------------------------ naming a character */
@@ -319,6 +392,48 @@ function buildChoose(state: GameState, action: Extract<PlayAction, { kind: "choo
 }
 
 /**
+ * `play stairwell [Name] [Room...]`: go to a set-aside Stairwell (a rule set
+ * with `stairwell: chosen`). With no name it is the one on offer. With rooms
+ * revealed in a run that asks for orders, the names after the Stairwell are
+ * the revealed rooms in the order they go to the bottom (default: as shown).
+ */
+function buildStairwell(state: GameState, action: Extract<PlayAction, { kind: "stairwell" }>): Command {
+  const offered = stairwellsOnOffer(state);
+  if (offered.length === 0) {
+    if (state.rules.stairwell !== "chosen") {
+      throw new MoveRefused("The Stairwell is in the Floor deck under these rules: you meet it when it is revealed.");
+    }
+    if (state.heldRoom) throw new MoveRefused(`You are still facing ${state.heldRoom.name}: flip to face it again.`);
+    if (state.stairwells.length === 0) throw new MoveRefused("No Stairwell is set aside right now.");
+    throw new MoveRefused(`You cannot go to ${state.stairwells.map((r) => r.name).join(", ")} right now.`);
+  }
+  const [named, ...bottomNames] = action.names;
+  let stairwell = offered[0];
+  if (named !== undefined) {
+    [stairwell] = resolveEach([named], offered);
+  } else if (offered.length > 1) {
+    throw new MoveRefused(`Name one: stairwell <Name> — one of: ${offered.map((r) => r.name).join(", ")}.`);
+  }
+  if (!stairwell) throw new MoveRefused("No Stairwell is on offer.");
+  const pending = state.pending;
+  if (bottomNames.length === 0) return goToStairwell(state, stairwell);
+  if (pending?.kind !== "ChooseRoom" || !pending.ordersRest) {
+    throw new MoveRefused(
+      pending?.kind === "ChooseRoom"
+        ? "The revealed rooms go to the bottom in a random order: name only the Stairwell."
+        : "No rooms are revealed: name only the Stairwell.",
+    );
+  }
+  const bottom = resolveEach(bottomNames, pending.options);
+  if (bottom.length !== pending.options.length) {
+    throw new MoveRefused(
+      `Name every revealed room in the order they go to the bottom: ${pending.options.map((r) => r.name).join(", ")}.`,
+    );
+  }
+  return { type: "GO_TO_STAIRWELL", roomId: stairwell.id, bottom: bottom.map((r) => r.id) };
+}
+
+/**
  * A Level Up (rulebook, Leveling Up): `take
  * <Name>` names one of the revealed cards, `take none` or `skip` takes none,
  * and a bare `take` works only when a single card was revealed.
@@ -355,6 +470,8 @@ function describeAction(action: PlayAction): string {
   switch (action.kind) {
     case "flip":
       return "Revealed the top rooms.";
+    case "stairwell":
+      return "Went to the Stairwell.";
     case "end":
       return "Ended the Play phase.";
     case "card":
@@ -381,8 +498,8 @@ function dispatchOrThrow(session: Session, command: Command): void {
 
 /* ----------------------------------------------------------------- play */
 
-function showPlay(run: string | null, action: Extract<PlayAction, { kind: "show" }>): number {
-  const { session } = openRun("show", run);
+function showPlay(run: string | null, action: Extract<PlayAction, { kind: "show" }>, givenRuleset: string | null): number {
+  const { session } = openRun("show", run, null, givenRuleset);
   const { state, events, notes } = session.getState();
 
   const wantsPart = action.events !== null || action.table || action.moves;
@@ -401,8 +518,8 @@ function showPlay(run: string | null, action: Extract<PlayAction, { kind: "show"
   return 0;
 }
 
-function showPile(run: string | null, action: Extract<PlayAction, { kind: "pile" }>): number {
-  const { session } = openRun("pile", run);
+function showPile(run: string | null, action: Extract<PlayAction, { kind: "pile" }>, givenRuleset: string | null): number {
+  const { session } = openRun("pile", run, null, givenRuleset);
   const state = session.getState().state;
   const character = matchCharacter(action.character);
   const p = playerOf(state, character);
@@ -437,25 +554,36 @@ const FULL_TABLE_MOVES: ReadonlySet<PlayAction["kind"]> = new Set(["flip", "end"
 
 function play(request: PlayRequest): number {
   const action = request.action;
-  if (action.kind === "show") return showPlay(request.run, action);
-  if (action.kind === "pile") return showPile(request.run, action);
+  if (action.kind === "show") return showPlay(request.run, action, request.ruleset);
+  if (action.kind === "pile") return showPile(request.run, action, request.ruleset);
 
   let path: string;
   let session: Session;
+  let ruleset: ResolvedRuleset | null;
   let before: number;
   if (action.kind === "new") {
+    ruleset = request.ruleset === null ? null : readRuleset(request.ruleset);
     path = runPathFor("new", request.run, action.seed);
     rememberRun(path);
-    session = createSession(action.seed, content, { simplified: action.simplified });
+    const rules = rulesOf(ruleset);
+    try {
+      session = createSession(action.seed, ruleset?.content ?? content, {
+        simplified: action.simplified,
+        ...(rules ? { rules } : {}),
+      });
+    } catch (error) {
+      // A rule option this engine does not have (domain/rules.ts refuses it).
+      throw new UsageError(error instanceof Error ? error.message : String(error));
+    }
     before = 0;
   } else {
-    ({ path, session } = openRun(action.kind, request.run));
+    ({ path, session, ruleset } = openRun(action.kind, request.run, null, request.ruleset));
     before = logLines(session.getState().events, session.getState().notes).length;
   }
 
   if (action.kind === "note") {
     session.getState().note(action.text);
-    writeRunFile(path, session);
+    writeRunFile(path, session, ruleset);
     out(`Noted: "${action.text}"`);
     return 0;
   }
@@ -473,6 +601,9 @@ function play(request: PlayRequest): number {
         break;
       case "flip":
         dispatchOrThrow(session, { type: "FLIP_ROOM" });
+        break;
+      case "stairwell":
+        dispatchOrThrow(session, buildStairwell(session.getState().state, action));
         break;
       case "end":
         dispatchOrThrow(session, { type: "END_PLAY" });
@@ -509,6 +640,7 @@ function play(request: PlayRequest): number {
   const { state, events, notes } = session.getState();
   if (action.kind === "new") {
     out(`North vs Up ${KIT_REVISION ?? `${RULES_VERSION}.${CARDS_VERSION}`}, seed ${String(action.seed)}, run file ${path}`);
+    if (ruleset) out(rulesetLine(ruleset));
   }
   const lines = logLines(events, notes).slice(before);
   if (lines.length > 0) {
@@ -519,7 +651,7 @@ function play(request: PlayRequest): number {
   out("");
   const enteredRoom =
     session.getState().commands.at(-1)?.type === "CHOOSE_ROOM" && action.kind === "choose";
-  if (FULL_TABLE_MOVES.has(action.kind) || enteredRoom) {
+  if (FULL_TABLE_MOVES.has(action.kind) || enteredRoom || action.kind === "stairwell") {
     out(renderTable(state));
   } else {
     for (const line of shortStatusLines(state)) out(line);
@@ -527,18 +659,20 @@ function play(request: PlayRequest): number {
   out("");
   out(moveHint(state));
 
-  writeRunFile(path, session);
+  writeRunFile(path, session, ruleset);
   return 0;
 }
 
 /* ------------------------------------------------------------------ card */
 
 function cardFace(request: CardRequest): number {
-  const named = resolveCardName(request.name, PRINTABLES);
+  const ruleset = request.ruleset === null ? null : readRuleset(request.ruleset);
+  const named = resolveCardName(request.name, printables(ruleset?.content ?? content));
   if (!named.ok) {
-    out(`Refused: ${named.reason}`);
+    out(`Refused: ${named.reason}${ruleset ? ` (rule set ${ruleset.id})` : ""}`);
     return 1;
   }
+  if (ruleset) out(`As rule set ${ruleset.id} has it. ${PROPOSED_MARK}.`);
   if (named.card.kind === "room") {
     for (const line of printedRoomLines(named.card.face)) out(line);
   } else {
@@ -547,12 +681,27 @@ function cardFace(request: CardRequest): number {
   return 0;
 }
 
+/* ----------------------------------------------------------------- rules */
+
+function rulesOfRuleset(request: RulesRequest): number {
+  const ruleset = readRuleset(request.ruleset);
+  let lines: readonly string[];
+  try {
+    lines = ruleSetText(ruleset);
+  } catch (error) {
+    throw new UsageError(error instanceof Error ? error.message : String(error));
+  }
+  for (const line of lines) out(line);
+  return 0;
+}
+
 /* --------------------------------------------------------------- replay */
 
 function replayRun(request: ReplayRequest): number {
   const file = readRunFile(request.file);
   if (!file.run) throw new UsageError(`${request.file} was not played from a seed and cannot replay.`);
-  const mismatch = mismatchedField(file);
+  const ruleset = rulesetOfRun(request.file, file, request.ruleset);
+  const mismatch = mismatchedField(file, ruleset);
   if (mismatch !== null) {
     const label = mismatch === "cards" ? "card list" : "rules";
     const recorded = (mismatch === "cards" ? file.cards : file.rules) ?? "none recorded";
@@ -560,7 +709,7 @@ function replayRun(request: ReplayRequest): number {
     out(`${request.file} was recorded on a different ${label} (${recorded}); this build is ${current}. Not replaying.`);
     return 2;
   }
-  const session = loadRun(file.run, file.notes ?? []);
+  const session = loadRun(file.run, file.notes ?? [], ruleset);
   const s = session.getState();
 
   const recorded = `floor ${String(file.floor)}, turn ${String(file.turn)}, ${file.outcome ?? `in progress (${file.phase})`}`;
@@ -577,7 +726,9 @@ function replayRun(request: ReplayRequest): number {
     out(renderTable(s.state));
     out("");
   }
-  const kit = file.kit === undefined ? "" : `, recorded on ${file.kit}`;
+  const kit =
+    (file.kit === undefined ? "" : `, recorded on ${file.kit}`) +
+    (ruleset ? `, under rule set ${ruleset.id} (hash ${ruleset.hash}; proposed, not a ruling)` : "");
   out(`seed ${String(file.run.seed)}, ${plural(file.run.commands.length, "command")} replayed${kit}, ${now}.`);
   if (recorded !== now) {
     out(`The file recorded ${recorded}; the rules now reach ${now}. The rules have changed since it was played.`);
@@ -716,6 +867,8 @@ async function main(argv: readonly string[]): Promise<number> {
       return play(request);
     case "card":
       return cardFace(request);
+    case "rules":
+      return rulesOfRuleset(request);
     case "replay":
       return replayRun(request);
     case "fuzz":
@@ -730,7 +883,10 @@ async function main(argv: readonly string[]): Promise<number> {
 try {
   process.exitCode = await main(process.argv.slice(2));
 } catch (error) {
-  if (error instanceof UsageError) {
+  if (error instanceof RunRefused) {
+    out(error.message);
+    process.exitCode = 2;
+  } else if (error instanceof UsageError) {
     out(`${error.message}\n`);
     out(USAGE);
     process.exitCode = 64;

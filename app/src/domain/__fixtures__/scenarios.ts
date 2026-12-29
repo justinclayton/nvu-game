@@ -247,6 +247,29 @@ function fastFollowFree(): GameState {
 }
 
 /**
+ * Every way a cost can look in one Play phase: Gray has played, so Red's Fast
+ * Follow is free and the rest of Red's hand costs what it prints. Gray holds
+ * Sluggish, so all of Gray's hand costs 1 more, and Pick The Lock is out of reach.
+ */
+function changedCosts(): GameState {
+  const state = rig({
+    phase: "Play",
+    activeRoom: room(CLEARED_ROOM),
+    Red: player({
+      deck: pile("Shove", 4),
+      hand: [card("Fast Follow"), card("Charge"), card("Bull Rush"), ...pile("Shove", 2)],
+    }),
+    Gray: player({
+      deck: pile("Duck Under", 4),
+      hand: [card("Duck Under"), standIn(SCRAMBLE_3), card("Pick The Lock"), card("Sluggish"), ...pile("Duck Under", 2)],
+    }),
+  });
+  const [payment, played] = state.Gray.hand;
+  if (!payment || !played) throw new Error("rig");
+  return must(state, { type: "PLAY_CARD", character: "Gray", cardId: played.id, payWith: [payment.id] }).state;
+}
+
+/**
  * A pending `TakeReward` offering Red a Fast Follow in a turn Gray has played
  * in: in Red's hand it would be free, on offer it shows its printed 1 (#453).
  */
@@ -439,6 +462,11 @@ export const FIXTURES: readonly Fixture[] = [
     name: "fast-follow-free",
     description: "Fast Follow priced free despite Sluggish's +1, once Gray has played.",
     build: stable(fastFollowFree),
+  },
+  {
+    name: "changed-costs",
+    description: "Costs in both hands: a free Fast Follow, the printed cost, and 1 more with Sluggish held.",
+    build: stable(changedCosts),
   },
   {
     name: "fast-follow-offered",

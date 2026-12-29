@@ -11,10 +11,10 @@
  * and no server.
  */
 var NVU_CARDS = {
-  meta: {"version":"C72","updated":"2026-10-03"},
+  meta: {"version":"C73","updated":"2026-10-03"},
   rulesVersion: "R46",
-  cardsVersion: "C72",
-  cardListId: "a5a4f88845ba",
+  cardsVersion: "C73",
+  cardListId: "bad69c437477",
   cards: [
     {"name":"Shove","set":"official","kind":"player","owner":"Red","starter":true,"cost":1,"oomph":2,"flavor":"'Oomph!', he shouted.","count":4},
     {"name":"Charge","set":"official","kind":"player","owner":"Red","starter":true,"cost":2,"oomph":4,"flavor":"I am bolder, so I lower my shoulder.","count":4},
@@ -36,7 +36,7 @@ var NVU_CARDS = {
     {"name":"Heavy Pockets","set":"proposed","kind":"player","owner":"Red","rarity":"Cool","cost":1,"oomph":3,"scramble":3,"flavor":"The potion problem, now in card form.","text":"Put 1 card from your hand on the bottom of your deck.","count":2},
     {"name":"Tag Team","set":"proposed","kind":"player","owner":"Red","rarity":"Cool","cost":1,"oomph":2,"scramble":2,"flavor":"Seamless hand-off between partners.","text":"Play: If Gray already played a card this turn, both players draw 1 card.","count":2},
     {"name":"Brute Recycle","set":"proposed","kind":"player","owner":"Red","rarity":"Cool","cost":1,"oomph":5,"flavor":"Crush outdated gear into raw momentum.","text":"Play: Reveal 2 cards from the top of your deck. Choose one to scrap and put the other into your hand.","count":2},
-    {"name":"Rhythm & Bruise","set":"proposed","kind":"player","owner":"Red","rarity":"Cool","cost":2,"conditional_stat":true,"flavor":"Let's get it on...leeeettt's get it on...","text":"Oomph equal to 2 times the number of cards Gray has played this turn.","count":2},
+    {"name":"Rhythm & Bruise","set":"proposed","kind":"player","owner":"Red","rarity":"Cool","cost":1,"conditional_stat":true,"flavor":"Let's get it on...leeeettt's get it on...","text":"Oomph equal to 2 times the number of cards Gray has played this turn.","count":2},
     {"name":"Momentum Shift","set":"proposed","kind":"player","owner":"Red","rarity":"Cool","cost":1,"oomph":4,"flavor":"Keep charging forward without looking back.","text":"Play: Draw 2 cards, then Exhaust 1 card from your hand.","count":2},
     {"name":"Zen Mode","set":"proposed","kind":"player","owner":"Red","rarity":"Woah","cost":1,"flavor":"Sorry, I can't hear you over the sound of how friggin calm I am","text":"While this is in play, you don't exhaust cards.","count":1},
     {"name":"Catch Your Breath","set":"proposed","kind":"player","owner":"Gray","rarity":"Cool","cost":0,"flavor":"Pause for a second to read the room.","text":"At the end of the Play phase, if this was the only card you played this turn, move 3 cards from your Exhaust pile to the bottom of your deck.","count":2},

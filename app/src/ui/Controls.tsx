@@ -12,6 +12,7 @@ import type { CardId, Command, GameState, RoomId } from "@domain/types";
 import { whyNot } from "./legal";
 import { CardView, RoomCardView } from "./CardView";
 import type { Inspected } from "./Inspector";
+import { StatWords } from "./StatWords";
 
 interface Props {
   readonly state: GameState;
@@ -204,7 +205,7 @@ function PendingChoice({ state, dispatch, inspected, onInspect }: Props) {
                 dispatch({ type: "CHOOSE_STAT", stat: s });
               }}
             >
-              {s}
+              <StatWords text={s} />
             </button>
           ))}
         </div>

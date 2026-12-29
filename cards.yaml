@@ -31,7 +31,7 @@
 #   flee    string               room and stairwell only: the printed Flee line
 
 meta:
-  version: C71
+  version: C73
   updated: 2026-10-03
 
 cards:
@@ -272,7 +272,7 @@ cards:
     kind: player
     owner: Red
     rarity: Cool
-    cost: 2
+    cost: 1
     text: "Oomph equal to 2 times the number of cards Gray has played this turn."
     conditional_stat: true
     flavor: "Let's get it on...leeeettt's get it on..."
@@ -360,7 +360,7 @@ cards:
     kind: player
     owner: Gray
     rarity: Cool
-    cost: 2
+    cost: 1
     conditional_stat: true
     text: Scramble equal to 2 times the number of cards Red has played this turn.
     flavor: Sync your movements perfectly with Red's brute rhythm.

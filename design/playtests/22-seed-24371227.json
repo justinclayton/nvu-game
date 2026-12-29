@@ -1,0 +1,769 @@
+{
+  "format": "nvu-run/1",
+  "exportedAt": "2026-12-29T00:44:16.058Z",
+  "cards": "4425baaac0c6",
+  "rules": "R46",
+  "kit": "R46.C71-v18",
+  "floor": 3,
+  "turn": 8,
+  "phase": "Turn Start",
+  "outcome": null,
+  "run": {
+    "seed": 24371227,
+    "simplified": true,
+    "commands": [
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Tunnel of Rubble#1",
+        "bottom": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Charge#2",
+        "payWith": [
+          "Lean In#1",
+          "Overdrive#1"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pick The Lock#1",
+        "payWith": [
+          "Work The Angles#1",
+          "Duck Under#3"
+        ]
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Synergy Link#2"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Work The Angles#1"
+        ]
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Cross Punch#2"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Lean In#1"
+        ]
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Gross Thing#1",
+        "bottom": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pick The Lock#5",
+        "payWith": [
+          "Duck Under#2",
+          "Pick The Lock#4"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Peek Around Corner#2",
+        "payWith": [
+          "Duck Under#4"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Charge#4",
+        "payWith": [
+          "Charge#3",
+          "Overdrive#2"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Shove#1",
+        "payWith": [
+          "Shove#3"
+        ]
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Springy Boots#1"
+        ]
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Covering Fire#2"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Duck Under#2"
+        ]
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Ventilation Shaft#1",
+        "bottom": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Peek Around Corner#1",
+        "payWith": [
+          "Pick The Lock#2"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Charge#1",
+        "payWith": [
+          "Shove#4",
+          "Shove#2"
+        ]
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "In Step#2"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Peek Around Corner#1"
+        ]
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Second Wind#2"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Shove#1"
+        ]
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Puzzle Room#1",
+        "bottom": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Charge#3",
+        "payWith": [
+          "Shove#4",
+          "Overdrive#3"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pick The Lock#3",
+        "payWith": [
+          "Pick The Lock#5",
+          "Pick The Lock#4"
+        ]
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Pivot#2"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Duck Under#4"
+        ]
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Heavy Pockets#1"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Overdrive#3"
+        ]
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "The Sentry Drone#1",
+        "bottom": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pick The Lock#1",
+        "payWith": [
+          "Duck Under#1",
+          "Duck Under#3"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Peek Around Corner#2",
+        "payWith": [
+          "Covering Fire#2"
+        ]
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Charge#1"
+        ]
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Pick The Lock#4"
+        ]
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Automated Defense Turret#1",
+        "bottom": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pivot#2",
+        "payWith": [
+          "Peek Around Corner#2",
+          "Pick The Lock#1"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Second Wind#2",
+        "payWith": [
+          "Shove#2"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Overdrive#1",
+        "payWith": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Shove#3",
+        "payWith": [
+          "Springy Boots#1"
+        ]
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": []
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Pick The Lock#5"
+        ]
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Regular Monster 2#1",
+        "bottom": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Synergy Link#2",
+        "payWith": [
+          "Pick The Lock#2"
+        ]
+      },
+      {
+        "type": "CHOOSE_DRAW",
+        "character": "Gray",
+        "count": 1
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Cross Punch#2",
+        "payWith": [
+          "Charge#4",
+          "Charge#2"
+        ]
+      },
+      {
+        "type": "EXHAUST_CARD",
+        "cardId": "Charge#4"
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Heavy Pockets#1",
+        "payWith": [
+          "Shove#4"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "In Step#2",
+        "payWith": [
+          "Covering Fire#2",
+          "Pick The Lock#3"
+        ]
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Tag Team#2"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Overdrive#1"
+        ]
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Sharing Is Caring#1"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Pick The Lock#1"
+        ]
+      },
+      {
+        "type": "FLIP_ROOM"
+      },
+      {
+        "type": "CHOOSE_ROOM",
+        "roomId": "Gears & Glitch#1",
+        "bottom": []
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Gray",
+        "cardId": "Pivot#2",
+        "payWith": [
+          "Peek Around Corner#2",
+          "Duck Under#1"
+        ]
+      },
+      {
+        "type": "PLAY_CARD",
+        "character": "Red",
+        "cardId": "Cross Punch#2",
+        "payWith": [
+          "Overdrive#2"
+        ]
+      },
+      {
+        "type": "EXHAUST_CARD",
+        "cardId": "Overdrive#2"
+      },
+      {
+        "type": "END_PLAY"
+      },
+      {
+        "type": "CHOOSE_CHARACTER",
+        "character": "Red"
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Momentum Shift#2"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Shove#2"
+        ]
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Duck Under#1"
+        ]
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Hit 'n Run#1"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Duck Under#3"
+        ]
+      },
+      {
+        "type": "TAKE_REWARD",
+        "cardId": "Reckless Swing#2"
+      },
+      {
+        "type": "CHOOSE_CARDS",
+        "cardIds": [
+          "Shove#4"
+        ]
+      }
+    ]
+  },
+  "notes": [],
+  "log": [
+    "Floor 1 is built: 7 rooms.",
+    "Turn Start phase starts.",
+    "Revealed: Ventilation Shaft, Puzzle Room, Tunnel of Rubble.",
+    "You are in: Tunnel of Rubble.",
+    "To the bottom of the Floor deck: Ventilation Shaft, Puzzle Room.",
+    "Red draws Lean In.",
+    "Red draws Charge.",
+    "Red draws Overdrive.",
+    "Red draws Charge.",
+    "Red draws Charge.",
+    "Gray draws Duck Under.",
+    "Gray draws Work The Angles.",
+    "Gray draws Pick The Lock.",
+    "Gray draws Duck Under.",
+    "Gray draws Duck Under.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Red pays with Lean In, Overdrive, discarding them.",
+    "Red plays Charge.",
+    "Gray pays with Work The Angles, Duck Under, discarding them.",
+    "Gray plays Pick The Lock.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Oomph 4 and Scramble 4 met — Both players Level Up.",
+    "Tunnel of Rubble is Cleared.",
+    "Tunnel of Rubble triggers: Gray Levels Up and reveals Quick Vault, I'll Take That, Synergy Link.",
+    "Tunnel of Rubble triggers: Red Levels Up and reveals Junk Launcher, Cross Punch, Junk Launcher.",
+    "Gray takes Synergy Link for their Level Up.",
+    "Work The Angles is Scrapped.",
+    "Red takes Cross Punch for their Level Up.",
+    "Lean In is Scrapped.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Red discards Charge from their play zone.",
+    "Gray discards Pick The Lock from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 1 —",
+    "Turn Start phase starts.",
+    "Revealed: Gross Thing, Regular Room...OF DOOM, Security Turnstile.",
+    "You are in: Gross Thing.",
+    "To the bottom of the Floor deck: Security Turnstile, Regular Room...OF DOOM.",
+    "Red draws Shove.",
+    "Red draws Shove.",
+    "Red draws Overdrive.",
+    "Gray draws Pick The Lock.",
+    "Gray draws Pick The Lock.",
+    "Gray draws Peek Around Corner.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Gray pays with Duck Under, Pick The Lock, discarding them.",
+    "Gray plays Pick The Lock.",
+    "Gray pays with Duck Under, discarding it.",
+    "Gray plays Peek Around Corner.",
+    "Peek Around Corner triggers: Gray draws Peek Around Corner.",
+    "Red pays with Charge, Overdrive, discarding them.",
+    "Red plays Charge.",
+    "Red pays with Shove, discarding it.",
+    "Red plays Shove.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Oomph 5 met — Red gets Good Stuff.",
+    "Scramble 5 met — Gray Levels Up.",
+    "Gross Thing is Cleared.",
+    "Gross Thing triggers: Red reveals Good Stuff: Crowbar, Springy Boots, Crowbar.",
+    "Red gets Springy Boots.",
+    "Red takes Springy Boots into hand.",
+    "Gross Thing triggers: Gray Levels Up and reveals Covering Fire, I'll Take That, Catch Your Breath.",
+    "Gray takes Covering Fire for their Level Up.",
+    "Duck Under is Scrapped.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Red discards Charge from their play zone.",
+    "Red discards Shove from their play zone.",
+    "Gray discards Pick The Lock from their play zone.",
+    "Gray discards Peek Around Corner from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 2 —",
+    "Turn Start phase starts.",
+    "Revealed: The Sentry Drone, Ventilation Shaft, Puzzle Room.",
+    "You are in: Ventilation Shaft.",
+    "To the bottom of the Floor deck: Puzzle Room, The Sentry Drone.",
+    "Red draws Overdrive.",
+    "Red draws Charge.",
+    "Red draws Shove.",
+    "Red draws Shove.",
+    "Gray draws Pick The Lock.",
+    "Gray draws Pick The Lock.",
+    "Gray draws Duck Under.",
+    "Gray's deck is empty — the discard pile shuffles in to make a new one (8 cards).",
+    "Gray draws Duck Under.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Gray pays with Pick The Lock, discarding it.",
+    "Gray plays Peek Around Corner.",
+    "Peek Around Corner triggers: Gray draws Pick The Lock.",
+    "Red pays with Shove, Shove, discarding them.",
+    "Red plays Charge.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Oomph 4 and Scramble 4 met — Both players Level Up.",
+    "Ventilation Shaft is Cleared.",
+    "Ventilation Shaft triggers: Gray Levels Up and reveals Hack the Doors, Synergy Link, In Step.",
+    "Ventilation Shaft triggers: Red Levels Up and reveals Second Wind, Bull Rush, Bull Rush.",
+    "Gray takes In Step for their Level Up.",
+    "Peek Around Corner is Scrapped.",
+    "Red takes Second Wind for their Level Up.",
+    "Shove is Scrapped.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Red discards Charge from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 3 —",
+    "Turn Start phase starts.",
+    "Revealed: Security Turnstile, Regular Room...OF DOOM, Puzzle Room.",
+    "You are in: Puzzle Room.",
+    "To the bottom of the Floor deck: Regular Room...OF DOOM, Security Turnstile.",
+    "Red's deck is empty — the discard pile shuffles in to make a new one (11 cards).",
+    "Red draws Charge.",
+    "Red draws Charge.",
+    "Red draws Shove.",
+    "Gray draws Pick The Lock.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Red pays with Shove, Overdrive, discarding them.",
+    "Red plays Charge.",
+    "Gray pays with Pick The Lock, Pick The Lock, discarding them.",
+    "Gray plays Pick The Lock.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Oomph 3 and Scramble 5 met — Both players Level Up.",
+    "Puzzle Room is Cleared.",
+    "Puzzle Room triggers: Gray Levels Up and reveals Pivot, One Man's Junk, Hit 'n Run.",
+    "Puzzle Room triggers: Red Levels Up and reveals Fast Follow, Heavy Pockets, Brute Recycle.",
+    "Gray takes Pivot for their Level Up.",
+    "Duck Under is Scrapped.",
+    "Red takes Heavy Pockets for their Level Up.",
+    "Overdrive is Scrapped.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Red discards Charge from their play zone.",
+    "Gray discards Pick The Lock from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 4 —",
+    "Turn Start phase starts.",
+    "Revealed: The Sentry Drone, Regular Room...OF DOOM, Security Turnstile.",
+    "You are in: The Sentry Drone.",
+    "To the bottom of the Floor deck: Security Turnstile, Regular Room...OF DOOM.",
+    "Red draws Shove.",
+    "Red draws Cross Punch.",
+    "Red draws Charge.",
+    "Gray draws Pick The Lock.",
+    "Gray draws Duck Under.",
+    "Gray draws Covering Fire.",
+    "Gray draws Peek Around Corner.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Gray pays with Duck Under, Duck Under, discarding them.",
+    "Gray plays Pick The Lock.",
+    "Gray pays with Covering Fire, discarding it.",
+    "Gray plays Peek Around Corner.",
+    "Peek Around Corner triggers: Gray draws Synergy Link.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Scramble 8 met — Ascend, and both players may Scrap a card from their hand or discard pile.",
+    "The Sentry Drone is Cleared.",
+    "Charge is Scrapped.",
+    "Pick The Lock is Scrapped.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Gray discards Pick The Lock from their play zone.",
+    "Gray discards Peek Around Corner from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 5 —",
+    "Floor 1 is clear.",
+    "Red shuffles 7 cards back in.",
+    "Gray shuffles 11 cards back in.",
+    "Floor 2 is built: 7 rooms.",
+    "Turn Start phase starts.",
+    "Revealed: Gears & Glitch, Automated Defense Turret, Room 1-3.",
+    "You are in: Automated Defense Turret.",
+    "To the bottom of the Floor deck: Gears & Glitch, Room 1-3.",
+    "Red draws Overdrive.",
+    "Red draws Second Wind.",
+    "Red draws Shove.",
+    "Red draws Shove.",
+    "Red draws Springy Boots.",
+    "Gray draws Pick The Lock.",
+    "Gray draws Pick The Lock.",
+    "Gray draws Peek Around Corner.",
+    "Gray draws Pivot.",
+    "Gray draws Pick The Lock.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Gray pays with Peek Around Corner, Pick The Lock, discarding them.",
+    "Gray plays Pivot.",
+    "Red pays with Shove, discarding it.",
+    "Red plays Second Wind.",
+    "Red plays Overdrive.",
+    "Overdrive triggers: Red Exhausts Charge.",
+    "Red pays with Springy Boots, discarding it.",
+    "Red plays Shove.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Oomph 10 met — Both players may Scrap a card from their hand or discard pile.",
+    "Automated Defense Turret is Cleared.",
+    "Pick The Lock is Scrapped.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Red discards Second Wind from their play zone.",
+    "Red discards Overdrive from their play zone.",
+    "Red discards Shove from their play zone.",
+    "Gray discards Pivot from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 6 —",
+    "Turn Start phase starts.",
+    "Revealed: Overgrown Hydroponics Bay, Maintenance, Regular Monster 2.",
+    "You are in: Regular Monster 2.",
+    "To the bottom of the Floor deck: Overgrown Hydroponics Bay, Maintenance.",
+    "Red draws Heavy Pockets.",
+    "Red draws Charge.",
+    "Red draws Charge.",
+    "Red draws Cross Punch.",
+    "Red draws Shove.",
+    "Gray draws Covering Fire.",
+    "Gray draws Synergy Link.",
+    "Gray draws Duck Under.",
+    "Gray draws Pick The Lock.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Gray pays with Pick The Lock, discarding it.",
+    "Gray plays Synergy Link.",
+    "Synergy Link triggers: Gray draws In Step.",
+    "Red pays with Charge, Charge, discarding them.",
+    "Red plays Cross Punch.",
+    "Cross Punch triggers: Red Exhausts Charge.",
+    "Red pays with Shove, discarding it.",
+    "Red plays Heavy Pockets.",
+    "Gray pays with Covering Fire, Pick The Lock, discarding them.",
+    "Gray plays In Step.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Oomph 8 and Scramble 8 met — Both players Level Up.",
+    "Regular Monster 2 is Cleared.",
+    "Regular Monster 2 triggers: Red Levels Up and reveals Tag Team, Fast Follow, Reckless Swing.",
+    "Regular Monster 2 triggers: Gray Levels Up and reveals Sharing Is Caring, One Man's Junk, Quick Vault.",
+    "Red takes Tag Team for their Level Up.",
+    "Overdrive is Scrapped.",
+    "Gray takes Sharing Is Caring for their Level Up.",
+    "Pick The Lock is Scrapped.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Red discards Cross Punch from their play zone.",
+    "Red discards Heavy Pockets from their play zone.",
+    "Gray discards Synergy Link from their play zone.",
+    "Gray discards In Step from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 7 —",
+    "Turn Start phase starts.",
+    "Revealed: Dark Room, Gears & Glitch, Room 1-3.",
+    "You are in: Gears & Glitch.",
+    "To the bottom of the Floor deck: Room 1-3, Dark Room.",
+    "Red draws Overdrive.",
+    "Red's deck is empty — the discard pile shuffles in to make a new one (9 cards).",
+    "Red draws Shove.",
+    "Red draws Shove.",
+    "Red draws Cross Punch.",
+    "Red draws Springy Boots.",
+    "Gray draws Duck Under.",
+    "Gray's deck is empty — the discard pile shuffles in to make a new one (8 cards).",
+    "Gray draws Peek Around Corner.",
+    "Gray draws Pivot.",
+    "Gray draws Synergy Link.",
+    "Turn Start phase ends.",
+    "Play phase starts.",
+    "Gray pays with Peek Around Corner, Duck Under, discarding them.",
+    "Gray plays Pivot.",
+    "Red pays with Overdrive, discarding it.",
+    "Red plays Cross Punch.",
+    "Cross Punch triggers: Red Exhausts Overdrive.",
+    "Play phase ends.",
+    "Outcome phase starts.",
+    "Oomph 12 met — Ascend, and both players Level Up.",
+    "Oomph 7 and Scramble 7 met — Ascend; one player Levels Up, and the other may Scrap a card from their hand or discard pile.",
+    "Gears & Glitch is Cleared.",
+    "Gears & Glitch triggers: Red Levels Up and reveals Momentum Shift, Heavy Pockets, Reckless Swing.",
+    "Red takes Momentum Shift for their Level Up.",
+    "Shove is Scrapped.",
+    "Duck Under is Scrapped.",
+    "Gears & Glitch triggers: Gray Levels Up and reveals In Step, Covering Fire, Hit 'n Run.",
+    "Gears & Glitch triggers: Red Levels Up and reveals Brute Recycle, Rhythm & Bruise, Reckless Swing.",
+    "Gray takes Hit 'n Run for their Level Up.",
+    "Duck Under is Scrapped.",
+    "Red takes Reckless Swing for their Level Up.",
+    "Shove is Scrapped.",
+    "Outcome phase ends.",
+    "Cleanup phase starts.",
+    "Red discards Cross Punch from their play zone.",
+    "Gray discards Pivot from their play zone.",
+    "Cleanup phase ends.",
+    "— end of turn 8 —",
+    "Floor 2 is clear.",
+    "Red shuffles 7 cards back in.",
+    "Gray shuffles 4 cards back in.",
+    "Floor 3 is built: 7 rooms."
+  ]
+}

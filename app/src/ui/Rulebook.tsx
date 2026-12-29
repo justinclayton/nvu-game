@@ -169,7 +169,8 @@ function Block({ block, id }: { readonly block: RulebookBlock; readonly id?: str
   }
 }
 
-function Inline({ text }: { readonly text: string }) {
+/** A line of rulebook text, with its bold, italic and `term` marks drawn. */
+export function Inline({ text }: { readonly text: string }) {
   return inlineParts(text).map(drawPart);
 }
 

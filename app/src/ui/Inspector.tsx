@@ -9,6 +9,11 @@
  * pools rail. On the compact table, a centred overlay in the largest part of
  * the screen the hand it came from leaves clear; for a card in a choice, that
  * can be over the dock, clear of the card itself.
+ *
+ * Beside the card go the meanings of the keywords it prints, from the rulebook.
+ * A card held up for a choice is already drawn large, so pointing at one shows
+ * its meanings alone, clear of it. A tap on one takes it, so on touch a button on
+ * its corner (`CardLayer`) shows them instead.
  */
 
 import {
@@ -18,13 +23,19 @@ import {
   type FocusEvent,
 } from "react";
 
+import { keywordsOn } from "@content/keywords";
 import type { Card, Character, GameState, Room } from "@domain/types";
 import { CardView, RoomCardView } from "./CardView";
+import { KeywordNotes, lettersIn } from "./KeywordNotes";
 import { useMediaQuery } from "./useMediaQuery";
 
-export type Inspected =
+export type Inspected = (
   | { readonly kind: "card"; readonly card: Card; readonly owner: Character | null }
-  | { readonly kind: "room"; readonly room: Room };
+  | { readonly kind: "room"; readonly room: Room }
+) & {
+  /** Held up on the table for a choice, at reading size: only its keywords are shown. */
+  readonly heldUp?: boolean;
+};
 
 export const isInspected = (shown: Inspected | null, item: Inspected | null): boolean =>
   shown !== null &&
@@ -95,6 +106,24 @@ interface Box {
   readonly bottom: number;
 }
 
+interface Screen {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** The parts of the screen that `avoid` leaves clear: above, below, right and left of it. */
+function clearRegions(avoid: Box | null, screen: Screen): readonly Box[] {
+  const m = OVERLAY_MARGIN;
+  const whole: Box = { left: m, top: m, right: screen.width - m, bottom: screen.height - m };
+  if (!avoid) return [whole];
+  return [
+    { ...whole, bottom: avoid.top - m },
+    { ...whole, top: avoid.bottom + m },
+    { ...whole, left: avoid.right + m },
+    { ...whole, right: avoid.left - m },
+  ];
+}
+
 /** Where the compact overlay goes, in viewport coordinates, and how tall the card is drawn.
  *
  * `avoid` is the source hand's slot, or null when there is nothing to keep
@@ -105,18 +134,9 @@ interface Box {
  * which stops above the dock. */
 export function overlayBox(
   avoid: Box | null,
-  screen: { readonly width: number; readonly height: number },
+  screen: Screen,
 ): { readonly top: number; readonly left: number; readonly height: number } {
-  const m = OVERLAY_MARGIN;
-  const whole: Box = { left: m, top: m, right: screen.width - m, bottom: screen.height - m };
-  const regions: Box[] = avoid
-    ? [
-        { ...whole, bottom: avoid.top - m },
-        { ...whole, top: avoid.bottom + m },
-        { ...whole, left: avoid.right + m },
-        { ...whole, right: avoid.left - m },
-      ]
-    : [whole];
+  const regions = clearRegions(avoid, screen);
   const fit = (r: Box) =>
     Math.min(OVERLAY_HEIGHT, r.bottom - r.top, (r.right - r.left) / CARD_RATIO);
   let best = regions[0] as Box;
@@ -127,6 +147,78 @@ export function overlayBox(
     left: Math.round((best.left + best.right) / 2),
     height,
   };
+}
+
+/** The gap between the card and its keywords, and the least and most width the keywords are drawn at. Matches table.css. */
+const NOTES_GAP = 8;
+const NOTES_MIN = 150;
+const NOTES_MAX = 480;
+/** The screen a letter of the notes takes, in square pixels, headings and gaps counted in. */
+const NOTES_PER_LETTER = 130;
+
+interface BesideNotes {
+  readonly region: Box;
+  readonly height: number;
+  /** How much of the region the notes can use, in square pixels. */
+  readonly space: number;
+}
+
+/** Where the compact overlay goes when the card has keywords to explain: the
+ * whole clear region the card and the notes share, and how tall the card is drawn
+ * in it. `height` is 0 when only the notes are drawn, for a card held up for a
+ * choice.
+ *
+ * The card is drawn as large as `overlayBox` would where the notes leave it the
+ * room. Among regions that draw it the same, the one with the most room for the
+ * notes wins. */
+export function overlayBesideNotes(
+  avoid: Box | null,
+  screen: Screen,
+  withCard: boolean,
+): BesideNotes {
+  const card = (r: Box) =>
+    withCard
+      ? Math.min(OVERLAY_HEIGHT, r.bottom - r.top, (r.right - r.left - NOTES_GAP - NOTES_MIN) / CARD_RATIO)
+      : 0;
+  const notes = (r: Box) => {
+    const width = r.right - r.left - (withCard ? card(r) * CARD_RATIO + NOTES_GAP : 0);
+    return width < NOTES_MIN ? 0 : Math.min(NOTES_MAX, width) * Math.max(0, r.bottom - r.top);
+  };
+  const regions = clearRegions(avoid, screen);
+  let best = regions[0] as Box;
+  for (const r of regions) {
+    const taller = card(r) - card(best);
+    if (taller > 0 || (taller === 0 && notes(r) > notes(best))) best = r;
+  }
+  return {
+    region: best,
+    height: withCard ? Math.max(OVERLAY_MIN_HEIGHT, Math.floor(card(best))) : 0,
+    space: notes(best),
+  };
+}
+
+/** Where the notes go for a card held up for a choice: clear of every card in the
+ * choice if they fit there, and otherwise clear of the one they are about. */
+function besideHeldUp(item: Inspected, screen: Screen, letters: number): BesideNotes {
+  const id = item.kind === "card" ? item.card.id : item.room.id;
+  const held = [...document.querySelectorAll<HTMLElement>(".sprite--float[data-zoom]")].flatMap(
+    (el) => {
+      const box = el.querySelector(".card")?.getBoundingClientRect();
+      return box ? [{ id: el.dataset["zoom"], box }] : [];
+    },
+  );
+  const boxes = held.map((h) => h.box);
+  if (boxes.length > 0) {
+    const all: Box = {
+      left: Math.min(...boxes.map((b) => b.left)),
+      top: Math.min(...boxes.map((b) => b.top)),
+      right: Math.max(...boxes.map((b) => b.right)),
+      bottom: Math.max(...boxes.map((b) => b.bottom)),
+    };
+    const clearOfAll = overlayBesideNotes(all, screen, false);
+    if (clearOfAll.space >= letters * NOTES_PER_LETTER) return clearOfAll;
+  }
+  return overlayBesideNotes(held.find((h) => h.id === id)?.box ?? null, screen, false);
 }
 
 /** The slot of the hand `item` was zoomed from, if it is a card in a hand. */
@@ -151,11 +243,19 @@ function sourceChoice(item: Inspected | null): HTMLElement | null {
 /** Below this height the zoom is too small to read, and may go over the dock instead. */
 const OVERLAY_READABLE = 200;
 
+const cardSize = (height: number) =>
+  ({
+    "--inspect-h": `${String(height)}px`,
+    "--inspect-w": `${String(Math.round(height * CARD_RATIO))}px`,
+  }) as CSSProperties;
+
 function useOverlayStyle(
   active: boolean,
   item: Inspected | null,
   state: GameState,
   clear: string | undefined,
+  /** How many letters of keyword notes go beside the card; 0 for none. */
+  letters: number,
 ): CSSProperties | undefined {
   const [style, setStyle] = useState<CSSProperties | undefined>(undefined);
   useLayoutEffect(() => {
@@ -167,6 +267,26 @@ function useOverlayStyle(
       const away = clear ? document.querySelector<HTMLElement>(clear) : sourceHand(item, state);
       const slot = away?.getBoundingClientRect() ?? null;
       const width = window.innerWidth;
+      if (letters > 0) {
+        let beside = item.heldUp
+          ? besideHeldUp(item, { width, height }, letters)
+          : overlayBesideNotes(slot, { width, height }, true);
+        const choice = clear || item.heldUp ? null : sourceChoice(item);
+        if (choice && beside.height < OVERLAY_READABLE) {
+          const screen = { width, height: window.innerHeight };
+          const over = overlayBesideNotes(choice.getBoundingClientRect(), screen, true);
+          if (over.height > beside.height) beside = over;
+        }
+        const { region } = beside;
+        setStyle({
+          top: region.top,
+          left: region.left,
+          width: region.right - region.left,
+          height: region.bottom - region.top,
+          ...cardSize(beside.height),
+        });
+        return;
+      }
       let box = overlayBox(slot, { width, height });
       /* A choice of cards can leave little room above the dock, so there the
        * zoom may cover the dock, but not the card that was tapped. */
@@ -178,9 +298,8 @@ function useOverlayStyle(
       setStyle({
         top: box.top,
         left: box.left,
-        "--inspect-h": `${String(box.height)}px`,
-        "--inspect-w": `${String(Math.round(box.height * CARD_RATIO))}px`,
-      } as CSSProperties);
+        ...cardSize(box.height),
+      });
     };
     measure();
     window.addEventListener("scroll", measure, { passive: true });
@@ -189,7 +308,7 @@ function useOverlayStyle(
       window.removeEventListener("scroll", measure);
       window.removeEventListener("resize", measure);
     };
-  }, [active, item, state, clear]);
+  }, [active, item, state, clear, letters]);
   return active ? style : undefined;
 }
 
@@ -205,18 +324,24 @@ interface Props {
 }
 
 export function Inspector({ inspected, state, overlay, touch, clear }: Props) {
-  const style = useOverlayStyle(overlay, inspected, state, clear);
-  if (!inspected) return null;
+  const keywords = inspected ? keywordsOn(inspected.kind === "card" ? inspected.card : inspected.room) : [];
+  const hasNotes = keywords.length > 0;
+  /* On every table, the notes for a held-up card go where the cards leave room. */
+  const floating = overlay || inspected?.heldUp === true;
+  const style = useOverlayStyle(floating, inspected, state, clear, lettersIn(keywords));
+  if (!inspected || (inspected.heldUp && !hasNotes)) return null;
   const classes = [
     "inspector",
-    overlay ? "inspector--overlay" : "",
+    floating ? "inspector--overlay" : "",
     touch ? "inspector--tap" : "",
+    hasNotes ? "inspector--notes" : "",
   ]
     .filter(Boolean)
     .join(" ");
   return (
     <div className={classes} style={style} aria-hidden="true">
-      {inspected.kind === "card" ? (
+      {hasNotes ? <KeywordNotes keywords={keywords} /> : null}
+      {inspected.heldUp ? null : inspected.kind === "card" ? (
         <CardView card={inspected.card} state={state} owner={inspected.owner} size="large" />
       ) : (
         <RoomCardView room={inspected.room} state={state} size="large" />

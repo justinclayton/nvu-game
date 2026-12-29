@@ -19,6 +19,7 @@ import { Controls } from "./Controls";
 import { EventLog } from "./EventLog";
 import { HeaderMenu } from "./HeaderMenu";
 import { useTouchInspect, type Inspected } from "./Inspector";
+import { KeywordGlossary } from "./KeywordNotes";
 import { LostRunNotice, type LostRun } from "./LostRunNotice";
 import { Mat } from "./Mat";
 import { MENU_QUERY } from "./metrics";
@@ -235,7 +236,7 @@ export function Table({ onNewRun, onOpenRun, replay, simplified, lostRun }: Prop
         /* Touch: a tap anywhere but on a card puts the zoom away. */
         if (
           touch &&
-          !(e.target instanceof Element && e.target.closest(".sprite, .is-inspectable"))
+          !(e.target instanceof Element && e.target.closest(".sprite, .is-inspectable, .keywords-button"))
         ) {
           setInspected(null);
         }
@@ -369,6 +370,8 @@ export function Table({ onNewRun, onOpenRun, replay, simplified, lostRun }: Prop
           }}
         />
       ) : null}
+
+      <KeywordGlossary />
 
       {dropping ? (
         <div className="drop-target" aria-hidden="true">

@@ -278,6 +278,16 @@ export function costOf(state: GameState, c: Character, card: Card): number {
 }
 
 /**
+ * The cost to show on a card. Only a card in this character's hand can be
+ * played, so only there is it what playing it costs right now. Anywhere else
+ * (an offer, a pile, the play zone) it is the printed Cost.
+ */
+export function shownCostOf(state: GameState, c: Character, card: Card): number {
+  const inHand = playerOf(state, c).hand.some((x) => x.id === card.id);
+  return inHand ? costOf(state, c, card) : card.cost;
+}
+
+/**
  * The one-shot override playing this card would use up, if it would use one up.
  *
  * An override is spent only when it saved something: a card that already cost

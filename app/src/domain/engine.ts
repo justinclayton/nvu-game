@@ -918,14 +918,18 @@ function playCard(
     run.events.push({ type: "COST_PAID", character: c, cards: paid, scrapped: corrosive });
   }
 
-  // Bad Stuff is never put in the play zone and is not a played card: it stays in hand until its Play line has resolved, then is Scrapped from there.
+  // Bad Stuff counts as a played card (rulebook, Stuff cards) but is never put in the play zone: it stays in hand until its Play line has resolved, then is Scrapped from there.
   const inZone = card.kind !== "bad_stuff";
   if (inZone) {
     const after = playerOf(s, c);
     s = withPlayer(s, c, { ...after, hand: after.hand.filter((x) => x.id !== cardId) });
-    s = { ...s, playZone: [...s.playZone, { owner: c, card }], thisTurn: { ...s.thisTurn, lastPlayer: c } };
-    run.events.push({ type: "CARD_PLAYED", character: c, card });
+    s = { ...s, playZone: [...s.playZone, { owner: c, card }] };
+  } else {
+    const played = s.thisTurn.badStuffPlayed;
+    s = { ...s, thisTurn: { ...s.thisTurn, badStuffPlayed: { ...played, [c]: played[c] + 1 } } };
   }
+  s = { ...s, thisTurn: { ...s.thisTurn, lastPlayer: c } };
+  run.events.push({ type: "CARD_PLAYED", character: c, card });
   const to = run.events.length;
   trackEntries(run, from, to);
   run.settled = to;

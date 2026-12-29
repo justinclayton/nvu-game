@@ -11,10 +11,10 @@
  * and no server.
  */
 var NVU_CARDS = {
-  meta: {"version":"C71","updated":"2026-10-03"},
+  meta: {"version":"C72","updated":"2026-10-03"},
   rulesVersion: "R46",
-  cardsVersion: "C71",
-  cardListId: "4425baaac0c6",
+  cardsVersion: "C72",
+  cardListId: "a5a4f88845ba",
   cards: [
     {"name":"Shove","set":"official","kind":"player","owner":"Red","starter":true,"cost":1,"oomph":2,"flavor":"'Oomph!', he shouted.","count":4},
     {"name":"Charge","set":"official","kind":"player","owner":"Red","starter":true,"cost":2,"oomph":4,"flavor":"I am bolder, so I lower my shoulder.","count":4},
@@ -44,7 +44,7 @@ var NVU_CARDS = {
     {"name":"Hit 'n Run","set":"proposed","kind":"player","owner":"Gray","rarity":"Fine","cost":1,"oomph":2,"scramble":2,"flavor":"Strike fast and disappear into the shadows.","text":"Move a card from your Exhaust pile onto the bottom of your deck.","count":2},
     {"name":"I'll Take That","set":"proposed","kind":"player","owner":"Gray","rarity":"Fine","cost":1,"scramble":3,"flavor":"Let me take that off your hands.","text":"Shuffle a card from Red's hand into your own deck.","count":2},
     {"name":"Quick Vault","set":"proposed","kind":"player","owner":"Gray","rarity":"Fine","cost":0,"flavor":"There's more where that came from!","text":"Draw 2 cards.","count":2},
-    {"name":"In Step","set":"proposed","kind":"player","owner":"Gray","rarity":"Cool","cost":2,"conditional_stat":true,"flavor":"Sync your movements perfectly with Red's brute rhythm.","text":"Scramble equal to 2 times the number of cards Red has played this turn.","count":2},
+    {"name":"In Step","set":"proposed","kind":"player","owner":"Gray","rarity":"Cool","cost":1,"conditional_stat":true,"flavor":"Sync your movements perfectly with Red's brute rhythm.","text":"Scramble equal to 2 times the number of cards Red has played this turn.","count":2},
     {"name":"One Man's Junk","set":"proposed","kind":"player","owner":"Gray","rarity":"Cool","cost":2,"conditional_stat":true,"flavor":"Turn hazardous junk into a makeshift advantage.","text":"+5 Oomph and +5 Scramble for each Bad Stuff in players' hands.","count":2},
     {"name":"Hack the Doors","set":"proposed","kind":"player","owner":"Gray","rarity":"Cool","cost":1,"scramble":3,"flavor":"Bypass the security subroutines to peek ahead.","text":"Peek 3","count":2},
     {"name":"Covering Fire","set":"proposed","kind":"player","owner":"Gray","rarity":"Cool","cost":1,"flavor":"Keep their eyes on you so Red can maneuver freely.","text":"Every time Red plays a card this turn, you may draw 1 card.","count":2},

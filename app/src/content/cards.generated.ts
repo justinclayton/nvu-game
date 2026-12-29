@@ -44,7 +44,7 @@ export const CARD_CONTENT = {
     {"name":"Hit 'n Run","set":"proposed","kind":"player","owner":"Gray","rarity":"Fine","starter":false,"count":2,"cost":1,"oomph":2,"scramble":2,"conditionalStat":false,"text":"Move a card from your Exhaust pile onto the bottom of your deck.","flavor":"Strike fast and disappear into the shadows."},
     {"name":"I'll Take That","set":"proposed","kind":"player","owner":"Gray","rarity":"Fine","starter":false,"count":2,"cost":1,"oomph":0,"scramble":3,"conditionalStat":false,"text":"Shuffle a card from Red's hand into your own deck.","flavor":"Let me take that off your hands."},
     {"name":"Quick Vault","set":"proposed","kind":"player","owner":"Gray","rarity":"Fine","starter":false,"count":2,"cost":0,"oomph":0,"scramble":0,"conditionalStat":false,"text":"Draw 2 cards.","flavor":"There's more where that came from!"},
-    {"name":"In Step","set":"proposed","kind":"player","owner":"Gray","rarity":"Cool","starter":false,"count":2,"cost":2,"oomph":0,"scramble":0,"conditionalStat":true,"text":"Scramble equal to 2 times the number of cards Red has played this turn.","flavor":"Sync your movements perfectly with Red's brute rhythm."},
+    {"name":"In Step","set":"proposed","kind":"player","owner":"Gray","rarity":"Cool","starter":false,"count":2,"cost":1,"oomph":0,"scramble":0,"conditionalStat":true,"text":"Scramble equal to 2 times the number of cards Red has played this turn.","flavor":"Sync your movements perfectly with Red's brute rhythm."},
     {"name":"One Man's Junk","set":"proposed","kind":"player","owner":"Gray","rarity":"Cool","starter":false,"count":2,"cost":2,"oomph":0,"scramble":0,"conditionalStat":true,"text":"+5 Oomph and +5 Scramble for each Bad Stuff in players' hands.","flavor":"Turn hazardous junk into a makeshift advantage."},
     {"name":"Hack the Doors","set":"proposed","kind":"player","owner":"Gray","rarity":"Cool","starter":false,"count":2,"cost":1,"oomph":0,"scramble":3,"conditionalStat":false,"text":"Peek 3","flavor":"Bypass the security subroutines to peek ahead."},
     {"name":"Covering Fire","set":"proposed","kind":"player","owner":"Gray","rarity":"Cool","starter":false,"count":2,"cost":1,"oomph":0,"scramble":0,"conditionalStat":false,"text":"Every time Red plays a card this turn, you may draw 1 card.","flavor":"Keep their eyes on you so Red can maneuver freely."},
@@ -120,10 +120,10 @@ export const CARD_CONTENT = {
 } as const satisfies CardContent;
 
 /** The first 12 hex of sha256 over the JSON of CARD_CONTENT above — identifies this card list. */
-export const CARD_LIST_ID = "4425baaac0c6";
+export const CARD_LIST_ID = "a5a4f88845ba";
 
 /** R of the kit revision: the rulebook's "Rules version:" line. Recorded runs refuse to replay across a change to it. Kept out of CARD_CONTENT so a rules bump does not change CARD_LIST_ID. */
 export const RULES_VERSION = "R46";
 
 /** C of the kit revision: the "version:" line under meta in cards.yaml, bumped when the card list changes. The print sheet stamps RULES_VERSION.CARDS_VERSION on every card; tools/kit-revision.sh adds the engine count. */
-export const CARDS_VERSION = "C71";
+export const CARDS_VERSION = "C72";

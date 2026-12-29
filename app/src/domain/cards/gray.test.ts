@@ -398,7 +398,7 @@ describe("In Step — 'Scramble equal to 2 times the number of cards Red has pla
       Red: player({ deck: pile("Shove", 4), hand: [standIn(OOMPH_3), standIn(SCRAMBLE_3)] }),
       Gray: player({
         deck: pile("Duck Under", 4),
-        hand: [card("In Step"), card("Duck Under"), card("Duck Under")],
+        hand: [card("In Step"), card("Duck Under")],
       }),
     });
     const one = must(state, {

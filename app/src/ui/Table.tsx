@@ -28,6 +28,7 @@ import { phaseName } from "./phase";
 import { PilePanel } from "./PilePanel";
 import { ReplayBar } from "./ReplayBar";
 import { isProposal, RuleSetPicker, RuleSetStrip, type RuleSetSetting } from "./RuleSet";
+import { RulebookButton } from "./Rulebook";
 import { useMediaQuery } from "./useMediaQuery";
 import { useMetrics } from "./useMetrics";
 import { useSession, useSessionState } from "./useSession";
@@ -262,6 +263,7 @@ export function Table({ onNewRun, onOpenRun, replay, simplified, ruleset, lostRu
           </div>
           <div className="table__actions">
             {menu ? null : settings}
+            {menu ? null : <RulebookButton />}
             <button
               type="button"
               className="button"
@@ -276,6 +278,7 @@ export function Table({ onNewRun, onOpenRun, replay, simplified, ruleset, lostRu
             </button>
             {menu ? (
               <HeaderMenu>
+                <RulebookButton />
                 {settings}
                 {newRun}
                 {kit}

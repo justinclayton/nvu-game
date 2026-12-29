@@ -51,6 +51,15 @@ table scale, in a panel, and zoomed under the pointer. At table scale a card's b
 "text floor" in `table.css`). The type colours and rarity edges are the
 ones `tools/card-sheet.html` prints.
 
+## The rulebook
+
+The Rulebook button (`RulebookButton` in `Rulebook.tsx`) opens the rules over whatever is on
+screen. The text is `rulebook.md` itself: `src/content/rulebook.ts` takes the file in at build time
+and `tools/rulebook-blocks.mjs` reads its Markdown, for this page and for the printed rulebook
+(`make rulebook`), so an edit there shows in both. The button holds its own page and needs nothing
+from the run, so it can go anywhere. Markdown the reader doesn't know yet, such as a table or a
+link, is added in `rulebook-blocks.mjs` and drawn in both places.
+
 ## The log, notes and exports
 
 The log (`EventLog.tsx`) is the event stream as sentences, and the playtester's tools for it sit
@@ -84,12 +93,24 @@ reach past a revealed card. "Take over" drops the rest of the script and the ses
 from there. A file recorded on another card list or rules version is refused, as `replay` refuses
 it in the CLI.
 
+## The splash screen
+
+The page opens on `Splash.tsx`, a title screen: the game's name, the way to the table, and the
+Rulebook button. `main.tsx` renders it in place of the table, so there is no table behind it and
+nothing in the run waits on it. It shows once per page load. New run, Go again and opening a run
+file go straight to the table, and so does `?fixture=`. Its styles are in `splash.css`, on the
+colors and typefaces `table.css` sets.
+
+A kept run changes what the buttons say: Continue run for one in progress, New run and See how it
+ended for a finished one. The splash only reads that run. It is picked up, or set aside, when a
+button is pressed.
+
 ## Keeping the run
 
 The browser keeps the run as it is played, so reloading or closing the page does not lose it.
 `main.tsx` writes it to localStorage after every move, undo and note, as the run file the `.json`
-export writes plus where every card is (`application/keptRun.ts`), and picks it up when the page
-opens. Undo comes back as far as it reached. There is one kept run:
+export writes plus where every card is (`application/keptRun.ts`), and picks it up from the splash
+screen. Undo comes back as far as it reached. There is one kept run:
 
 - A new run takes its place at once. A run with no move and no note yet is not kept.
 - A finished run is kept too, so its end and its log are still there until the next run.

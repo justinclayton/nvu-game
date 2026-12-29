@@ -88,6 +88,19 @@ function costMark(cost: number, printed: number): { className: string; title: st
   };
 }
 
+/** Card text, with each stat's name in the colour the stat prints in. */
+function StatWords({ text }: { readonly text: string }) {
+  return text.split(/\b(Oomph|Scramble)\b/).map((part, i) =>
+    part === "Oomph" || part === "Scramble" ? (
+      <span key={i} className={`stat-word--${part.toLowerCase()}`}>
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+}
+
 interface CardFaceProps {
   readonly card: Card;
   /** With a state and owner, a card in that owner's hand shows what it costs right now. */
@@ -138,7 +151,11 @@ export function CardFace({ card, state, owner }: CardFaceProps) {
           ) : null}
         </div>
       ) : null}
-      {card.text ? <p className="face__text">{card.text}</p> : null}
+      {card.text ? (
+        <p className="face__text">
+          <StatWords text={card.text} />
+        </p>
+      ) : null}
       <div className="face__foot">
         <span className="rarity">{card.rarity ?? ""}</span>
         {card.text ? <TextMark /> : null}

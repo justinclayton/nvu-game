@@ -10,7 +10,7 @@
  * a field of the type's colour, which is what tells a hand apart at a glance.
  */
 
-import { allThresholds, costOf, thresholdIsMet, thresholdLines } from "@domain/queries";
+import { allThresholds, shownCostOf, thresholdIsMet, thresholdLines } from "@domain/queries";
 import type { Card, Character, GameState, Room } from "@domain/types";
 
 const TYPE_LINE: Record<Card["kind"], string> = {
@@ -81,14 +81,14 @@ function TextMark() {
 
 interface CardFaceProps {
   readonly card: Card;
-  /** With a state and owner, the corner shows what the card costs right now. */
+  /** With a state and owner, a card in that owner's hand shows what it costs right now. */
   readonly state?: GameState | undefined;
   readonly owner?: Character | null | undefined;
 }
 
 export function CardFace({ card, state, owner }: CardFaceProps) {
   const typeLine = TYPE_LINE[card.kind] || (card.owner ?? "");
-  const cost = state && owner ? costOf(state, owner, card) : card.cost;
+  const cost = state && owner ? shownCostOf(state, owner, card) : card.cost;
   const hasStats = card.conditionalStat || card.oomph > 0 || card.scramble > 0;
   const textTier = card.text ? textTierOf(card.text) : null;
   const longName = card.name.length > LONG_NAME;

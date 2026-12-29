@@ -1,5 +1,5 @@
 {
- "updated": "28 December 2026, 23:45 UTC",
+ "updated": "29 December 2026, 01:09 UTC",
  "headline": "Blind agents win 1 of 2 runs on today's rules and 4 of 4 on changed rules. The bots are far too weak; the Flee chain is real.",
  "lede": "This page started from one fact: on today's rules every bot wins 0 runs. Six blind agent playtests now say something different. On today's rules, unchanged, one agent won in 29 turns and one lost on the Roof after 12 Flees, 9 of them in a row. On four changed rule sets, four agents won, one with every number as printed and only the rule \"when you Flee, discard your hand\" added. The agents keep Good Stuff in hand and decline Level Up offers from floor 3; no bot plays that way, so the bot win rates on this page are too low and rule sets A to F cut far more than such players need. What the agents and the bots agree on: floors 1 to 4 are not where runs are lost; the game is decided at the floor 5 Stairwell and on the Roof at 30/30; and on today's rules a Flee is cheap there, so Flees come in chains. Six runs do not make a win rate. A bot that plays the agents' line is being built to measure one.",
  "needs": [
@@ -1214,6 +1214,11 @@
    "state": "failed",
    "how": "The feel meter must rank the recorded playtests as their notes do. It is built on 01 to 14 and tested blind on 15 to 21.",
    "result": "Run on the 7 playtests that the builders never saw (15 to 20, and your web-game run 21 from pull request 431). A separate checker wrote its judgement of each note first, then ran the meter. All 7 recorded runs replayed in full. Result by feel line (rank agreement with the notes; about 0.79 is needed with 7 playtests): dead turns PASS (0.86 and 0.95); Flee chain FAIL as a ranking (0.30; it separates the one run with no Flee from the six Flee spirals, and does not order the six); both act FAIL (−0.32; in these runs the score is almost the mirror of the Flee share); the scramble not confirmed (0.32); shape not confirmed (0.22). Limits: one grader, 7 playtests, six of them the same kind of run. The novice bot also fails here: on kits R37 to R43 every level Flees on 74% to 81% of turns where the recorded players Fled on 41% to 60%, and the recorded runs went further (four reached floor 5 or the Roof; 0% to 7% of bot runs did). Six of the seven recordings are an agent in the CLI, which may be a stronger player than a new pair. No held playtest is on today's kit R46.C71. Files: design/lab/checks/feel-blind.md and feel-blind-judgements.md."
+  },
+  {
+   "name": "The holder bot: why the bots and the agents differ",
+   "state": "done",
+   "result": "Cause found in code: the novice bot prices a card on its printed stats only, so it pays Holding cards as costs first and takes every Level Up; the second player counts a held stat as one turn's output and plays the card; the strong player gives nothing for stats that stand in hand. A new bot, holder, keeps them. Results on 200 confirm runs each: today's rules 0%; p-rule-only (the hand rule, numbers as printed) 0%; p-roof-half (floor 5 ×0.8, the Roof at 15/15) 47% (40 to 53); rule set D 95%; rule set A 100%; rule set E 99%. So for a player who holds Good Stuff, rule sets A, D and E are walkovers with a Flee on 0% to 2% of turns before the Roof. That agrees with the blind playtesters. Roof ladder for holder with the hand rule and floor 5 ×0.8: the Roof at 30/30 wins 0 of 200, 25/25 wins 3, 20/20 wins 26, 18/18 wins 46, 15/15 wins 112. With floor 5 as printed, nine runs in ten end on floor 5 whatever the Roof asks. Where holder loses, a chain of Flees decides: runs with 0 to 2 Flees won 80 of 86, runs with 6 or more won 2 of 60; the chain most often starts at the Ambush room Monster 5-3 right after an Ascend and continues at Comrade Black. Limit: holder is still weaker than the agents (agents won p-roof-half with 0 Flees and today's rules once in two runs), so its win rates on printed numbers are a lower bound. File: design/lab/checks/holding-gap.md."
   }
  ],
  "players": [
@@ -1240,6 +1245,12 @@
    "state": "done",
    "role": "Scores your written feel lines from the event log: in over your head, both players act, a Flee is a scramble and not a chain.",
    "result": "Agreement with your notes on playtests 03 to 14 (rank correlation): Flee chain 0.99, both act 0.91, the scramble 0.81 after a redesign (was −0.30), dead turns 0.73 to 0.81, shape 0.58. The shape score is low-confidence: it cannot separate playtest 04 from the Victories. Held-out check (playtests 15 to 21): only dead turns passed; see Checks."
+  },
+  {
+   "name": "holder",
+   "state": "done",
+   "role": "A fourth bot, built after the blind playtests to play the agents' line. It keeps Holding Good Stuff in hand, counts those stats as standing, and takes a Level Up only when the card helps. It sees no hidden information.",
+   "result": "On the three recorded agent runs it ends 97% of turns the same way (Clear or Flee). Today's rules: 0 of 200. Rule sets A, D and E: 95% to 100%. It is still weaker than the agents on printed numbers."
   }
  ],
  "baseline": [
@@ -1324,6 +1335,11 @@
    "name": "Final checks",
    "state": "running",
    "note": "Held-out seeds: done, three rule sets pass under both bots. Recorded playtests: failed. Blind playtesters: 6 runs; the bots' win rates fail, the Flee chain on today's rules is confirmed by one run."
+  },
+  {
+   "name": "The holder bot",
+   "state": "done",
+   "note": "A fourth bot that plays the agents' line. Rule sets A, D and E are 95% to 100% for it; today's rules 0%; the probe with floor 5 ×0.8 and the Roof at 15/15 is 47%."
   },
   {
    "name": "Answers on #344, #212 and #361",

@@ -246,6 +246,29 @@ function fastFollowFree(): GameState {
   return next;
 }
 
+/**
+ * A pending `TakeReward` offering Red a Fast Follow in a turn Gray has played
+ * in: in Red's hand it would be free, on offer it shows its printed 1 (#453).
+ */
+function fastFollowOffered(): GameState {
+  const state = rig({
+    phase: "Play",
+    activeRoom: room("Maintenance"),
+    Red: player({ deck: pile("Shove", 5), hand: standInPile({ ...OOMPH_3, oomph: 7 }, 1) }),
+    Gray: player({ deck: pile("Duck Under", 5), hand: [standIn(SCRAMBLE_3)] }),
+  });
+  const offered = [card("Fast Follow"), card("Heavy Pockets"), card("Brute Recycle")];
+  const ready = { ...state, pools: { ...state.pools, Red: [...offered, ...state.pools.Red] } };
+  const [red] = ready.Red.hand;
+  const [gray] = ready.Gray.hand;
+  if (!red || !gray) throw new Error("rig");
+  return play(ready, [
+    { type: "PLAY_CARD", character: "Gray", cardId: gray.id, payWith: [] },
+    { type: "PLAY_CARD", character: "Red", cardId: red.id, payWith: [] },
+    { type: "END_PLAY" },
+  ]).state;
+}
+
 /** The run lost: Red went Down, which ended it on the spot (rulebook, Going Down). */
 function gameOver(): GameState {
   return rig({
@@ -416,6 +439,11 @@ export const FIXTURES: readonly Fixture[] = [
     name: "fast-follow-free",
     description: "Fast Follow priced free despite Sluggish's +1, once Gray has played.",
     build: stable(fastFollowFree),
+  },
+  {
+    name: "fast-follow-offered",
+    description: "Red's Level Up offers Fast Follow in a turn Gray has played: it shows its printed 1.",
+    build: stable(fastFollowOffered),
   },
   {
     name: "game-over",

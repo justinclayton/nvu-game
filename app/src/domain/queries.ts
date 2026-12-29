@@ -96,13 +96,13 @@ export const drawTargetFor = (state: GameState): number =>
 
 /* ------------------------------------------------------------- the play zone */
 
-/** How many cards a character has played this turn. */
+/** How many cards a character has played this turn, Bad Stuff that has Scrapped itself included. */
 export const playedBy = (state: GameState, c: Character): number =>
-  state.playZone.filter((p) => p.owner === c).length;
+  state.playZone.filter((p) => p.owner === c).length + state.thisTurn.badStuffPlayed[c];
 
 /** How many cards a character has played this turn, this card excluded. */
 export const othersPlayed = (state: GameState, c: Character, self: Card): number =>
-  state.playZone.filter((p) => p.owner === c && p.card.id !== self.id).length;
+  playedBy(state, c) - state.playZone.filter((p) => p.owner === c && p.card.id === self.id).length;
 
 /* ------------------------------------------------------------- the stat pool */
 

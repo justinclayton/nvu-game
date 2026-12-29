@@ -126,7 +126,7 @@ describe("Overdrive — 'Exhaust 1'", () => {
   });
 });
 
-describe("Sluggish — 'Holding: cards cost +1 to play'", () => {
+describe("Sluggish — 'While this is in your hand, cards you play cost +1 card to play'", () => {
   it("makes its holder's cards dearer, and nobody else's", () => {
     const state = rig({
       phase: "Play",

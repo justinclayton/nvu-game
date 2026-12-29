@@ -164,6 +164,11 @@ export interface TurnRecord {
   readonly playStartQueue: readonly CardId[];
   /** Held cards whose Cleanup line has already resolved this turn. */
   readonly cleanupDone: readonly CardId[];
+  /**
+   * Bad Stuff in either hand as the Play phase ended, which Cleanup discards.
+   * Bad Stuff that Outcome hands out is not here, so it is held for a turn first.
+   */
+  readonly badStuffHeld: readonly CardId[];
 }
 
 /** One printed Exhaust line still to be carried out. */

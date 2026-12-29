@@ -58,6 +58,7 @@ import {
   dealBadStuff,
   drawOne,
   discard,
+  discardFromHand,
   exhaustFromPlay,
   exhaustOne,
   goDown,
@@ -1061,7 +1062,17 @@ function endPlay(state: GameState, run: Run): GameState {
     run.events.push({ type: "THRESHOLD_MET", room, threshold });
   }
 
-  let s: GameState = { ...state, activeRoom: null, phase: "Outcome" };
+  const badStuffHeld = CHARACTERS.flatMap((c) =>
+    playerOf(state, c)
+      .hand.filter((x) => x.kind === "bad_stuff")
+      .map((x) => x.id),
+  );
+  let s: GameState = {
+    ...state,
+    activeRoom: null,
+    phase: "Outcome",
+    thisTurn: { ...state.thisTurn, badStuffHeld },
+  };
   if (outcome.cleared) {
     // A Cleared room is out of the game. Nobody counts that heap.
     run.events.push({ type: "ROOM_CLEARED", room });
@@ -1445,7 +1456,10 @@ function finishCleanup(state: GameState, run: Run): GameState {
   return { ...s, phase: "Turn Start", playZone: [] };
 }
 
-/** Each Turn, Cleanup: discard the play zone. The hand carries over untouched. */
+/**
+ * Each Turn, Cleanup, steps 2 and 3: discard the play zone, then the Bad Stuff
+ * each hand held through Play. The rest of the hand carries over.
+ */
 function cleanupPiles(state: GameState, run: Run): GameState {
   let s = state;
 
@@ -1480,7 +1494,12 @@ function cleanupPiles(state: GameState, run: Run): GameState {
         : discard(s, c, card, "playZone", run.events);
     }
   }
-  return settle({ ...s, playZone: [] }, run);
+  s = { ...s, playZone: [] };
+  for (const c of CHARACTERS) {
+    const leaving = playerOf(s, c).hand.filter((x) => s.thisTurn.badStuffHeld.includes(x.id));
+    s = discardFromHand(s, c, leaving, run.events);
+  }
+  return settle(s, run);
 }
 
 /* ------------------------------------------------------ answering a choice */

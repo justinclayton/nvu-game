@@ -10,6 +10,7 @@ import { greedyPolicy, randomPolicy, type Policy } from "@sim/policy";
 import { isLevel, noviceAt, DEFAULT_LEVEL } from "@sim/players/novice";
 import { createSecondPlayer } from "@sim/players/second";
 import { createStrongPlayer } from "@sim/players/strong";
+import { createHolderPlayer, HOLDER_BUDGETS, type HolderBudgetName } from "@sim/players/holder";
 import type { RuleOptionsJson } from "./ruleset";
 
 export interface PlayerContext {
@@ -38,6 +39,10 @@ export const PLAYERS: Record<string, PlayerFactory> = {
   },
   second: ({ level }) => createSecondPlayer(level === null ? {} : { effort: Number(level) }),
   strong: ({ level }) => createStrongPlayer(level === null ? {} : { budget: level as "fast" | "default" | "best" }),
+  holder: ({ level }) => {
+    if (level !== null && !Object.hasOwn(HOLDER_BUDGETS, level)) throw new Error(`holder has no level "${level}"`);
+    return createHolderPlayer(level === null ? {} : { budget: level as HolderBudgetName });
+  },
 };
 
 export interface PlayerSpec {

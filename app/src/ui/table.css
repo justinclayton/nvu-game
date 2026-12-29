@@ -42,10 +42,12 @@
   --cool-text: #6b4fa0;
   --woah-text: #8a6200;
   --stock-faint: #6f6857;
-  /* The two stats, as text on stock: the designer's picks, each at 4.5:1 or
-   * better. */
+  /* The two stats' names: the designer's picks as text on stock, and a lighter
+   * tint of each for the dark table. Each is at 4.5:1 or better. */
   --oomph: #cb004e;
+  --oomph-light: #ff7aa8;
   --scramble: #007793;
+  --scramble-light: #4cc0dc;
   --stairwell: #8d1f18;
   --room: #c98a12;
 
@@ -184,6 +186,23 @@ body {
 .card:focus-visible {
   outline: 2px solid var(--woah);
   outline-offset: 2px;
+}
+
+/* A stat's name, wherever it is printed: light on the dark table, dark on stock. */
+.stat-word {
+  font-weight: 700;
+}
+.stat-word--oomph {
+  color: var(--oomph-light);
+}
+.stat-word--scramble {
+  color: var(--scramble-light);
+}
+:is(.face, .rulebook, .button--primary) .stat-word--oomph {
+  color: var(--oomph);
+}
+:is(.face, .rulebook, .button--primary) .stat-word--scramble {
+  color: var(--scramble);
 }
 
 /* --------------------------------------------------------------------- mat */
@@ -850,18 +869,8 @@ body {
 .stat i {
   font-size: 0.95em;
   font-style: normal;
-  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-}
-/* A stat's colour, on its number and name and on its name in card text. */
-.stat--oomph,
-.stat-word--oomph {
-  color: var(--oomph);
-}
-.stat--scramble,
-.stat-word--scramble {
-  color: var(--scramble);
 }
 .stat--conditional {
   font-size: 1.7em;

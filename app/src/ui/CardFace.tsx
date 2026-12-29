@@ -12,6 +12,7 @@
 
 import { allThresholds, shownCostOf, thresholdIsMet, thresholdLines } from "@domain/queries";
 import type { Card, Character, GameState, Room } from "@domain/types";
+import { StatWords } from "./StatWords";
 
 const TYPE_LINE: Record<Card["kind"], string> = {
   player: "",
@@ -88,19 +89,6 @@ function costMark(cost: number, printed: number): { className: string; title: st
   };
 }
 
-/** Card text, with each stat's name in the colour the stat prints in. */
-function StatWords({ text }: { readonly text: string }) {
-  return text.split(/\b(Oomph|Scramble)\b/).map((part, i) =>
-    part === "Oomph" || part === "Scramble" ? (
-      <span key={i} className={`stat-word--${part.toLowerCase()}`}>
-        {part}
-      </span>
-    ) : (
-      part
-    ),
-  );
-}
-
 interface CardFaceProps {
   readonly card: Card;
   /** With a state and owner, a card in that owner's hand shows what it costs right now. */
@@ -138,15 +126,19 @@ export function CardFace({ card, state, owner }: CardFaceProps) {
         <div className={statsClass}>
           {card.conditionalStat ? <span className="stat stat--conditional">?</span> : null}
           {card.oomph > 0 ? (
-            <span className="stat stat--oomph">
+            <span className="stat">
               <b>{card.oomph}</b>
-              <i>Oomph</i>
+              <i>
+                <StatWords text="Oomph" />
+              </i>
             </span>
           ) : null}
           {card.scramble > 0 ? (
-            <span className="stat stat--scramble">
+            <span className="stat">
               <b>{card.scramble}</b>
-              <i>Scramble</i>
+              <i>
+                <StatWords text="Scramble" />
+              </i>
             </span>
           ) : null}
         </div>
@@ -177,7 +169,11 @@ export function RoomFace({ room, state }: RoomFaceProps) {
       <div className="face__type">{ROOM_KIND[room.kind]}</div>
       <div className="name">{room.name}</div>
       <div className="face__art" aria-hidden="true" />
-      {room.text ? <div className="room-text">{room.text}</div> : null}
+      {room.text ? (
+        <div className="room-text">
+          <StatWords text={room.text} />
+        </div>
+      ) : null}
       <ul className="lines">
         {allThresholds(room).map((t, i) => {
           const first = room.challenges.slice(1).some((c) => c.thresholds[0] === t);
@@ -185,14 +181,18 @@ export function RoomFace({ room, state }: RoomFaceProps) {
           const need = thresholdLines(t).map((l) => `${l.stat} ${l.required}`).join(" and ");
           return (
             <li key={i} className={(met ? "line is-met" : "line") + (first ? " line--new-challenge" : "")}>
-              <b>{need}</b>
-              <span>{t.outcome}</span>
+              <b>
+                <StatWords text={need} />
+              </b>
+              <span>
+                <StatWords text={t.outcome} />
+              </span>
             </li>
           );
         })}
       </ul>
       <div className="flee">
-        <b>Flee</b> {room.flee.text}
+        <b>Flee</b> <StatWords text={room.flee.text} />
       </div>
       <TextMark />
     </div>

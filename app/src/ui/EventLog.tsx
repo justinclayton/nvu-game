@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from "react";
 import { lineKindOf, logLines } from "@application/narrate";
 import type { SessionState } from "@application/session";
 import { ExportControls } from "./ExportControls";
+import { statWordNodes } from "./StatWords";
 import { useSession } from "./useSession";
 
 export function EventLog() {
@@ -34,7 +35,7 @@ export function EventLog() {
       for (const line of lines.slice(shown.current)) {
         const item = document.createElement("li");
         item.className = `log__line log__line--${lineKindOf(line)}`;
-        item.textContent = line.kind === "note" ? `Note — ${line.text}` : line.text;
+        item.append(...statWordNodes(line.kind === "note" ? `Note — ${line.text}` : line.text));
         list.append(item);
       }
       shown.current = lines.length;

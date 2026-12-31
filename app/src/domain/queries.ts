@@ -96,13 +96,13 @@ export const drawTargetFor = (state: GameState): number =>
 
 /* ------------------------------------------------------------- the play zone */
 
-/** How many cards a character has played this turn. */
+/** How many cards a character has played this turn, Bad Stuff that has Scrapped itself included. */
 export const playedBy = (state: GameState, c: Character): number =>
-  state.playZone.filter((p) => p.owner === c).length;
+  state.playZone.filter((p) => p.owner === c).length + state.thisTurn.badStuffPlayed[c];
 
 /** How many cards a character has played this turn, this card excluded. */
 export const othersPlayed = (state: GameState, c: Character, self: Card): number =>
-  state.playZone.filter((p) => p.owner === c && p.card.id !== self.id).length;
+  playedBy(state, c) - state.playZone.filter((p) => p.owner === c && p.card.id === self.id).length;
 
 /* ------------------------------------------------------------- the stat pool */
 
@@ -275,6 +275,16 @@ export function printedCostOf(state: GameState, c: Character, card: Card): numbe
  */
 export function costOf(state: GameState, c: Character, card: Card): number {
   return costOverrideFor(state, c, card) ? 0 : printedCostOf(state, c, card);
+}
+
+/**
+ * The cost to show on a card. Only a card in this character's hand can be
+ * played, so only there is it what playing it costs right now. Anywhere else
+ * (an offer, a pile, the play zone) it is the printed Cost.
+ */
+export function shownCostOf(state: GameState, c: Character, card: Card): number {
+  const inHand = playerOf(state, c).hand.some((x) => x.id === card.id);
+  return inHand ? costOf(state, c, card) : card.cost;
 }
 
 /**

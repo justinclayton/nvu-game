@@ -7,12 +7,14 @@
  * which is what keeps the same DOM node travelling.
  */
 
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
+import { keywordsOn } from "@content/keywords";
 import { costOf, handsShared, playableCards } from "@domain/queries";
 import type { Card, Character, GameState, Room } from "@domain/types";
 import { CardBack, CardFace, RoomFace, toneOf } from "./CardFace";
 import { CardView, RoomCardView } from "./CardView";
+import { describedByKeywords } from "./KeywordNotes";
 import { inspectHandlers, isInspected, useTouchInspect, type Inspected } from "./Inspector";
 import { STACK_STEP_MAX, STACK_STEP_X, STACK_STEP_Y, type Metrics } from "./metrics";
 import {
@@ -128,6 +130,10 @@ const offerOf = (zone: ZoneId): Character | null =>
 const handOf = (zone: ZoneId): Character | null =>
   zone === "red-hand" ? "Red" : zone === "gray-hand" ? "Gray" : null;
 
+/** What a card in hand costs, and what it prints when that differs. */
+const costNote = (cost: number, printed: number): string =>
+  `costs ${String(cost)}${cost === printed ? "" : `, printed ${String(printed)}`}`;
+
 export function CardLayer({
   state,
   metrics,
@@ -142,6 +148,7 @@ export function CardLayer({
   debug,
 }: Props) {
   const touch = useTouchInspect();
+  const layerId = useId();
   const placed = placements(state, debug ?? false);
 
   /* A card that just changed zone is lifted above everything while it travels,
@@ -255,10 +262,16 @@ export function CardLayer({
 
         const item: Inspected | null = p.faceUp
           ? p.kind === "card"
-            ? { kind: "card", card: p.card, owner: p.owner }
-            : { kind: "room", room: p.room }
+            ? { kind: "card", card: p.card, owner: p.owner, heldUp: floats }
+            : { kind: "room", room: p.room, heldUp: floats }
           : null;
-        const hover = item && !floats ? inspectHandlers(onInspect, item, touch) : {};
+        const hover = item ? inspectHandlers(onInspect, item, touch) : {};
+        /* What a click does is a description too, so it is read before the keywords. */
+        const titleId = `${layerId}-${p.id.replace(/[^A-Za-z0-9]+/g, "-")}`;
+        const describe = (clickTitle?: string) =>
+          item
+            ? describedByKeywords(p.kind === "card" ? p.card : p.room, clickTitle ? titleId : undefined)
+            : undefined;
 
         const inner = floats ? (
           <div className="sprite__in">
@@ -286,6 +299,7 @@ export function CardLayer({
 
         if (clickable && p.kind === "room") {
           const room = p.room;
+          const title = `Enter ${room.name}`;
           return (
             <button
               key={p.id}
@@ -293,7 +307,9 @@ export function CardLayer({
               className={classes}
               style={style}
               data-zone={p.zone}
-              title={`Enter ${room.name}`}
+              data-zoom={floats ? p.id : undefined}
+              title={title}
+              aria-describedby={describe(title)}
               onClick={() => {
                 /* Touch: the first tap reads the room, the second one enters it. */
                 if (!floats && touch && item && !isInspected(inspected, item)) {
@@ -305,6 +321,9 @@ export function CardLayer({
               {...hover}
             >
               <span className="sprite__pose">{inner}</span>
+              <span id={titleId} hidden>
+                {title}
+              </span>
             </button>
           );
         }
@@ -317,7 +336,7 @@ export function CardLayer({
               ? payingHere.cardId === card.id
                 ? "Click again to cancel"
                 : `Discard ${card.name} to pay`
-              : `Play ${card.name} (costs ${String(costOf(state, hand ?? "Red", card))})`;
+              : `Play ${card.name} (${costNote(costOf(state, hand ?? "Red", card), card.cost)})`;
           return (
             <button
               key={p.id}
@@ -325,7 +344,9 @@ export function CardLayer({
               className={classes}
               style={style}
               data-zone={p.zone}
+              data-zoom={floats ? p.id : undefined}
               title={title}
+              aria-describedby={describe(title)}
               onClick={() => {
                 /* Touch: the first tap reads the card, the second one plays it. The card
                  * being played has been read, so one tap on it cancels. */
@@ -339,6 +360,9 @@ export function CardLayer({
               {...hover}
             >
               <span className="sprite__pose">{inner}</span>
+              <span id={titleId} hidden>
+                {title}
+              </span>
             </button>
           );
         }
@@ -349,6 +373,8 @@ export function CardLayer({
             className={classes}
             style={style}
             data-zone={p.zone}
+            data-zoom={floats ? p.id : undefined}
+            {...(item && floats ? hover : {})}
             {...(item && !floats
               ? {
                   ...hover,
@@ -356,6 +382,7 @@ export function CardLayer({
                   tabIndex: ZONE_SHAPE[p.zone] === "row" || p.index === p.count - 1 ? 0 : undefined,
                   role: "group",
                   "aria-label": p.kind === "card" ? p.card.name : p.room.name,
+                  "aria-describedby": describe(),
                   onClick: touch
                     ? () => {
                         onInspect(item);
@@ -368,6 +395,36 @@ export function CardLayer({
           </div>
         );
       })}
+      {touch
+        ? placed.map((p) => {
+            const slot = rects[PICKER_SLOT];
+            if (ZONE_SHAPE[p.zone] !== "float" || !p.faceUp || !slot) return null;
+            const item: Inspected =
+              p.kind === "card"
+                ? { kind: "card", card: p.card, owner: p.owner, heldUp: true }
+                : { kind: "room", room: p.room, heldUp: true };
+            const name = p.kind === "card" ? p.card.name : p.room.name;
+            if (keywordsOn(p.kind === "card" ? p.card : p.room).length === 0) return null;
+            const { x, y } = floatPlace(p.index, p.count, slot, metrics);
+            const { w, h } = floatLayout(p.count, slot, metrics);
+            const open = isInspected(inspected, item);
+            return (
+              <button
+                key={`keywords ${p.id}`}
+                type="button"
+                className="keywords-button"
+                style={{ left: x + (metrics.cardW + w) / 2, top: y + (metrics.cardH + h) / 2 }}
+                aria-label={`What the keywords on ${name} mean`}
+                aria-expanded={open}
+                onClick={() => {
+                  onInspect(open ? null : item);
+                }}
+              >
+                <span aria-hidden="true">?</span>
+              </button>
+            );
+          })
+        : null}
     </div>
   );
 }

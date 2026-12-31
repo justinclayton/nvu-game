@@ -261,7 +261,7 @@ describe("opening a run file", () => {
 });
 
 describe("cards held up for a choice", () => {
-  it("are drawn as the large face with all their text, and do not open the inspector", () => {
+  it("are drawn as the large face with all their text, and are not zoomed again", () => {
     cleanup();
     const state = buildFixture("card-reward");
     if (state?.pending?.kind !== "TakeReward") throw new Error("fixture lost its reward");
@@ -276,6 +276,6 @@ describe("cards held up for a choice", () => {
     const button = screen.getByTitle(`Take ${state.pending.cards[0]?.name ?? ""}`);
     fireEvent.mouseEnter(button);
     fireEvent.focus(button);
-    expect(document.querySelector(".inspector")).toBeNull();
+    expect(document.querySelector(".inspector .card")).toBeNull();
   });
 });

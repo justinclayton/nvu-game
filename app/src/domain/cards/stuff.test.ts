@@ -1,7 +1,7 @@
 /* One test per entry in the Stuff registry, beside the behaviour. */
 
 import { beforeEach, describe, expect, it } from "vitest";
-import { contributionOf, costOf, playedBy, statPool, thresholdLines } from "../queries";
+import { capReached, contributionOf, costOf, lockedOut, playedBy, statPool, thresholdLines } from "../queries";
 import {
   card,
   drawing,
@@ -28,7 +28,7 @@ import {
   SCRAMBLE_3,
 } from "../__fixtures__/rig";
 import { dealBadStuff } from "../verbs";
-import type { CardId, Character, Command } from "../types";
+import type { CardId, Character, Command, GameState } from "../types";
 
 beforeEach(resetRig);
 
@@ -1746,7 +1746,7 @@ describe("Bad Stuff — 'Play: Scrap this card.'", () => {
     return { before: state, bad, payWith, ...ran };
   };
 
-  it("goes from hand to the Scrapyard without touching the play zone or the played count", () => {
+  it("counts as a card played, and goes from hand to the Scrapyard without touching the play zone", () => {
     for (const name of [
       "Torn Seal",
       "Sluggish",
@@ -1754,14 +1754,17 @@ describe("Bad Stuff — 'Play: Scrap this card.'", () => {
       "Faceful Of Slime",
       "Spore Cloud",
       "My Head Is Quantum Spinning",
+      "Panic",
+      "Corrosive Acid",
       "System Feedback",
     ]) {
       const { before, bad, state: next, events } = playIt(name);
       expect(next.scrapyard.map((c) => c.id), name).toEqual([bad.id]);
       expect(next.playZone, name).toEqual([]);
       expect(next.Red.hand.map((c) => c.id), name).not.toContain(bad.id);
-      expect(playedBy(next, "Red"), name).toBe(playedBy(before, "Red"));
-      expect(eventTypes(events), name).not.toContain("CARD_PLAYED");
+      expect(playedBy(next, "Red"), name).toBe(playedBy(before, "Red") + 1);
+      expect(playedBy(next, "Gray"), name).toBe(0);
+      expect(eventTypes(events).filter((t) => t === "CARD_PLAYED"), name).toHaveLength(1);
     }
   });
 
@@ -1793,21 +1796,91 @@ describe("Bad Stuff — 'Play: Scrap this card.'", () => {
     expect(next.scrapyard.map((c) => c.id)).toEqual([bad.id]);
   });
 
-  it("does not wake a card that reacts to a card being played", () => {
-    const base = playBad("Torn Seal", [], 4);
-    const state = {
-      ...base.state,
-      playZone: [{ owner: "Red" as const, card: card("Set 'Em Up") }],
-      Gray: player({ deck: pile("Duck Under", 3) }),
-    };
-    const { state: next } = must(state, {
-      type: "PLAY_CARD",
-      character: "Red",
-      cardId: base.bad.id,
-      payWith: base.payWith,
+  /** Play a card by name, paying with the filler in that character's own hand. */
+  const pays = (state: GameState, who: Character, name: string) => {
+    const played = handCard(state, who, name);
+    const payWith = (who === "Red" ? state.Red : state.Gray).hand
+      .filter((c) => c.name === "Shove" || c.name === "Duck Under")
+      .slice(0, costOf(state, who, played))
+      .map((c) => c.id);
+    return must(state, { type: "PLAY_CARD", character: who, cardId: played.id, payWith });
+  };
+  /** A Play phase with filler to pay with beside the named cards. */
+  const holding = (red: string[], gray: string[], over: Partial<GameState> = {}) =>
+    playing({
+      Red: player({ deck: pile("Shove", 6), hand: [...red.map(card), ...pile("Shove", 4)] }),
+      Gray: player({ deck: pile("Duck Under", 6), hand: [...gray.map(card), ...pile("Duck Under", 4)] }),
+      ...over,
     });
-    expect(next.pending).toBeNull();
-    expect(next.thisTurn.questions).toEqual([]);
+
+  it.each(["Torn Seal", "Panic"])("%s wakes Set 'Em Up and Covering Fire once it is done", (name) => {
+    for (const [owner, listener] of [["Red", "Set 'Em Up"], ["Gray", "Covering Fire"]] as const) {
+      const state = holding([name], [], { playZone: [{ owner, card: card(listener) }] });
+      const { state: next } = exhaustFromDeck(pays(state, "Red", name));
+      const pending = next.pending;
+      if (pending?.kind !== "ChooseDraw") throw new Error(`${listener} asked nothing`);
+      expect(pending.prompt).toContain(`Red played ${name}`);
+      expect(next.scrapyard.map((c) => c.name)).toEqual([name]);
+    }
+  });
+
+  it("played by Gray makes Fast Follow free and sets off Tag Team", () => {
+    const { state } = pays(holding(["Fast Follow", "Tag Team"], ["Torn Seal"]), "Gray", "Torn Seal");
+    expect(costOf(state, "Red", handCard(state, "Red", "Fast Follow"))).toBe(0);
+    const { events } = pays(state, "Red", "Tag Team");
+    expect(events.filter((e) => e.type === "CARD_DRAWN")).toHaveLength(2);
+  });
+
+  it("played by Red gives Synergy Link its second draw", () => {
+    const { state } = pays(holding(["Torn Seal"], ["Synergy Link"]), "Red", "Torn Seal");
+    const pending = pays(state, "Gray", "Synergy Link").state.pending;
+    if (pending?.kind !== "ChooseDraw") throw new Error("Synergy Link asked nothing");
+    expect(Math.max(...pending.options.map((o) => o.count))).toBe(2);
+  });
+
+  it("pays Pocket Dynamo's bonus once, whether it is played before or after", () => {
+    const start = () => holding(["Pocket Dynamo"], ["Torn Seal", "Rust"]);
+    const after = pays(pays(start(), "Gray", "Torn Seal").state, "Red", "Pocket Dynamo").state;
+    expect(after.thisTurn.poolBonus).toEqual({ oomph: 1, scramble: 1 });
+
+    const first = pays(start(), "Red", "Pocket Dynamo").state;
+    const both = pays(pays(first, "Gray", "Torn Seal").state, "Gray", "Rust").state;
+    expect(both.thisTurn.poolBonus).toEqual({ oomph: 1, scramble: 1 });
+  });
+
+  it("keeps Catch Your Breath from being the only card Gray played", () => {
+    const exhaust = pile("Pick The Lock", 2);
+    const base = holding([], ["Catch Your Breath", "Torn Seal"]);
+    const state = { ...base, Gray: { ...base.Gray, exhaust } };
+    const { state: played } = pays(pays(state, "Gray", "Catch Your Breath").state, "Gray", "Torn Seal");
+    const kept = must(played, { type: "END_PLAY" }).state.Gray.deck.map((c) => c.id);
+    for (const c of exhaust) expect(kept).not.toContain(c.id);
+    // The same turn without the Torn Seal does move them.
+    const { state: alone } = pays(state, "Gray", "Catch Your Breath");
+    const back = must(alone, { type: "END_PLAY" }).state.Gray.deck.map((c) => c.id);
+    for (const c of exhaust) expect(back).toContain(c.id);
+  });
+
+  it("is its player's turn to play under Lockstep, and takes no slot under Cap", () => {
+    const { state: locked } = pays(holding(["Torn Seal"], [], { activeRoom: room("Puzzle Room") }), "Red", "Torn Seal");
+    expect(lockedOut(locked, "Red")).toBe(true);
+    expect(lockedOut(locked, "Gray")).toBe(false);
+
+    const capped = holding(["Torn Seal"], [], {
+      activeRoom: room("Maintenance"),
+      playZone: [
+        { owner: "Red", card: standIn(OOMPH_3) },
+        { owner: "Gray", card: standIn(SCRAMBLE_3) },
+      ],
+    });
+    expect(capReached(pays(capped, "Red", "Torn Seal").state)).toBe(false);
+  });
+
+  it("is forgotten when the next turn starts", () => {
+    const { state } = pays(holding(["Torn Seal"], []), "Red", "Torn Seal");
+    const { state: next } = play(state, [{ type: "END_PLAY" }, { type: "FLIP_ROOM" }]);
+    expect(playedBy(state, "Red")).toBe(1);
+    expect(playedBy(next, "Red")).toBe(0);
   });
 
   it("is paid for free by Overcharged Battery, which is then spent", () => {
@@ -1822,7 +1895,7 @@ describe("Bad Stuff — 'Play: Scrap this card.'", () => {
     });
     expect(next.thisTurn.freePlays).toBe(0);
     expect(next.Red.exhaust).toEqual([]);
-    expect(eventTypes(events)).not.toContain("CARD_PLAYED");
+    expect(eventTypes(events)).toContain("CARD_PLAYED");
     const charge = handCard(next, "Red", "Charge");
     expect(costOf(next, "Red", charge)).toBe(charge.cost);
   });
@@ -1845,13 +1918,13 @@ describe("Bad Stuff — 'Play: Scrap this card.'", () => {
     expect(costOf(next, "Red", charge)).toBe(charge.cost);
   });
 
-  it("is not counted by Junk Launcher, Rhythm & Bruise or In Step", () => {
+  it("is counted by Rhythm & Bruise and In Step, and not by Junk Launcher, which reads the play zone", () => {
     const state = playing({
       Red: player({
         deck: pile("Shove", 6),
         hand: [card("Torn Seal"), card("Junk Launcher"), card("Rhythm & Bruise"), ...pile("Shove", 8)],
       }),
-      Gray: player({ deck: pile("Duck Under", 6), hand: [card("In Step"), ...pile("Duck Under", 3)] }),
+      Gray: player({ deck: pile("Duck Under", 6), hand: [card("In Step"), card("Rust"), ...pile("Duck Under", 4)] }),
     });
     const seal = handCard(state, "Red", "Torn Seal");
     const shoves = state.Red.hand.filter((c) => c.name === "Shove").map((c) => c.id);
@@ -1861,6 +1934,7 @@ describe("Bad Stuff — 'Play: Scrap this card.'", () => {
       cardId: seal.id,
       payWith: shoves.slice(0, seal.cost),
     }).state;
+    s = pays(s, "Gray", "Rust").state;
     const launcher = handCard(s, "Red", "Junk Launcher");
     const rhythm = handCard(s, "Red", "Rhythm & Bruise");
     const inStep = handCard(s, "Gray", "In Step");
@@ -1870,8 +1944,8 @@ describe("Bad Stuff — 'Play: Scrap this card.'", () => {
     s = must(s, { type: "PLAY_CARD", character: "Red", cardId: rhythm.id, payWith: rest2.slice(0, rhythm.cost) }).state;
     const ducks = s.Gray.hand.filter((c) => c.name === "Duck Under").map((c) => c.id);
     s = must(s, { type: "PLAY_CARD", character: "Gray", cardId: inStep.id, payWith: ducks.slice(0, inStep.cost) }).state;
-    expect(playedBy(s, "Red")).toBe(2);
-    expect(playedBy(s, "Gray")).toBe(1);
+    expect(playedBy(s, "Red")).toBe(3);
+    expect(playedBy(s, "Gray")).toBe(2);
     const zoneCost = s.playZone.reduce((sum, p) => sum + p.card.cost, 0);
     expect(zoneCost).toBe(launcher.cost + rhythm.cost + inStep.cost);
     const stats = (name: string) => {
@@ -1880,8 +1954,8 @@ describe("Bad Stuff — 'Play: Scrap this card.'", () => {
       return contributionOf(s, p);
     };
     expect(stats("Junk Launcher").oomph).toBe(zoneCost);
-    expect(stats("Rhythm & Bruise").oomph).toBe(rhythm.oomph + 2);
-    expect(stats("In Step").scramble).toBe(2 * 2);
+    expect(stats("Rhythm & Bruise").oomph).toBe(rhythm.oomph + 2 * 2);
+    expect(stats("In Step").scramble).toBe(2 * 3);
   });
 
   it("Cleanup discards the whole play zone to the discard pile", () => {

@@ -13,6 +13,7 @@ import {
   type InlinePart,
   type RulebookBlock,
 } from "../../../tools/rulebook-blocks.mjs";
+import { StatWords } from "./StatWords";
 import "./rulebook.css";
 
 export function RulebookButton({ className = "button" }: { readonly className?: string }) {
@@ -169,20 +170,21 @@ function Block({ block, id }: { readonly block: RulebookBlock; readonly id?: str
   }
 }
 
-function Inline({ text }: { readonly text: string }) {
+/** A line of rulebook text, with its bold, italic and `term` marks and the stats' names drawn. */
+export function Inline({ text }: { readonly text: string }) {
   return inlineParts(text).map(drawPart);
 }
 
 function drawPart(part: InlinePart, key: number): ReactNode {
   switch (part.type) {
     case "text":
-      return part.text;
+      return <StatWords key={key} text={part.text} />;
     case "term": {
       const who =
         part.text === "Red" || part.text === "Gray" ? ` is-${part.text.toLowerCase()}` : "";
       return (
         <span className={`rulebook__term${who}`} key={key}>
-          {part.text}
+          <StatWords text={part.text} />
         </span>
       );
     }

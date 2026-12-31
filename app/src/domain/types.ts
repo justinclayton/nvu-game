@@ -136,7 +136,12 @@ export interface TurnRecord {
    * spent one per play regardless of what it saves.
    */
   readonly playDiscount: Readonly<Record<Character, number>>;
-  /** Lockstep: who put the latest card into the play zone this turn; null before the first. */
+  /**
+   * Bad Stuff each character has played this turn. It Scraps itself as it is
+   * played and never reaches the play zone, so the zone can't count it.
+   */
+  readonly badStuffPlayed: Readonly<Record<Character, number>>;
+  /** Lockstep: who played the latest card this turn; null before the first. */
   readonly lastPlayer: Character | null;
   /** Banked onto the shared pool this turn by cards that add a stat. */
   readonly poolBonus: { readonly oomph: number; readonly scramble: number };

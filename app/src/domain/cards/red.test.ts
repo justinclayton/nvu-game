@@ -624,9 +624,9 @@ describe("Rhythm & Bruise — 'Oomph equal to 2 times the number of cards Gray h
     expect(eventTypes(events)).not.toContain("CARD_DRAWN");
   });
 
-  it("costs 2", () => {
+  it("costs 1", () => {
     const state = withGrayPlays(0);
-    expect(costOf(state, "Red", handCard(state, "Red", "Rhythm & Bruise"))).toBe(2);
+    expect(costOf(state, "Red", handCard(state, "Red", "Rhythm & Bruise"))).toBe(1);
   });
 
   it("does not draw for cards Gray plays after it", () => {

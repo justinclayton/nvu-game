@@ -4,6 +4,7 @@
 
 import type { Card, Character, GameState, Room } from "@domain/types";
 import { CardFace, RoomFace, toneOf } from "./CardFace";
+import { describedByKeywords } from "./KeywordNotes";
 import { inspectHandlers, isInspected, useTouchInspect, type Inspected } from "./Inspector";
 
 /** What a card needs to open the zoom: where to send it, and which one is open. */
@@ -56,6 +57,7 @@ export function CardView({
 
   /* Lets the zoom find the card it was opened from, to stay clear of it. */
   const zoomKey = inspect ? { "data-zoom": card.id } : {};
+  const describedBy = inspect ? describedByKeywords(card) : undefined;
 
   const body = (
     <>
@@ -75,6 +77,7 @@ export function CardView({
               tabIndex: 0,
               role: "group",
               "aria-label": card.name,
+              "aria-describedby": describedBy,
               onClick: touch
                 ? () => {
                     inspect.onInspect(item);
@@ -91,6 +94,7 @@ export function CardView({
     <button
       type="button"
       className={classes}
+      aria-describedby={describedBy}
       {...zoomKey}
       onClick={() => {
         /* Touch: the first tap reads the card, the second one acts on it. */
@@ -136,11 +140,13 @@ export function RoomCardView({
     .filter(Boolean)
     .join(" ");
   const zoomKey = inspect ? { "data-zoom": room.id } : {};
+  const describedBy = inspect ? describedByKeywords(room) : undefined;
   if (onClick) {
     return (
       <button
         type="button"
         className={classes}
+        aria-describedby={describedBy}
         {...zoomKey}
         onClick={() => {
           /* Touch: the first tap reads the card, the second one acts on it. */
@@ -166,6 +172,7 @@ export function RoomCardView({
             tabIndex: 0,
             role: "group",
             "aria-label": room.name,
+            "aria-describedby": describedBy,
             onClick: touch
               ? () => {
                   inspect.onInspect(item);

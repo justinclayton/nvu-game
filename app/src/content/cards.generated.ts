@@ -126,4 +126,4 @@ export const CARD_LIST_ID = "de4b9b31155c";
 export const RULES_VERSION = "R47";
 
 /** C of the kit revision: the "version:" line under meta in cards.yaml, bumped when the card list changes. The print sheet stamps RULES_VERSION.CARDS_VERSION on every card; tools/kit-revision.sh adds the engine count. */
-export const CARDS_VERSION = "C73";
+export const CARDS_VERSION = "C74";

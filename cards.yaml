@@ -31,7 +31,7 @@
 #   flee    string               room and stairwell only: the printed Flee line
 
 meta:
-  version: C73
+  version: C74
   updated: 2026-10-03
 
 cards:

@@ -11,9 +11,9 @@
  * and no server.
  */
 var NVU_CARDS = {
-  meta: {"version":"C73","updated":"2026-10-03"},
+  meta: {"version":"C74","updated":"2026-10-03"},
   rulesVersion: "R47",
-  cardsVersion: "C73",
+  cardsVersion: "C74",
   cardListId: "de4b9b31155c",
   cards: [
     {"name":"Shove","set":"official","kind":"player","owner":"Red","starter":true,"cost":1,"oomph":2,"flavor":"'Oomph!', he shouted.","count":4},

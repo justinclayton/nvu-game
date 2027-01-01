@@ -1,6 +1,6 @@
 # *North vs Up*: Rulebook
 
-Rules version: R46
+Rules version: R47
 
 ---
 
@@ -22,7 +22,7 @@ Some things to note about how *North vs Up* works:
 
 **Your deck is your HP total, called `Stamina`.** When you run out of cards, you go `Down`, and the game is lost.
 
-**You draw up to five cards each turn.** Cards you don't spend stay in your hand.
+**You draw up to five cards each turn.** Cards you don't spend stay in your hand, except `Bad Stuff`.
 
 **Playing a card costs other cards.** You pay for a card by discarding other cards from your hand. When your deck runs out, your discard pile becomes your new deck.
 
@@ -102,7 +102,9 @@ Players add their combined stats they accumulated this turn and check to see if 
 
 Each player does the following:
 
-1. **Discard your play zone:** Move every card on your side of the play zone to your discard pile.
+1. **Resolve `At Cleanup` effects:** Resolve each effect that says `At Cleanup` or `at the end of the turn`.
+2. **Discard your play zone:** Move every card on your side of the play zone to your discard pile.
+3. **Discard your `Bad Stuff`:** Move every `Bad Stuff` card in your hand to your discard pile, except `Bad Stuff` you got during this turn's Outcome.
 
 ---
 ## Cards

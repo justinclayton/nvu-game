@@ -7,6 +7,7 @@ import { roomId } from "./ids";
 import { playableCards, statPool, thresholdIsMet } from "./queries";
 import {
   card,
+  CONTENT,
   eventTypes,
   free,
   handCard,
@@ -33,7 +34,7 @@ import {
   type Ran,
   type StandInSpec,
 } from "./__fixtures__/rig";
-import type { CardId, Challenge, Command, GameState, PlayerState, Room, Threshold } from "./types";
+import type { Card, CardId, Challenge, Command, GameState, PlayerState, Room, Threshold } from "./types";
 
 beforeEach(resetRig);
 
@@ -499,6 +500,65 @@ describe("Cleanup", () => {
     expect(next.playZone).toEqual([]);
     expect(next.Red.discard.map((c) => c.name).sort()).toEqual(["Charge", "Shove"]);
     expect(next.Red.exhaust.map((c) => c.name)).not.toContain("Charge");
+  });
+
+  const badStuffRoom = (name: string, hand: readonly Card[], over: Partial<GameState> = {}) =>
+    rig({
+      phase: "Play",
+      activeRoom: room(name),
+      Red: player({ deck: pile("Shove", 6), hand }),
+      Gray: player({ deck: pile("Duck Under", 6) }),
+      ...over,
+    });
+
+  it("Bad Stuff held through Play is discarded, and the rest of the hand stays", () => {
+    const state = badStuffRoom("Security Turnstile", [
+      card("Shove"),
+      card("Rust"),
+      card("Torn Seal"),
+      card("Power Glove"),
+    ]);
+    const { state: next, events } = play(state, [{ type: "END_PLAY" }]);
+    expect(next.phase).toBe("Turn Start");
+    expect(next.Red.hand.map((c) => c.name)).toEqual(["Shove", "Power Glove"]);
+    expect(next.Red.discard.map((c) => c.name)).toEqual(["Rust", "Torn Seal"]);
+    expect(events.filter((e) => e.type === "CARD_DISCARDED").map((e) => e.from)).toEqual(["hand", "hand"]);
+  });
+
+  it("every Bad Stuff card but Faceful Of Slime leaves for the discard pile", () => {
+    const names = CONTENT.cards.filter((c) => c.kind === "bad_stuff").map((c) => c.name);
+    expect(names).toHaveLength(9);
+    for (const name of names) {
+      const { state: next } = play(badStuffRoom("Security Turnstile", [card(name)]), [{ type: "END_PLAY" }]);
+      expect(next.Red.hand).toEqual([]);
+      const pileOf = name === "Faceful Of Slime" ? next.Red.deck : next.Red.discard;
+      expect(pileOf.some((c) => c.name === name)).toBe(true);
+    }
+  });
+
+  it("Bad Stuff a Flee hands out stays in hand for the next turn, then leaves", () => {
+    const [panic, rust] = [card("Panic"), card("Rust")];
+    const state = badStuffRoom("Overgrown Hydroponics Bay", [card("Torn Seal")], {
+      floorDeck: [room("Security Turnstile")],
+      pools: { Red: [], Gray: [], goodStuff: [], badStuff: [panic, rust] },
+    });
+    const { state: fled, events } = play(state, [{ type: "END_PLAY" }]);
+    expect(eventTypes(events)).toContain("ROOM_FLED");
+    expect(fled.Red.discard.map((c) => c.name)).toEqual(["Torn Seal"]);
+    expect(fled.Red.hand.map((c) => c.id)).toEqual([panic.id]);
+    expect(fled.Gray.hand.map((c) => c.id)).toEqual([rust.id]);
+
+    const nextTurn = { ...fled, phase: "Play" as const, activeRoom: room("Security Turnstile") };
+    const { state: after } = play(nextTurn, [{ type: "END_PLAY" }]);
+    expect(after.Red.hand).toEqual([]);
+    expect(after.Red.discard.map((c) => c.name)).toEqual(["Torn Seal", "Panic"]);
+    expect(after.Gray.discard.map((c) => c.name)).toEqual(["Rust"]);
+  });
+
+  it("Draining Exhausts the play zone only: held Bad Stuff is still discarded", () => {
+    const { state: next } = play(badStuffRoom("Vacuum Chamber", [card("Rust")]), [{ type: "END_PLAY" }]);
+    expect(next.Red.discard.map((c) => c.name)).toContain("Rust");
+    expect(next.Red.exhaust.map((c) => c.name)).not.toContain("Rust");
   });
 
   it("Draining: every played card is Exhausted, not discarded, and other rooms are unchanged", () => {
@@ -1332,11 +1392,12 @@ describe("Room kinds: Room and Stairwell", () => {
       expect(next.scrapyard.some((c) => c.name === "Torn Seal")).toBe(true);
     });
 
-    it("or decline, keeping the card", () => {
+    it("or decline: nothing is Scrapped, and Cleanup discards the Bad Stuff", () => {
       const { state: asked } = meetIt(meetsScrapLine());
       const { state: next, events } = must(asked, { type: "CHOOSE_CARDS", cardIds: [] });
       expect(eventTypes(events)).not.toContain("CARD_SCRAPPED");
-      expect(next.Gray.hand.some((c) => c.name === "Torn Seal")).toBe(true);
+      expect(next.scrapyard).toEqual([]);
+      expect(next.Gray.discard.some((c) => c.name === "Torn Seal")).toBe(true);
     });
 
     it("offers a card from the discard pile as well as the hand, Red first and then Gray", () => {

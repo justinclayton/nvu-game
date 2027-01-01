@@ -97,7 +97,7 @@ export interface CardBehaviour {
    * A card's own Cleanup step. For a played card taking itself somewhere other
    * than the discard pile: called before the play zone is swept, and a card
    * still in the zone afterwards is discarded as normal (Each Turn, Cleanup).
-   * For a `Holding:` line that acts at Cleanup (Spore Cloud): called on the
+   * For a held card's line that acts at Cleanup (Spore Cloud): called on the
    * held card before the play zone is swept, and may `ask` a question.
    */
   onCleanup?(state: GameState, ctx: BehaviourContext): StepResult;
@@ -113,7 +113,7 @@ export interface CardBehaviour {
    */
   onOutcomeEnd?(state: GameState, ctx: BehaviourContext): StepResult;
   /**
-   * A `Holding:` line that acts once at Turn Start, step 1 (Corrosive Acid).
+   * A held card's line that acts once at Turn Start, step 1 (Corrosive Acid).
    * Called on the card held then, before any room is revealed. It may `ask`;
    * the reveal waits for the answer.
    */

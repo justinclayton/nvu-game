@@ -1091,13 +1091,13 @@ describe("Faceful Of Slime — 'If this is in your hand at the end of the turn, 
     expect(pending.count).toBe(1);
   });
 
-  it("chosen first, the slime leaves and the hand is counted without it", () => {
+  it("chosen first, the slime goes on the deck and the hand is counted without it", () => {
     const { slime, cloud, asked } = slimeAndCloud();
     const { state: next } = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [slime.id] });
     expect(next.pending).toBeNull();
     expect(next.Red.deck[0]?.id).toBe(slime.id);
-    expect(next.Red.hand.map((c) => c.name).sort()).toEqual(["Shove", "Shove", "Spore Cloud"]);
-    expect(next.Red.hand.some((c) => c.id === cloud.id)).toBe(true);
+    expect(next.Red.hand.map((c) => c.name)).toEqual(["Shove", "Shove"]);
+    expect(next.Red.discard.some((c) => c.id === cloud.id)).toBe(true);
   });
 
   it("chosen second, Spore Cloud may be answered by discarding the slime, which then does not fire", () => {
@@ -1108,7 +1108,7 @@ describe("Faceful Of Slime — 'If this is in your hand at the end of the turn, 
     expect(pending.options.map((c) => c.id)).toContain(slime.id);
     const { state: next } = must(cloudFirst.state, { type: "CHOOSE_CARDS", cardIds: [slime.id] });
     expect(next.pending).toBeNull();
-    expect(next.Red.hand).toHaveLength(3);
+    expect(next.Red.hand.map((c) => c.name)).toEqual(["Shove", "Shove"]);
     expect(next.Red.discard.some((c) => c.id === slime.id)).toBe(true);
     expect(next.Red.deck.some((c) => c.id === slime.id)).toBe(false);
   });
@@ -1138,7 +1138,8 @@ describe("Faceful Of Slime — 'If this is in your hand at the end of the turn, 
     const { state: next } = must(cloudFirst.state, { type: "CHOOSE_CARDS", cardIds: [discard.options[0]?.id as CardId] });
     expect(next.pending).toBeNull();
     expect(next.Red.deck[0]?.id).toBe(slime.id);
-    expect(next.Gray.hand).toHaveLength(3);
+    // Down to 3 with the Spore Cloud, which Cleanup then discards.
+    expect(next.Gray.hand.map((c) => c.name)).toEqual(["Duck Under", "Duck Under"]);
   });
 
   it("Corrosive Acid and Electric Surge Suit held together are ordered at Turn Start", () => {
@@ -1212,7 +1213,7 @@ describe("Rust — 'While this is in your hand, -1 Oomph and -1 Scramble.'", () 
   });
 });
 
-describe("Spore Cloud — 'Holding: At Cleanup, discard cards other than this one until you hold 3'", () => {
+describe("Spore Cloud — 'If this is in your hand at Cleanup, discard cards other than this one until you hold 3'", () => {
   it("does nothing to a hand already at or under 3", () => {
     const state = playing({
       activeRoom: room("Security Turnstile"),
@@ -1221,10 +1222,11 @@ describe("Spore Cloud — 'Holding: At Cleanup, discard cards other than this on
     });
     const { state: next } = play(state, [{ type: "END_PLAY" }]);
     expect(next.phase).toBe("Turn Start");
-    expect(next.Red.hand).toHaveLength(2);
+    expect(next.Red.hand.map((c) => c.name)).toEqual(["Shove"]);
+    expect(next.Red.discard.map((c) => c.name)).toEqual(["Spore Cloud"]);
   });
 
-  it("asks its holder to discard down to 3 at Cleanup, Spore Cloud itself not offered", () => {
+  it("asks its holder to discard down to 3 at Cleanup, Spore Cloud itself not offered, then leaves", () => {
     const state = playing({
       activeRoom: room("Security Turnstile"),
       Red: player({
@@ -1249,13 +1251,13 @@ describe("Spore Cloud — 'Holding: At Cleanup, discard cards other than this on
       type: "CHOOSE_CARDS",
       cardIds: [choice.id],
     });
-    expect(next.Red.hand).toHaveLength(3);
-    expect(next.Red.hand.some((c) => c.name === "Spore Cloud")).toBe(true);
+    expect(next.Red.hand.map((c) => c.name)).toEqual(["Shove", "Shove"]);
+    expect(next.Red.discard.some((c) => c.name === "Spore Cloud")).toBe(true);
     expect(next.phase).toBe("Turn Start");
     expect(eventTypes(events)).toContain("CARD_DISCARDED");
   });
 
-  it("stays uneraseable even holding two copies", () => {
+  it("is never offered to its own discard, even holding two copies", () => {
     const state = playing({
       activeRoom: room("Security Turnstile"),
       Red: player({
@@ -1275,12 +1277,12 @@ describe("Spore Cloud — 'Holding: At Cleanup, discard cards other than this on
     const choice = pending.options[0];
     if (!choice) throw new Error("nothing offered to discard");
     const { state: next } = must(asked.state, { type: "CHOOSE_CARDS", cardIds: [choice.id] });
-    expect(next.Red.hand).toHaveLength(3);
-    expect(next.Red.hand.filter((c) => c.name === "Spore Cloud")).toHaveLength(2);
+    expect(next.Red.hand.map((c) => c.name)).toEqual(["Shove"]);
+    expect(next.Red.discard.filter((c) => c.name === "Spore Cloud")).toHaveLength(2);
   });
 });
 
-describe("Panic — 'Holding: -2 Scramble.'", () => {
+describe("Panic — 'While this is in your hand, -2 Scramble.'", () => {
   it("takes 2 Scramble off the pool, floored at 0, and nothing off Oomph", () => {
     const state = playing({
       Gray: player({ hand: [card("Panic")] }),
@@ -1402,7 +1404,7 @@ describe("Electric Surge Suit — 'Holding: +3 Oomph and +3 Scramble. Start of T
   });
 });
 
-describe("My Head Is Quantum Spinning — 'Holding: whenever your partner draws during Play, Exhaust 1'", () => {
+describe("My Head Is Quantum Spinning — 'While this is in your hand, whenever your partner draws during Play, Exhaust 1'", () => {
   it("does not fire for Turn Start's own automatic draws", () => {
     const state = rig({
       phase: "Turn Start",
@@ -1458,7 +1460,7 @@ describe("My Head Is Quantum Spinning — 'Holding: whenever your partner draws 
   });
 });
 
-describe("Corrosive Acid — 'Holding: At Turn Start, Exhaust 1. Play: Exhaust 1 card from the top of your deck. Scrap this card.'", () => {
+describe("Corrosive Acid — 'If this is in your hand at Turn Start, Exhaust 1. Play: Exhaust 1 card from the top of your deck. Scrap this card.'", () => {
   it("Exhausts 1 at Turn Start, step 1, before the last room is entered", () => {
     const state = rig({
       phase: "Turn Start",
@@ -1600,7 +1602,7 @@ describe("Corrosive Acid — 'Holding: At Turn Start, Exhaust 1. Play: Exhaust 1
   });
 });
 
-describe("System Feedback — 'Holding: -1 Oomph and -1 Scramble for every played card with Cost 0 (printed cost only). Play: Exhaust 1 card from the top of your deck. Scrap this card.'", () => {
+describe("System Feedback — 'While this is in your hand, -1 Oomph and -1 Scramble for every played card with Cost 0 (printed cost only). Play: Exhaust 1 card from the top of your deck. Scrap this card.'", () => {
   it("takes 1 Oomph and 1 Scramble off the pool for each Cost-0 card played, from either side", () => {
     const state = playing({
       Red: player({

@@ -13,7 +13,7 @@ const PHASE_BLURB: Record<GameState["phase"], string> = {
     "Reveal the top 3 rooms of the Floor deck. Choose one to enter and place in the Active Room slot. Then, both players draw to 5.",
   Play: "Play cards from your hand until you Clear the room or decide to Flee",
   Outcome: "Resolve the room's effects and collect your rewards",
-  Cleanup: "Discarding the play zone and resolving end-of-turn effects",
+  Cleanup: "Resolving end-of-turn effects, then discarding the play zone and the Bad Stuff held this turn",
   GameOver: "Game over",
 };
 
